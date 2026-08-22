@@ -2443,5 +2443,8 @@
       "regular": "Normal"
     },
     "untitled": "Échantillon sans titre"
+  },
+  "lifeplanner_notices": {
+    "weitere": "{anzahl} autres remarques"
   }
 }

@@ -31,6 +31,7 @@ from database.db import get_session
 from i18n.translator import LocaleService, format_money, t
 from logic.budget_export_service import load_budgetmanager_savings_goals
 from logic.collection_health_service import build_collection_health
+from logic.defensive_log import uebersprungen
 from logic.event_bus import AppEventBus
 from logic.rule_engine import RuleEngine
 
@@ -658,6 +659,7 @@ class DashboardWidget(QWidget):
         self._render_service(data)
         self._render_health(data)
         self._render_activity(data)
+        self._sync_host_notices(data)
 
         self._sync_detail_visibility()
         viewport_width = (
@@ -770,6 +772,26 @@ class DashboardWidget(QWidget):
                 elif severity == "warning":
                     item.setForeground(QColor("#d35400"))
                 self.service_table.setItem(row, col, item)
+
+    def _sync_host_notices(self, data) -> None:
+        """Meldet dem LifePlanner, was die Sammlungspruefung gefunden hat.
+
+        Hier und nicht in einem eigenen Lauf: Die Hinweise liegen bereits
+        vor. Eine zweite Abfrage waere derselbe Weg noch einmal, und zwei
+        Wege koennen Verschiedenes sagen.
+
+        Ein Fehler bleibt folgenlos - die Meldungen sind Anzeige in einem
+        anderen Programm, das Dashboard hier ist davon nicht betroffen.
+        """
+        try:
+            from logic.lifeplanner_notices import (
+                aus_health_insights,
+                schreibe_meldungen,
+            )
+
+            schreibe_meldungen(aus_health_insights(data.health_rows))
+        except (OSError, ValueError) as fehler:
+            uebersprungen("Host-Meldungen schreiben", fehler)
 
     def _render_health(self, data) -> None:
         rows = data.health_rows

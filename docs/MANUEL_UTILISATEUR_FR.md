@@ -465,6 +465,24 @@ Pour changer d’ordinateur, copie ce répertoire et utilise `FPM_DATA_DIR` ou l
 
 ---
 
+## 21a. Messages dans LifePlanner
+
+Lorsque FPM fonctionne comme module de LifePlanner, il signale ce que le
+contrôle de collection a trouvé : remplissages au-delà de la limite de
+sécurité, stylos bloqués, encres qui s'épuisent. LifePlanner les affiche sur sa
+page d'aperçu, à côté de ceux de BudgetManager et FreizeitManager — vous les
+voyez donc sans ouvrir FPM.
+
+Ce sont les mêmes remarques que celles du tableau de bord de FPM sous
+« contrôle de collection ». Seul le message fini est transmis : une ligne de
+texte et son degré d'urgence. Prix, valeurs de marché et niveaux d'encre
+restent dans votre base de données.
+
+L'état est écrit lors de la construction du tableau de bord et entièrement
+remplacé à chaque fois ; ce que vous avez réglé disparaît de lui-même.
+
+Sans LifePlanner, rien ne se passe ici.
+
 ## 22. Dépannage et FAQ
 
 **Je ne vois qu’une partie de la page sur mon portable.**

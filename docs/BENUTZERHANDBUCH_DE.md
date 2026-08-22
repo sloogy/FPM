@@ -488,6 +488,24 @@ Die App prüft **nur auf Klick** (Einstellungen → Updates) gegen die offiziell
 
 ---
 
+## 21a. Meldungen im LifePlanner
+
+Läuft FPM als Modul im LifePlanner, meldet es dorthin, was die
+Sammlungsprüfung gefunden hat: Befüllungen über dem Safety-Limit, gesperrte
+Füller, Tinten, die zur Neige gehen. Der LifePlanner zeigt diese Meldungen auf
+seiner Übersichtsseite, neben denen von BudgetManager und FreizeitManager — Sie
+sehen sie also, ohne FPM zu öffnen.
+
+Es sind dieselben Hinweise, die auf dem FPM-Dashboard unter „Sammlungsprüfung"
+stehen. Übertragen wird nur die fertige Meldung: eine Zeile Text und wie
+dringend sie ist. Preise, Marktwerte und Tintenbestände bleiben in Ihrer
+Datenbank.
+
+Der Stand wird beim Aufbau des Dashboards geschrieben und dabei vollständig
+ersetzt — was Sie erledigt haben, verschwindet von selbst.
+
+Ohne LifePlanner passiert hier nichts.
+
 ## 22. Fehlerbehebung & FAQ
 
 **„Meine Befüllungen fehlen auf dem Dashboard.“** Sie fehlen nicht – der Safety Timer zeigt bewusst nur Fälliges/bald Fälliges (≥ 80 %). Vollständige Liste: Rotation → Aktuelle Belegung.

@@ -2,6 +2,21 @@
 
 ## Unveröffentlicht
 
+### Funktion
+
+- **Die Sammlungsprüfung meldet jetzt auch dem LifePlanner.** Die Hinweise gab
+  es längst — Befüllungen über dem Safety-Limit, gesperrte Füller, Tinten zur
+  Neige —, sichtbar waren sie nur auf FPMs eigenem Dashboard. Der Host zeigt
+  seit LifePlanner 0.5.16 die Meldungen aller Module auf seiner
+  Übersichtsseite; FPM hängt jetzt daran, nach `lifeplanner.notice.v1`.
+
+  Geschrieben wird beim Aufbau des Dashboards, aus denselben Hinweisen, die
+  dort stehen — keine zweite Abfrage, denn zwei Wege können Verschiedenes
+  sagen. Übertragen wird nur die fertige, bereits übersetzte Meldung: Der Host
+  kennt FPMs Sprachdateien nicht. Preise, Marktwerte und Tintenbestände bleiben
+  in der Datenbank; auch die Kennung je Meldung ist ein gekürzter Hash statt
+  eines Füllernamens im Klartext. Handbuch in drei Sprachen.
+
 ### Dokumentation
 
 - **Das README sagt jetzt zuerst, was das Programm tut.** Vorher stand dort

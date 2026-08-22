@@ -470,6 +470,22 @@ To move to another computer, copy the data directory and point `FPM_DATA_DIR` to
 
 ---
 
+## 21a. Notices in LifePlanner
+
+When FPM runs as a LifePlanner module, it reports what the collection check
+found: fills past the safety limit, blocked pens, inks running low. LifePlanner
+shows these on its overview page, alongside those from BudgetManager and
+FreizeitManager — so you see them without opening FPM.
+
+These are the same items shown on FPM's own dashboard under "collection check".
+Only the finished notice is transferred: one line of text and how urgent it is.
+Prices, market values and ink levels stay in your database.
+
+The state is written when the dashboard is built and fully replaced each time,
+so anything you have dealt with disappears on its own.
+
+Without LifePlanner, nothing happens here.
+
 ## 22. Troubleshooting and FAQ
 
 **I only see part of the page on my laptop.**

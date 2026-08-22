@@ -2443,5 +2443,8 @@
       "regular": "Normal"
     },
     "untitled": "Unbenannte Schreibprobe"
+  },
+  "lifeplanner_notices": {
+    "weitere": "{anzahl} weitere Hinweise"
   }
 }

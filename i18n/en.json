@@ -2443,5 +2443,8 @@
       "regular": "Regular"
     },
     "untitled": "Untitled writing sample"
+  },
+  "lifeplanner_notices": {
+    "weitere": "{anzahl} more items"
   }
 }
