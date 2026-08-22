@@ -1,5 +1,66 @@
 # Changelog
 
+## 1.2.4 — 22. August 2026
+
+### Stabilität
+
+- **Das Lint-Gate machte sich selbst rot.** `ruff` stand als Bereich in den
+  Bauabhängigkeiten. Eine neue Nebenversion bringt neue Regeln mit, und weil
+  der Lint-Lauf über das Release entscheidet, fällt mit dem Gate auch die
+  Veröffentlichung aus — ohne dass sich eine Zeile Code geändert hätte. Im
+  FreizeitManager war so jeder Lauf seit zwei Releases rot. `ruff` steht jetzt
+  exakt auf 0.16.3, derselben Version wie im BudgetManager und wie lokal
+  installiert: Wer vor dem Push prüft, bekommt dasselbe Urteil wie die CI. Ein
+  Test hält das fest, für ruff und jedes weitere Werkzeug, das über einen Lauf
+  entscheidet.
+- **Beide Startarten lesen jetzt aus allen bekannten Brückenordnern.** Im
+  LifePlanner gibt der Host den Ordner vor, eigenständig liegt er im
+  Benutzerverzeichnis. Wer FPM mal so und mal so startete, hatte zwei
+  getrennte Brücken und sah je nach Startart andere Sparziele.
+
+### Bedienung
+
+- **Menüleiste.** Datei / Ansicht / Extras / Hilfe an derselben Stelle wie in
+  den drei anderen Programmen der Suite, mit denselben Kürzeln. Sie ersetzt
+  nichts — Werkzeug- und Seitenleiste bleiben.
+- **Die letzte deutsche Schaltfläche ist übersetzt.** „Override bestätigen“ im
+  Rotationsdialog stand als Klartext im Code.
+
+## 1.2.3 — 22. August 2026
+
+### Sicherheit
+
+- **Der Host-Verifizierer für `lifeplanner.module.v2` ist gehärtet.** Die
+  Hostanforderung wird aus dem Manifest erzwungen und muss zu den Paketdaten
+  passen: Der Host liest sie aus dem Manifest, der Installer aus
+  `component.json` — weichen sie ab, prüft jeder etwas anderes.
+- **Der v2-Hostvertrag ist als Paketquelle abgesichert.**
+
+### Stabilität
+
+- **Release-Wiederholungen tragen einen überprüfbaren Erfolgsmarker.** Ein
+  abgebrochener Lauf sah vorher aus wie ein erfolgreicher.
+- **Der Release-Prepare-Lauf setzt Tags unveränderlich** und verlangt grüne
+  Gates. Ein bestehender Tag wird nie verschoben.
+
+## 1.2.2 — 22. August 2026
+
+### Sicherheit
+
+- **Bandit B608 im Bridge-Importstatus behoben.**
+
+## 1.2.1 — 22. August 2026
+
+### Funktion
+
+- **Der Bridge-Importstatus steht jetzt dauerhaft in einer eigenen Tabelle.**
+  Vorher lag die technische Identität eines Imports in `Expense.notes` — im
+  Freitextfeld des Nutzers. Wer dort aufräumte, konnte denselben Vorschlag ein
+  zweites Mal importieren. Alte Datensätze werden beim Lesen einmalig
+  übernommen, der Marker bleibt für einen bewussten Rückschritt erhalten.
+- **`lifeplanner.module.v2` wird deklariert und getestet**, samt
+  Hostanforderung im Paket.
+
 ## 1.2.0 — 22. August 2026
 
 ### Sicherheit
