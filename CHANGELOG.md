@@ -1,6 +1,13 @@
 # Changelog
 
-## Unveröffentlicht
+## 1.3.0 — 23. August 2026
+
+Zwei Verbindungen zur Suite, die vorher fehlten: FPM meldet dem
+LifePlanner-Dashboard, was die Sammlungsprüfung gefunden hat, und die
+Kategorien für den BudgetManager lassen sich dort wählen, wo sie herkommen.
+Dazu die gemeinsame Lint-Grundlage der Suite, black, und ein Fund, der ohne
+sie unentdeckt geblieben wäre: vier Stellen brauchten Python 3.12, zugesagt
+sind 3.11.
 
 ### Funktion
 

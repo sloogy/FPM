@@ -1,4 +1,4 @@
-# FountainPen Manager v1.2.5
+# FountainPen Manager v1.3.0
 
 Der FountainPen Manager verwaltet eine Füllfederhalter-Sammlung — nicht als
 Inventarliste, sondern als etwas, das benutzt wird.
