@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.2.4 — 22. August 2026
+## 1.2.5 — 22. August 2026
+
+Inhaltlich 1.2.4: Der Tag v1.2.4 war gesetzt, bevor der Bau gruen war - der
+Rechtetest des Bruecken-Registers scheiterte unter Windows. Release-Tags
+werden hier nie verschoben; der Tag bleibt als Beleg stehen, veroeffentlicht
+wird 1.2.5, mit dem plattformtauglichen Test.
+
 
 ### Stabilität
 
