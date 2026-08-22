@@ -465,6 +465,24 @@ Pour changer d’ordinateur, copie ce répertoire et utilise `FPM_DATA_DIR` ou l
 
 ---
 
+## 20a. Catégories de BudgetManager
+
+Lorsque vous transmettez des dépenses à BudgetManager, elles y arrivent dans une
+catégorie. Sans affectation, FPM transmet ses propres noms — « Hobby/Stylos »,
+« Hobby/Encre » — qui n'existent généralement pas dans votre BudgetManager.
+
+Sous **Paramètres → Import/Export → Catégories de BudgetManager**, vous
+définissez, par type d'article, où la dépense doit être comptabilisée. La liste
+provient de BudgetManager lui-même : il publie son catalogue de catégories et
+FPM le lit — votre base budgétaire n'est jamais ouverte.
+
+Le catalogue apparaît dès que BudgetManager a tourné. S'il manque encore, la
+carte l'indique et la valeur par défaut s'applique. Là où vous laissez
+**Utiliser la valeur par défaut**, rien ne change.
+
+Une catégorie que vous supprimez ou renommez ensuite dans BudgetManager reste
+ici — le réglage n'est pas réinitialisé en silence.
+
 ## 21a. Messages dans LifePlanner
 
 Lorsque FPM fonctionne comme module de LifePlanner, il signale ce que le

@@ -4,6 +4,33 @@
 
 ### Funktion
 
+- **Die Kategorien für den BudgetManager lassen sich jetzt dort wählen, wo
+  sie herkommen.** FPM schickte feste Namen mit — „Hobby/Füller",
+  „Hobby/Tinte" —, die es im BudgetManager des Nutzers meist gar nicht gibt:
+  Der Import legte sie an oder jede Zahlung musste von Hand zugeordnet werden.
+
+  Der BudgetManager veröffentlicht jetzt seinen Kategorienkatalog (nur Name
+  und Typ, keine Beträge), und unter **Einstellungen → Import/Export** lässt
+  sich je Artikelart festlegen, wohin gebucht werden soll. FPM öffnet dessen
+  Datenbank dabei nie — es liest die Liste aus dem Brückenordner, wie schon
+  bei den Sparzielen. Ohne Zuordnung bleibt alles wie bisher.
+
+### Stabilität
+
+- **Eine kaputte Zeile leerte das ganze Sparziel-Dashboard.**
+  `load_budgetmanager_savings_goals` brach bei einer einzigen unlesbaren Zeile
+  vollständig ab — eine abgeschnittene letzte Zeile reichte, etwa weil der
+  Schreiber unterbrochen wurde. Danach zeigte das Dashboard *keine* Sparziele,
+  obwohl zwanzig gültige daneben standen. Das sieht aus wie Datenverlust und
+  ist keiner; der BudgetManager hatte denselben Fall auf seiner Leseseite in
+  Loop 2 behoben.
+
+  Anzeigen lesen jetzt nachsichtig und melden übersprungene Zeilen ins Log.
+  **Der Import bleibt streng**: Wer Buchungen übernimmt, soll nicht
+  stillschweigend die Hälfte bekommen.
+
+### Funktion
+
 - **Die Sammlungsprüfung meldet jetzt auch dem LifePlanner.** Die Hinweise gab
   es längst — Befüllungen über dem Safety-Limit, gesperrte Füller, Tinten zur
   Neige —, sichtbar waren sie nur auf FPMs eigenem Dashboard. Der Host zeigt

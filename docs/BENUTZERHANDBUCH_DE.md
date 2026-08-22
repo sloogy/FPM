@@ -488,6 +488,24 @@ Die App prüft **nur auf Klick** (Einstellungen → Updates) gegen die offiziell
 
 ---
 
+## 20a. Kategorien aus dem BudgetManager
+
+Wenn Sie Ausgaben an den BudgetManager weiterreichen, landen sie dort in einer
+Kategorie. Ohne Zuordnung schickt FPM eigene Namen mit — „Hobby/Füller",
+„Hobby/Tinte" —, die es in Ihrem BudgetManager meist gar nicht gibt.
+
+Unter **Einstellungen → Import/Export → Kategorien aus dem BudgetManager**
+legen Sie je Artikelart fest, wohin sie gebucht werden soll. Die Auswahl kommt
+aus dem BudgetManager selbst: Er veröffentlicht seinen Kategorienkatalog, und
+FPM liest ihn — Ihre Budgetdatenbank wird dabei nie geöffnet.
+
+Der Katalog erscheint, sobald der BudgetManager einmal gelaufen ist. Fehlt er
+noch, steht das in der Karte, und es gilt weiter die Vorgabe. Wo Sie
+**Vorgabe verwenden** stehen lassen, ändert sich nichts.
+
+Eine Kategorie, die Sie im BudgetManager später löschen oder umbenennen, bleibt
+hier stehen — die Einstellung wird nicht stillschweigend zurückgesetzt.
+
 ## 21a. Meldungen im LifePlanner
 
 Läuft FPM als Modul im LifePlanner, meldet es dorthin, was die

@@ -19,6 +19,8 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
+from logic.defensive_log import uebersprungen
+
 _log = logging.getLogger(__name__)
 
 
@@ -38,6 +40,7 @@ BRIDGE_DIR_NAME = "fpm_budgetmanager_bridge"
 FPM_TO_BUDGETMANAGER_FILE = "fpm_to_budgetmanager.jsonl"
 BUDGETMANAGER_TO_FPM_FILE = "budgetmanager_to_fpm.jsonl"
 BUDGETMANAGER_SAVINGS_GOALS_FILE = "budgetmanager_savings_goals.jsonl"
+BUDGETMANAGER_CATEGORIES_FILE = "budgetmanager_categories.jsonl"
 # Nur noch Legacy-/Downgrade-Kompatibilität. Die technische Identität neuer
 # Importe liegt in logic.bridge_import_state.bridge_import_state.
 FPM_IMPORT_MARKER = "#bridge_id="
@@ -186,8 +189,18 @@ def _id_fragment(text: str) -> str:
     return f"{lesbar}-{digest}" if lesbar else digest
 
 
-def expense_to_budgetmanager_record(exp: Any, *, source: str = "FPM") -> dict[str, Any]:
-    """Konvertiert eine Ausgabe in einen stabilen BudgetManager-Vorschlag."""
+def expense_to_budgetmanager_record(
+    exp: Any,
+    *,
+    source: str = "FPM",
+    category_map: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Konvertiert eine Ausgabe in einen stabilen BudgetManager-Vorschlag.
+
+    ``category_map`` ordnet die Artikelart einer Kategorie des Nutzers zu.
+    Ohne sie gilt die Vorgabe - sie ist nicht falsch, passt aber selten zu
+    einem gewachsenen Kategorienbaum.
+    """
     item_type = (getattr(exp, "item_type", None) or "other").lower()
     currency = getattr(exp, "currency", None) or "CHF"
     total = float(getattr(exp, "total", 0.0) or 0.0)
@@ -207,9 +220,7 @@ def expense_to_budgetmanager_record(exp: Any, *, source: str = "FPM") -> dict[st
         "date": _iso_date(getattr(exp, "purchase_date", None)),
         "amount": round(total, 2),
         "currency": currency,
-        "category_path": DEFAULT_CATEGORY_MAP.get(
-            item_type, DEFAULT_CATEGORY_MAP["other"]
-        ),
+        "category_path": budget_category_for(item_type, category_map),
         "description": _label(exp),
         "counterparty": getattr(exp, "vendor", None) or "",
         "notes": getattr(exp, "notes", None) or "",
@@ -229,7 +240,11 @@ def expense_to_budgetmanager_record(exp: Any, *, source: str = "FPM") -> dict[st
 
 
 def export_expenses_jsonl(
-    expenses: Iterable[Any], path: str | Path, *, source: str = "FPM"
+    expenses: Iterable[Any],
+    path: str | Path,
+    *,
+    source: str = "FPM",
+    category_map: dict[str, str] | None = None,
 ) -> BudgetExportResult:
     """Schreibt BudgetManager-Importzeilen und liefert eine kurze Summary."""
     out = Path(path)
@@ -249,7 +264,9 @@ def export_expenses_jsonl(
         )
     ]
     for exp in expenses:
-        record = expense_to_budgetmanager_record(exp, source=source)
+        record = expense_to_budgetmanager_record(
+            exp, source=source, category_map=category_map
+        )
         zeilen.append(json.dumps(record, ensure_ascii=False, sort_keys=True))
         count += 1
         total += float(record["amount"] or 0.0)
@@ -266,9 +283,13 @@ def export_expenses_jsonl(
     )
 
 
-def sync_default_outbox(expenses: Iterable[Any]) -> BudgetExportResult:
+def sync_default_outbox(
+    expenses: Iterable[Any], *, category_map: dict[str, str] | None = None
+) -> BudgetExportResult:
     """Aktualisiert die automatische FPM→BudgetManager-Bridge-Datei."""
-    return export_expenses_jsonl(expenses, default_fpm_to_budgetmanager_path())
+    return export_expenses_jsonl(
+        expenses, default_fpm_to_budgetmanager_path(), category_map=category_map
+    )
 
 
 def sync_default_outbox_from_session(session: Any) -> BudgetExportResult:
@@ -280,7 +301,9 @@ def sync_default_outbox_from_session(session: Any) -> BudgetExportResult:
         .order_by(Expense.purchase_date.asc().nullslast(), Expense.id.asc())
         .all()
     )
-    return sync_default_outbox(expenses)
+    # Die Zuordnung kommt aus derselben Session wie die Ausgaben - so ist
+    # ausgeschlossen, dass ein Export mit einem alten Stand hinausgeht.
+    return sync_default_outbox(expenses, category_map=load_category_map(session))
 
 
 def sync_default_outbox_from_session_safely(session: Any) -> BudgetExportResult | None:
@@ -323,6 +346,48 @@ def _iter_jsonl_records(path: str | Path) -> list[dict[str, Any]]:
                 raise ValueError(f"Ungültige JSONL-Zeile {line_no}: {exc}") from exc
             if isinstance(rec, dict):
                 records.append(rec)
+    return records
+
+
+def _iter_jsonl_records_tolerant(path: str | Path) -> list[dict[str, Any]]:
+    """Wie ``_iter_jsonl_records``, aber eine kaputte Zeile stoppt nichts.
+
+    Der Unterschied ist Absicht und folgt der Frage, was schlimmer ist:
+
+    * Beim **Import** von Vorschlaegen ist ein harter Fehler richtig. Wer
+      Buchungen uebernimmt, soll nicht stillschweigend die Haelfte bekommen.
+    * Bei einer **Anzeige** ist er falsch. Eine abgeschnittene letzte Zeile -
+      der Schreiber wurde unterbrochen - liesse sonst das ganze Dashboard
+      ohne Sparziele dastehen, obwohl zwanzig gueltige daneben stehen. Das
+      sieht aus wie Datenverlust und ist keiner.
+
+    Denselben Weg ging der BudgetManager in Loop 2 auf seiner Leseseite.
+    """
+    records: list[dict[str, Any]] = []
+    p = Path(path)
+    if not p.exists():
+        return records
+    kaputt = 0
+    try:
+        zeilen = p.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError) as fehler:
+        uebersprungen(f"Brueckendatei lesen: {p.name}", fehler)
+        return records
+    for raw in zeilen:
+        line = raw.strip()
+        if not line:
+            continue
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            kaputt += 1
+            continue
+        if isinstance(rec, dict):
+            records.append(rec)
+    if kaputt:
+        # Gedrosselt gemeldet, nicht verschwiegen: Dass eine Zeile fehlt,
+        # ist der Unterschied zwischen "nichts los" und "etwas kam nicht an".
+        _log.warning("%s: %d unlesbare Zeilen uebersprungen", p.name, kaputt)
     return records
 
 
@@ -566,6 +631,99 @@ def _sparziel_aus_datensatz(rec: dict[str, Any]) -> BudgetManagerSavingsGoal | N
     )
 
 
+# Einstellungsschluessel fuer die Zuordnung Artikelart -> BudgetManager-Kategorie.
+CATEGORY_MAP_SETTING = "bridge.budget_category_map"
+
+# Fuer Ersparnisse: Ein Wunschfueller wird im BudgetManager zum Sparziel, und
+# das gehoert in eine Kategorie vom Typ "Ersparnisse".
+SAVINGS_CATEGORY_SETTING = "bridge.budget_savings_category"
+
+TYP_AUSGABEN = "Ausgaben"
+TYP_ERSPARNISSE = "Ersparnisse"
+
+
+def load_budgetmanager_categories(
+    path: str | Path | None = None, *, typ: str | None = None
+) -> list[str]:
+    """Liest die Kategorienamen, die der BudgetManager veroeffentlicht.
+
+    Ohne diesen Katalog muss FPM raten, wie die Kategorien des Nutzers
+    heissen - und schickte darum bis Loop 49 fest verdrahtete Namen
+    ("Hobby/Fueller"), die es dort meist gar nicht gibt.
+
+    Wie bei den Sparzielen wird aus jeder bekannten Bruecke gelesen, die
+    aktive zuletzt: Wer FPM mal eigenstaendig und mal im LifePlanner startet,
+    saehe sonst je nach Startart einen anderen Katalog.
+    """
+    quellen = (
+        [Path(path)]
+        if path
+        else [o / BUDGETMANAGER_CATEGORIES_FILE for o in alle_bridge_ordner()]
+    )
+    namen: dict[str, str] = {}
+    for src in quellen:
+        for rec in _iter_jsonl_records_tolerant(src):
+            if rec.get("schema") != "budgetmanager.category.v1":
+                continue
+            name = str(rec.get("name") or "").strip()
+            eintrag_typ = str(rec.get("typ") or "").strip()
+            if not name or (typ is not None and eintrag_typ != typ):
+                continue
+            namen[name] = eintrag_typ
+    return sorted(namen, key=str.lower)
+
+
+def budget_category_for(item_type: str, zuordnung: dict[str, str] | None) -> str:
+    """Die Kategorie, unter der eine Ausgabe im BudgetManager landen soll.
+
+    Ohne eigene Zuordnung gilt weiter die Vorgabe. Sie ist nicht falsch - sie
+    passt nur selten zu einem gewachsenen Kategorienbaum, und genau darum
+    laesst sie sich jetzt ueberschreiben.
+    """
+    if zuordnung:
+        gewaehlt = str(zuordnung.get(item_type) or "").strip()
+        if gewaehlt:
+            return gewaehlt
+    return DEFAULT_CATEGORY_MAP.get(item_type, DEFAULT_CATEGORY_MAP["other"])
+
+
+def load_category_map(session: Any) -> dict[str, str]:
+    """Die gespeicherte Zuordnung; ein kaputter Eintrag gilt als keiner.
+
+    Eine unlesbare Einstellung darf den Export nicht anhalten - dann greift
+    die Vorgabe, und der Nutzer sieht in den Einstellungen eine leere
+    Zuordnung statt eines Absturzes.
+    """
+    from database.models import AppSettings
+
+    roh = AppSettings.get(session, CATEGORY_MAP_SETTING, "") or ""
+    if not roh.strip():
+        return {}
+    try:
+        daten = json.loads(roh)
+    except json.JSONDecodeError:
+        _log.warning("Kategorie-Zuordnung ist unlesbar; Vorgabe gilt")
+        return {}
+    if not isinstance(daten, dict):
+        return {}
+    return {
+        str(art): str(name) for art, name in daten.items() if str(name or "").strip()
+    }
+
+
+def save_category_map(session: Any, zuordnung: dict[str, str]) -> None:
+    from database.models import AppSettings
+
+    sauber = {
+        str(art): str(name).strip()
+        for art, name in zuordnung.items()
+        if str(name or "").strip()
+    }
+    AppSettings.set(
+        session, CATEGORY_MAP_SETTING, json.dumps(sauber, ensure_ascii=False)
+    )
+
+
 def load_budgetmanager_savings_goals(
     path: str | Path | None = None, *, visible_only: bool = True
 ) -> list[BudgetManagerSavingsGoal]:
@@ -588,7 +746,7 @@ def load_budgetmanager_savings_goals(
     # kommt zuletzt und überschreibt damit die älteren Stände.
     nach_kennung: dict[str, BudgetManagerSavingsGoal] = {}
     for src in quellen:
-        for rec in _iter_jsonl_records(src):
+        for rec in _iter_jsonl_records_tolerant(src):
             if rec.get("schema") not in SAVINGS_GOAL_SCHEMAS:
                 continue
             if visible_only and rec.get("visible") is False:

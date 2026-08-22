@@ -1049,7 +1049,26 @@
     "thousands_space": "Espace (1 234)",
     "title": "Paramètres",
     "ui_scale_saved_body": "Mise à l’échelle de l’interface enregistrée et appliquée. Facteur : {factor}×",
-    "updates": "Mises à jour"
+    "updates": "Mises à jour",
+    "budget_categories_title": "Catégories de BudgetManager",
+    "budget_categories_body": "Définit dans quelle catégorie une dépense arrive côté BudgetManager. Sans affectation, FPM transmet ses propres noms, qui doivent généralement y être créés d'abord. Le catalogue provient de BudgetManager lui-même et apparaît dès qu'il a tourné.",
+    "budget_categories_empty": "Pas encore de catalogue. Veuillez ouvrir et fermer BudgetManager une fois.",
+    "budget_categories_default": "Utiliser la valeur par défaut",
+    "budget_categories_savings": "Catégorie pour les objectifs d'épargne",
+    "budget_categories_refresh": "Recharger le catalogue",
+    "budget_categories_saved": "Affectation enregistrée.",
+    "budget_categories_count": "{anzahl} catégories lues depuis BudgetManager.",
+    "budget_item_type": {
+      "accessory": "Accessoires",
+      "customs": "Douane",
+      "ink": "Encre",
+      "nib": "Plumes",
+      "other": "Autre",
+      "paper": "Papier",
+      "pen": "Stylos",
+      "service": "Service",
+      "shipping": "Expédition"
+    }
   },
   "tour": {
     "buttons": {

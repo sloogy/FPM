@@ -1049,7 +1049,26 @@
     "thousands_space": "Leerzeichen (1 234)",
     "title": "Einstellungen",
     "ui_scale_saved_body": "UI-Skalierung gespeichert und angewendet. Faktor: {factor}×",
-    "updates": "Updates"
+    "updates": "Updates",
+    "budget_categories_title": "Kategorien aus dem BudgetManager",
+    "budget_categories_body": "Legt fest, unter welcher Kategorie eine Ausgabe im BudgetManager ankommt. Ohne Zuordnung schickt FPM eigene Namen mit, die dort meist erst angelegt werden müssen. Der Katalog kommt aus dem BudgetManager selbst – er erscheint, sobald der einmal gelaufen ist.",
+    "budget_categories_empty": "Noch kein Katalog vorhanden. Bitte den BudgetManager einmal öffnen und schliessen.",
+    "budget_categories_default": "Vorgabe verwenden",
+    "budget_categories_savings": "Kategorie für Sparziele",
+    "budget_categories_refresh": "Katalog neu laden",
+    "budget_categories_saved": "Zuordnung gespeichert.",
+    "budget_categories_count": "{anzahl} Kategorien aus dem BudgetManager gelesen.",
+    "budget_item_type": {
+      "accessory": "Zubehör",
+      "customs": "Zoll",
+      "ink": "Tinte",
+      "nib": "Federn",
+      "other": "Sonstiges",
+      "paper": "Papier",
+      "pen": "Füller",
+      "service": "Service",
+      "shipping": "Versand"
+    }
   },
   "tour": {
     "buttons": {

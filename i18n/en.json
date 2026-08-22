@@ -1049,7 +1049,26 @@
     "thousands_space": "Space (1 234)",
     "title": "Settings",
     "ui_scale_saved_body": "UI scaling saved and applied. Factor: {factor}×",
-    "updates": "Updates"
+    "updates": "Updates",
+    "budget_categories_title": "Categories from BudgetManager",
+    "budget_categories_body": "Sets which category an expense lands in on the BudgetManager side. Without a mapping, FPM sends its own names, which usually have to be created there first. The catalogue comes from BudgetManager itself and appears once it has run.",
+    "budget_categories_empty": "No catalogue yet. Please open and close BudgetManager once.",
+    "budget_categories_default": "Use default",
+    "budget_categories_savings": "Category for savings goals",
+    "budget_categories_refresh": "Reload catalogue",
+    "budget_categories_saved": "Mapping saved.",
+    "budget_categories_count": "{anzahl} categories read from BudgetManager.",
+    "budget_item_type": {
+      "accessory": "Accessories",
+      "customs": "Customs",
+      "ink": "Ink",
+      "nib": "Nibs",
+      "other": "Other",
+      "paper": "Paper",
+      "pen": "Pens",
+      "service": "Service",
+      "shipping": "Shipping"
+    }
   },
   "tour": {
     "buttons": {

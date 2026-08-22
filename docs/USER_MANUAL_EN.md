@@ -470,6 +470,24 @@ To move to another computer, copy the data directory and point `FPM_DATA_DIR` to
 
 ---
 
+## 20a. Categories from BudgetManager
+
+When you pass expenses to BudgetManager, they land in a category there. Without
+a mapping, FPM sends its own names — "Hobby/Pens", "Hobby/Ink" — which usually
+do not exist in your BudgetManager.
+
+Under **Settings → Import/Export → Categories from BudgetManager** you set,
+per item type, where it should be booked. The list comes from BudgetManager
+itself: it publishes its category catalogue and FPM reads it — your budget
+database is never opened.
+
+The catalogue appears once BudgetManager has run. If it is still missing, the
+card says so and the default applies. Where you leave **Use default**, nothing
+changes.
+
+A category you later delete or rename in BudgetManager stays here — the setting
+is not silently reset.
+
 ## 21a. Notices in LifePlanner
 
 When FPM runs as a LifePlanner module, it reports what the collection check

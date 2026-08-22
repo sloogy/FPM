@@ -48,6 +48,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from sqlalchemy.exc import SQLAlchemyError
 
 from app_info import APP_VERSION
 from database.db import (
@@ -85,6 +86,7 @@ from logic.budget_export_service import (
     load_budgetmanager_expense_proposals,
     sync_default_outbox_from_session_safely,
 )
+from logic.defensive_log import uebersprungen
 from logic.log_utils import create_diagnostics_bundle, diagnostics_dir
 from ui import theme
 from ui.common import ResponsiveDialog
@@ -1012,9 +1014,125 @@ class SettingsWidget(QWidget):
         self._refresh_bridge_status()
         root.addWidget(bm_grp)
 
+        root.addWidget(self._build_budget_categories_card())
+
         root.addWidget(self._note(t("ui.settings_widget.legacy_exact.text_027")))
         root.addStretch(1)
         return page
+
+    # ── Kategorien aus dem BudgetManager ──────────────────────────────────
+    #
+    # Ohne diese Zuordnung schickt FPM eigene Namen ("Hobby/Fueller"), die im
+    # BudgetManager meist erst angelegt werden muessen. Der Katalog kommt von
+    # dort - FPM oeffnet dessen Datenbank nie, sondern liest die
+    # veroeffentlichte Liste aus dem Brueckenordner.
+
+    ITEM_TYPES = (
+        "pen",
+        "ink",
+        "nib",
+        "paper",
+        "accessory",
+        "service",
+        "shipping",
+        "customs",
+        "other",
+    )
+
+    def _build_budget_categories_card(self) -> QWidget:
+        gruppe, layout = self._v_card(t("settings.budget_categories_title"))
+        text = QLabel(t("settings.budget_categories_body"))
+        text.setWordWrap(True)
+        layout.addWidget(text)
+
+        self._budget_category_boxes: dict[str, QComboBox] = {}
+        form = QFormLayout()
+        for art in self.ITEM_TYPES:
+            box = QComboBox()
+            box.currentIndexChanged.connect(self._save_budget_category_map)
+            self._budget_category_boxes[art] = box
+            form.addRow(t(f"settings.budget_item_type.{art}"), box)
+        layout.addLayout(form)
+
+        self._budget_categories_hint = QLabel()
+        self._budget_categories_hint.setWordWrap(True)
+        self._budget_categories_hint.setStyleSheet(theme.hint_text())
+        layout.addWidget(self._budget_categories_hint)
+
+        knopf = self._styled_button(
+            t("settings.budget_categories_refresh"), "secondary"
+        )
+        knopf.clicked.connect(self._refresh_budget_categories)
+        layout.addWidget(knopf)
+
+        self._refresh_budget_categories()
+        return gruppe
+
+    def _refresh_budget_categories(self) -> None:
+        """Liest den Katalog neu und fuellt die Auswahlfelder.
+
+        Der bisher gewaehlte Name bleibt stehen, auch wenn er im Katalog
+        fehlt: Eine Kategorie, die geloescht oder umbenannt wurde, soll die
+        Einstellung nicht stillschweigend auf die Vorgabe zuruecksetzen.
+        """
+        from logic.budget_export_service import (
+            TYP_AUSGABEN,
+            load_budgetmanager_categories,
+            load_category_map,
+        )
+
+        try:
+            namen = load_budgetmanager_categories(typ=TYP_AUSGABEN)
+        except OSError as fehler:
+            uebersprungen("BudgetManager-Kategorien lesen", fehler)
+            namen = []
+
+        session = get_session()
+        try:
+            zuordnung = load_category_map(session)
+        finally:
+            session.close()
+
+        self._budget_categories_laden = True
+        try:
+            for art, box in self._budget_category_boxes.items():
+                gewaehlt = zuordnung.get(art, "")
+                auswahl = list(namen)
+                if gewaehlt and gewaehlt not in auswahl:
+                    auswahl.append(gewaehlt)
+                box.clear()
+                box.addItem(t("settings.budget_categories_default"), "")
+                for name in sorted(auswahl, key=str.lower):
+                    box.addItem(name, name)
+                stelle = box.findData(gewaehlt)
+                box.setCurrentIndex(stelle if stelle >= 0 else 0)
+        finally:
+            self._budget_categories_laden = False
+
+        self._budget_categories_hint.setText(
+            t("settings.budget_categories_count", anzahl=len(namen))
+            if namen
+            else t("settings.budget_categories_empty")
+        )
+
+    def _save_budget_category_map(self) -> None:
+        # Waehrend des Fuellens feuert currentIndexChanged fuer jedes Feld;
+        # ohne die Weiche wuerde jede Zeile einmal gespeichert.
+        if getattr(self, "_budget_categories_laden", False):
+            return
+        from logic.budget_export_service import save_category_map
+
+        zuordnung = {
+            art: str(box.currentData() or "")
+            for art, box in self._budget_category_boxes.items()
+        }
+        session = get_session()
+        try:
+            save_category_map(session, zuordnung)
+        except (OSError, SQLAlchemyError) as fehler:
+            uebersprungen("Kategorie-Zuordnung speichern", fehler)
+        finally:
+            session.close()
 
     def _build_reset_page(self) -> QWidget:
         page, root = self._new_page(
