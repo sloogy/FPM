@@ -7,22 +7,71 @@ v0.2.17 – Locale-System:
 - format_money() und format_number() für einheitliche Darstellung.
 - Regionsvoreinstellungen: CH, DE, AT, FR, GB, US.
 """
+
 import json
 import re
 from pathlib import Path
-from typing import Any, Optional
-
+from typing import Any
 
 # ── Regionsvoreinstellungen ───────────────────────────────────────────────────
 
 REGION_PRESETS: dict[str, dict] = {
-    "CH": {"label": "🇨🇭  Schweiz (CH)",   "currency": "CHF", "decimal_sep": ".",  "thousands_sep": "'",  "currency_position": "before", "date_format": "DD.MM.YYYY"},
-    "DE": {"label": "🇩🇪  Deutschland (DE)", "currency": "EUR", "decimal_sep": ",",  "thousands_sep": ".",  "currency_position": "after",  "date_format": "DD.MM.YYYY"},
-    "AT": {"label": "🇦🇹  Österreich (AT)",  "currency": "EUR", "decimal_sep": ",",  "thousands_sep": ".",  "currency_position": "after",  "date_format": "DD.MM.YYYY"},
-    "FR": {"label": "🇫🇷  Frankreich (FR)",  "currency": "EUR", "decimal_sep": ",",  "thousands_sep": " ",  "currency_position": "after",  "date_format": "DD/MM/YYYY"},
-    "GB": {"label": "🇬🇧  Grossbritannien (GB)", "currency": "GBP", "decimal_sep": ".", "thousands_sep": ",", "currency_position": "before", "date_format": "DD/MM/YYYY"},
-    "US": {"label": "🇺🇸  USA (US)",         "currency": "USD", "decimal_sep": ".",  "thousands_sep": ",",  "currency_position": "before", "date_format": "MM/DD/YYYY"},
-    "EU": {"label": "🇪🇺  Europa (EU/EUR)",   "currency": "EUR", "decimal_sep": ",",  "thousands_sep": ".",  "currency_position": "after",  "date_format": "DD.MM.YYYY"},
+    "CH": {
+        "label": "🇨🇭  Schweiz (CH)",
+        "currency": "CHF",
+        "decimal_sep": ".",
+        "thousands_sep": "'",
+        "currency_position": "before",
+        "date_format": "DD.MM.YYYY",
+    },
+    "DE": {
+        "label": "🇩🇪  Deutschland (DE)",
+        "currency": "EUR",
+        "decimal_sep": ",",
+        "thousands_sep": ".",
+        "currency_position": "after",
+        "date_format": "DD.MM.YYYY",
+    },
+    "AT": {
+        "label": "🇦🇹  Österreich (AT)",
+        "currency": "EUR",
+        "decimal_sep": ",",
+        "thousands_sep": ".",
+        "currency_position": "after",
+        "date_format": "DD.MM.YYYY",
+    },
+    "FR": {
+        "label": "🇫🇷  Frankreich (FR)",
+        "currency": "EUR",
+        "decimal_sep": ",",
+        "thousands_sep": " ",
+        "currency_position": "after",
+        "date_format": "DD/MM/YYYY",
+    },
+    "GB": {
+        "label": "🇬🇧  Grossbritannien (GB)",
+        "currency": "GBP",
+        "decimal_sep": ".",
+        "thousands_sep": ",",
+        "currency_position": "before",
+        "date_format": "DD/MM/YYYY",
+    },
+    "US": {
+        "label": "🇺🇸  USA (US)",
+        "currency": "USD",
+        "decimal_sep": ".",
+        "thousands_sep": ",",
+        "currency_position": "before",
+        "date_format": "MM/DD/YYYY",
+    },
+    "EU": {
+        "label": "🇪🇺  Europa (EU/EUR)",
+        "currency": "EUR",
+        "decimal_sep": ",",
+        "thousands_sep": ".",
+        "currency_position": "after",
+        "date_format": "DD.MM.YYYY",
+    },
 }
 
 DATE_FORMAT_OPTIONS: dict[str, str] = {
@@ -111,6 +160,7 @@ def _fail_if_bad_groups(raw: str) -> bool:
 
 # ── Translator ────────────────────────────────────────────────────────────────
 
+
 class Translator:
     _instance: "Translator | None" = None
 
@@ -139,6 +189,7 @@ class Translator:
         try:
             from database.db import get_session
             from database.models import AppSettings
+
             session = get_session()
             try:
                 self._load(AppSettings.get(session, "language", "de") or "de")
@@ -203,12 +254,14 @@ def load_language_from_settings():
 
 # ── LocaleService ─────────────────────────────────────────────────────────────
 
+
 class LocaleService:
     """
     Verwaltet regionale Einstellungen (Währung, Trennzeichen, Wechselkurse).
     Liest aus AppSettings-DB; Fallback auf JSON-Defaults der aktiven Sprache.
     Singleton – einmal initialisiert, überall verfügbar.
     """
+
     _instance: "LocaleService | None" = None
 
     def __init__(self):
@@ -236,34 +289,30 @@ class LocaleService:
         try:
             from database.db import get_session
             from database.models import AppSettings
+
             session = get_session()
             try:
                 tr = Translator.instance()
-                self._decimal_sep = (
-                    AppSettings.get(session, "locale_decimal_sep")
-                    or tr.locale_default("decimal_sep", ".")
-                )
-                self._thousands_sep = (
-                    AppSettings.get(session, "locale_thousands_sep")
-                    or tr.locale_default("thousands_sep", "'")
-                )
+                self._decimal_sep = AppSettings.get(
+                    session, "locale_decimal_sep"
+                ) or tr.locale_default("decimal_sep", ".")
+                self._thousands_sep = AppSettings.get(
+                    session, "locale_thousands_sep"
+                ) or tr.locale_default("thousands_sep", "'")
                 self._decimal_sep, self._thousands_sep = normalize_number_separators(
                     self._decimal_sep,
                     self._thousands_sep,
                 )
-                self._currency = (
-                    AppSettings.get(session, "default_currency")
-                    or tr.locale_default("currency", "CHF")
-                )
+                self._currency = AppSettings.get(
+                    session, "default_currency"
+                ) or tr.locale_default("currency", "CHF")
                 self._currency = normalize_currency_code(self._currency, "CHF")
-                self._currency_position = (
-                    AppSettings.get(session, "locale_currency_position")
-                    or tr.locale_default("currency_position", "before")
-                )
-                self._date_format = (
-                    AppSettings.get(session, "locale_date_format")
-                    or tr.locale_default("date_format", "DD.MM.YYYY")
-                )
+                self._currency_position = AppSettings.get(
+                    session, "locale_currency_position"
+                ) or tr.locale_default("currency_position", "before")
+                self._date_format = AppSettings.get(
+                    session, "locale_date_format"
+                ) or tr.locale_default("date_format", "DD.MM.YYYY")
                 if self._date_format not in DATE_FORMAT_OPTIONS:
                     self._date_format = "DD.MM.YYYY"
                 rates_json = AppSettings.get(session, "exchange_rates_json")
@@ -307,8 +356,7 @@ class LocaleService:
     def qt_date_format(self) -> str:
         """QDateEdit-kompatibles Anzeigeformat aus dem App-Datumsformat."""
         return (
-            self._date_format
-            .replace("YYYY", "yyyy")
+            self._date_format.replace("YYYY", "yyyy")
             .replace("DD", "dd")
             .replace("MM", "MM")
         )
@@ -336,8 +384,8 @@ class LocaleService:
 
     def format_money(
         self,
-        amount: Optional[float],
-        currency: Optional[str] = None,
+        amount: float | None,
+        currency: str | None = None,
         decimals: int = 2,
     ) -> str:
         """
@@ -364,8 +412,7 @@ class LocaleService:
             month = int(value.month)
             day = int(value.day)
             return (
-                self._date_format
-                .replace("YYYY", f"{year:04d}")
+                self._date_format.replace("YYYY", f"{year:04d}")
                 .replace("DD", f"{day:02d}")
                 .replace("MM", f"{month:02d}")
             )
@@ -394,7 +441,7 @@ class LocaleService:
         text: str,
         decimal_sep: str = ".",
         thousands_sep: str = "'",
-    ) -> Optional[float]:
+    ) -> float | None:
         """Parst lokale Zahlen ohne Faktor-100/1000-Fehlinterpretationen."""
         decimal_sep, thousands_sep = normalize_number_separators(
             decimal_sep,
@@ -446,8 +493,7 @@ class LocaleService:
                     1 <= len(grouped_parts[0]) <= 3
                     and grouped_parts[0].isdigit()
                     and all(
-                        len(part) == 3 and part.isdigit()
-                        for part in grouped_parts[1:]
+                        len(part) == 3 and part.isdigit() for part in grouped_parts[1:]
                     )
                 )
                 if not valid_grouping:
@@ -468,12 +514,14 @@ class LocaleService:
                 if not valid_grouping:
                     return None
                 raw = "".join(groups)
-            elif separator == thousands_sep and trailing_len == 3:
-                raw = "".join(groups)
             elif (
-                separator != decimal_sep
+                separator == thousands_sep
                 and trailing_len == 3
-                and 1 <= len(groups[0]) <= 3
+                or (
+                    separator != decimal_sep
+                    and trailing_len == 3
+                    and 1 <= len(groups[0]) <= 3
+                )
             ):
                 raw = "".join(groups)
             else:
@@ -488,7 +536,7 @@ class LocaleService:
         except ValueError:
             return None
 
-    def parse_number(self, text: str) -> Optional[float]:
+    def parse_number(self, text: str) -> float | None:
         """Nutzereingabe robust parsen – unabhängig von der App-Region.
 
         v0.2.94: Der frühere Parser entfernte bei Dezimal=Komma alle Punkte
@@ -512,8 +560,8 @@ def locale() -> LocaleService:
 
 
 def format_money(
-    amount: Optional[float],
-    currency: Optional[str] = None,
+    amount: float | None,
+    currency: str | None = None,
     decimals: int = 2,
 ) -> str:
     """Shortcut für locale().format_money()."""

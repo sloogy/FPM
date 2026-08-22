@@ -3,11 +3,13 @@
 Die UI soll wie ein kleiner Scrivener-Binder wirken: links Gruppen/Ordner,
 rechts die konkreten Proben. Dieses Modul ist bewusst Qt-frei und testbar.
 """
+
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Iterable, Mapping, Any
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -31,10 +33,10 @@ class BinderNode:
     title: str
     node_type: str = "group"
     sample_id: int | None = None
-    children: list["BinderNode"] = field(default_factory=list)
+    children: list[BinderNode] = field(default_factory=list)
     meta: dict[str, Any] = field(default_factory=dict)
 
-    def add_child(self, child: "BinderNode") -> "BinderNode":
+    def add_child(self, child: BinderNode) -> BinderNode:
         self.children.append(child)
         return child
 
@@ -75,7 +77,9 @@ def evaluate_sample(sample: Any) -> list[SampleIssue]:
         issues.append(SampleIssue("missing_ink", "warning"))
     if not getattr(sample, "paper_id", None):
         issues.append(SampleIssue("missing_paper", "info"))
-    if not (getattr(sample, "image_path", None) or getattr(sample, "sample_text", None)):
+    if not (
+        getattr(sample, "image_path", None) or getattr(sample, "sample_text", None)
+    ):
         issues.append(SampleIssue("missing_evidence", "info"))
 
     feathering = int(getattr(sample, "feathering_level", 1) or 1)
@@ -101,12 +105,25 @@ def sample_quality_score(sample: Any) -> int:
     bleed = int(getattr(sample, "bleedthrough_level", 1) or 1)
     flow = int(getattr(sample, "flow_level", 3) or 3)
     feedback = int(getattr(sample, "feedback_level", 3) or 3)
-    evidence_bonus = 5 if (getattr(sample, "image_path", None) or getattr(sample, "sample_text", None)) else 0
+    evidence_bonus = (
+        5
+        if (getattr(sample, "image_path", None) or getattr(sample, "sample_text", None))
+        else 0
+    )
     # Mittelwerte um 3 sind neutral; extreme Probleme ziehen stärker ab.
-    return rating * 20 + flow * 3 + feedback * 2 + evidence_bonus - feathering * 8 - bleed * 8
+    return (
+        rating * 20
+        + flow * 3
+        + feedback * 2
+        + evidence_bonus
+        - feathering * 8
+        - bleed * 8
+    )
 
 
-def _group_node(parent: BinderNode, title: str, key: str, seen: dict[str, BinderNode]) -> BinderNode:
+def _group_node(
+    parent: BinderNode, title: str, key: str, seen: dict[str, BinderNode]
+) -> BinderNode:
     full_key = f"{parent.title}/{key}"
     if full_key in seen:
         return seen[full_key]
@@ -164,11 +181,26 @@ def build_binder_tree(
         }
         sample_node = BinderNode(title, "sample", sid, meta=meta)
 
-        pen_group = _group_node(by_pen, _label(pen, "brand", "model", fallback="Ohne Füller"), f"pen:{getattr(sample, 'pen_id', None)}", seen)
+        pen_group = _group_node(
+            by_pen,
+            _label(pen, "brand", "model", fallback="Ohne Füller"),
+            f"pen:{getattr(sample, 'pen_id', None)}",
+            seen,
+        )
         pen_group.add_child(sample_node)
-        ink_group = _group_node(by_ink, _label(ink, "brand", "name", fallback="Ohne Tinte"), f"ink:{getattr(sample, 'ink_id', None)}", seen)
+        ink_group = _group_node(
+            by_ink,
+            _label(ink, "brand", "name", fallback="Ohne Tinte"),
+            f"ink:{getattr(sample, 'ink_id', None)}",
+            seen,
+        )
         ink_group.add_child(BinderNode(title, "sample", sid, meta=meta.copy()))
-        paper_group = _group_node(by_paper, _label(paper, "brand", "name", fallback="Ohne Papier"), f"paper:{getattr(sample, 'paper_id', None)}", seen)
+        paper_group = _group_node(
+            by_paper,
+            _label(paper, "brand", "name", fallback="Ohne Papier"),
+            f"paper:{getattr(sample, 'paper_id', None)}",
+            seen,
+        )
         paper_group.add_child(BinderNode(title, "sample", sid, meta=meta.copy()))
 
         if int(getattr(sample, "overall_rating", 3) or 3) >= 5:
@@ -190,6 +222,7 @@ def flatten_sample_ids(node: BinderNode) -> list[int]:
     for child in node.children:
         ids.extend(flatten_sample_ids(child))
     return ids
+
 
 @dataclass(frozen=True)
 class SampleComparisonRow:
@@ -255,29 +288,54 @@ def compare_samples(
             verdict = "good"
         else:
             verdict = "check"
-        rows.append(SampleComparisonRow(
-            sample_id=getattr(sample, "id", None),
-            title=_sample_title(sample),
-            pen_label=_label(pens_by_id.get(getattr(sample, "pen_id", None)), "brand", "model", fallback="—"),
-            ink_label=_label(inks_by_id.get(getattr(sample, "ink_id", None)), "brand", "name", fallback="—"),
-            paper_label=_label(papers_by_id.get(getattr(sample, "paper_id", None)), "brand", "name", fallback="—"),
-            quality_score=score,
-            dry_time_seconds=getattr(sample, "dry_time_seconds", None),
-            feathering_level=int(getattr(sample, "feathering_level", 1) or 1),
-            bleedthrough_level=int(getattr(sample, "bleedthrough_level", 1) or 1),
-            shading_level=int(getattr(sample, "shading_level", 3) or 3),
-            sheen_level=int(getattr(sample, "sheen_level", 0) or 0),
-            flow_level=int(getattr(sample, "flow_level", 3) or 3),
-            feedback_level=int(getattr(sample, "feedback_level", 3) or 3),
-            overall_rating=int(getattr(sample, "overall_rating", 3) or 3),
-            verdict=verdict,
-        ))
+        rows.append(
+            SampleComparisonRow(
+                sample_id=getattr(sample, "id", None),
+                title=_sample_title(sample),
+                pen_label=_label(
+                    pens_by_id.get(getattr(sample, "pen_id", None)),
+                    "brand",
+                    "model",
+                    fallback="—",
+                ),
+                ink_label=_label(
+                    inks_by_id.get(getattr(sample, "ink_id", None)),
+                    "brand",
+                    "name",
+                    fallback="—",
+                ),
+                paper_label=_label(
+                    papers_by_id.get(getattr(sample, "paper_id", None)),
+                    "brand",
+                    "name",
+                    fallback="—",
+                ),
+                quality_score=score,
+                dry_time_seconds=getattr(sample, "dry_time_seconds", None),
+                feathering_level=int(getattr(sample, "feathering_level", 1) or 1),
+                bleedthrough_level=int(getattr(sample, "bleedthrough_level", 1) or 1),
+                shading_level=int(getattr(sample, "shading_level", 3) or 3),
+                sheen_level=int(getattr(sample, "sheen_level", 0) or 0),
+                flow_level=int(getattr(sample, "flow_level", 3) or 3),
+                feedback_level=int(getattr(sample, "feedback_level", 3) or 3),
+                overall_rating=int(getattr(sample, "overall_rating", 3) or 3),
+                verdict=verdict,
+            )
+        )
     winner_id = None
     if rows:
         eligible = [row for row in rows if row.verdict != "problem"]
         if not eligible:
             eligible = rows
             warnings.append("winner_has_problem")
-        winner = max(eligible, key=lambda r: (r.quality_score, r.overall_rating, -r.feathering_level, -r.bleedthrough_level))
+        winner = max(
+            eligible,
+            key=lambda r: (
+                r.quality_score,
+                r.overall_rating,
+                -r.feathering_level,
+                -r.bleedthrough_level,
+            ),
+        )
         winner_id = winner.sample_id
     return SampleComparison(rows=rows, winner_id=winner_id, warnings=warnings)

@@ -5,11 +5,11 @@ Anwendung den Qt-DPI-Faktor nicht ein zweites Mal auf Schrift und Größen
 multiplizieren. Die App-Skalierung ist nur eine zusätzliche
 Benutzer-/Lesbarkeitsstufe.
 """
+
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
-from typing import Optional
+from dataclasses import dataclass
 
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication
@@ -40,9 +40,21 @@ def _scale_inline_css(css: str, factor: float) -> str:
     if not css or abs(factor - 1.0) < 0.03:
         return css
     properties = (
-        "font-size", "padding", "margin", "min-height", "max-height",
-        "min-width", "max-width", "border-radius", "width", "height",
-        "spacing", "left", "right", "top", "bottom",
+        "font-size",
+        "padding",
+        "margin",
+        "min-height",
+        "max-height",
+        "min-width",
+        "max-width",
+        "border-radius",
+        "width",
+        "height",
+        "spacing",
+        "left",
+        "right",
+        "top",
+        "bottom",
     )
     pattern = "|".join(re.escape(prop) for prop in properties)
 
@@ -101,13 +113,15 @@ def _screen_auto_factor(app: QApplication) -> float:
 
 
 def current_scale_factor(
-    app: Optional[QApplication] = None, mode: str | None = None
+    app: QApplication | None = None, mode: str | None = None
 ) -> float:
     app = app or QApplication.instance()
     if app is None:
         return preset_factor(mode)
     normalized = (mode or "auto").strip().lower()
-    return _screen_auto_factor(app) if normalized == "auto" else preset_factor(normalized)
+    return (
+        _screen_auto_factor(app) if normalized == "auto" else preset_factor(normalized)
+    )
 
 
 def _load_mode_from_settings(default: str = "auto") -> str:
@@ -124,9 +138,7 @@ def _load_mode_from_settings(default: str = "auto") -> str:
         return default
 
 
-def apply_ui_scaling(
-    app: Optional[QApplication] = None, mode: str | None = None
-) -> float:
+def apply_ui_scaling(app: QApplication | None = None, mode: str | None = None) -> float:
     """Wendet die zusätzliche App-Skalierung global an."""
     app = app or QApplication.instance()
     if app is None:

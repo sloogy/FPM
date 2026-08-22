@@ -1,4 +1,5 @@
 """v0.2.76: Simple Mode / Expert Area release guards."""
+
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,9 +13,9 @@ def test_app_mode_helper_defines_simple_default_and_expert_pages():
     src = read("logic/app_mode.py")
     assert 'SIMPLE_MODE = "simple"' in src
     assert 'EXPERT_MODE = "expert"' in src
-    assert 'SIMPLE_PAGES = {0, 1, 2, 5, 9, 10}' in src
-    assert 'EXPERT_ONLY_PAGES = {3, 4, 6, 7, 8, 11, 12, 13}' in src
-    assert 'fallback_page' in src
+    assert "SIMPLE_PAGES = {0, 1, 2, 5, 9, 10}" in src
+    assert "EXPERT_ONLY_PAGES = {3, 4, 6, 7, 8, 11, 12, 13}" in src
+    assert "fallback_page" in src
 
 
 def test_navigation_has_simple_and_expert_group_orders_and_toggle():
@@ -66,6 +67,7 @@ def test_gui_smoke_test_covers_simple_and_expert_modes():
 
 def test_i18n_has_new_mode_keys_in_all_languages():
     import json
+
     for lang in ("de", "en", "fr"):
         data = json.loads(read(f"i18n/{lang}.json"))
         assert data["nav"]["group_quickstart"]

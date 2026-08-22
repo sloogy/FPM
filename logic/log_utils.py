@@ -1,17 +1,18 @@
 """Production logging, crash diagnostics and privacy-safe support bundles."""
+
 from __future__ import annotations
 
 import json
 import logging
-from logging.handlers import RotatingFileHandler
 import os
-from pathlib import Path
 import platform
 import re
 import sys
 import threading
 import uuid
 import zipfile
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 _LOGGER_NAME = "fpm"
 _CONFIGURED = False
@@ -89,7 +90,9 @@ def new_error_id() -> str:
     return uuid.uuid4().hex[:10].upper()
 
 
-def log_unexpected(context: str, exc: BaseException, *, error_id: str | None = None) -> str:
+def log_unexpected(
+    context: str, exc: BaseException, *, error_id: str | None = None
+) -> str:
     """Log an unexpected exception and return a support-friendly error ID."""
     configure_logging()
     error_id = error_id or new_error_id()
@@ -176,7 +179,7 @@ def create_diagnostics_bundle(destination: Path) -> Path:
         "frozen": bool(getattr(sys, "frozen", False)),
     }
     try:
-        from app_info import APP_NAME, APP_VERSION, APP_BUILD
+        from app_info import APP_BUILD, APP_NAME, APP_VERSION
 
         metadata.update({"app": APP_NAME, "version": APP_VERSION, "build": APP_BUILD})
     except (ImportError, AttributeError):

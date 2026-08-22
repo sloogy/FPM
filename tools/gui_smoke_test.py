@@ -32,10 +32,10 @@ def main() -> int:
 
     try:
         from database.db import init_db
-        from i18n.translator import Translator, load_language_from_settings
         from i18n.qt_i18n import install_qt_i18n_hooks
-        from ui.main_window import MainWindow
+        from i18n.translator import Translator, load_language_from_settings
         from logic.app_mode import EXPERT_MODE, SIMPLE_MODE, SIMPLE_PAGES, set_app_mode
+        from ui.main_window import MainWindow
         from ui.styles import get_stylesheet
         from ui.ui_scale import apply_ui_scaling
     except Exception as exc:
@@ -52,20 +52,39 @@ def main() -> int:
     # v0.3.02: Minimaldaten, damit Dashboard-Service, Timer- und Sperr-Pfade
     # nicht nur gegen eine leere Datenbank rauchen.
     from datetime import datetime, timedelta
+
     from database.db import get_session
     from database.models import Ink, InkLoad, Pen
+
     session = get_session()
     try:
-        ink = Ink(brand="Smoke", name="Blue", color_hex="#123456",
-                  color_family="blue", bottle_size_ml=50.0, remaining_ml=30.0)
-        pen_ok = Pen(brand="Smoke", model="Writer", fill_system="converter",
-                     purchase_price=100.0, purchase_currency="CHF")
-        pen_blocked = Pen(brand="Smoke", model="Blocked", fill_system="piston",
-                          rotation_blocked=True)
+        ink = Ink(
+            brand="Smoke",
+            name="Blue",
+            color_hex="#123456",
+            color_family="blue",
+            bottle_size_ml=50.0,
+            remaining_ml=30.0,
+        )
+        pen_ok = Pen(
+            brand="Smoke",
+            model="Writer",
+            fill_system="converter",
+            purchase_price=100.0,
+            purchase_currency="CHF",
+        )
+        pen_blocked = Pen(
+            brand="Smoke", model="Blocked", fill_system="piston", rotation_blocked=True
+        )
         session.add_all([ink, pen_ok, pen_blocked])
         session.flush()
-        session.add(InkLoad(pen_id=pen_ok.id, ink_id=ink.id,
-                            loaded_date=datetime.now() - timedelta(days=45)))
+        session.add(
+            InkLoad(
+                pen_id=pen_ok.id,
+                ink_id=ink.id,
+                loaded_date=datetime.now() - timedelta(days=45),
+            )
+        )
         session.commit()
     finally:
         session.close()
@@ -102,9 +121,15 @@ def main() -> int:
     assert dashboard.timer_table.rowCount() >= 1, "Überfällige Ladung fehlt im Timer"
     assert dashboard.service_table.rowCount() >= 1, "Gesperrter Füller fehlt in Service"
 
-    from ui.pen_dialogs import (LoadInkDialog, PenDialog, ServiceBlockDialog,
-                                ServiceHelpDialog, SizeCompareDialog)
     from database.db import get_session as _gs
+    from ui.pen_dialogs import (
+        LoadInkDialog,
+        PenDialog,
+        ServiceBlockDialog,
+        ServiceHelpDialog,
+        SizeCompareDialog,
+    )
+
     _s = _gs()
     try:
         smoke_pen = _s.query(Pen).filter_by(model="Writer").first()

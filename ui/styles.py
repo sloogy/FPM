@@ -9,6 +9,7 @@ mehr in dieser Datei.
 Die Groessen skalieren weiterhin ueber einen Faktor; er kommt aus der
 Schriftgroesse des Profils.
 """
+
 from __future__ import annotations
 
 from ui import theme
@@ -47,9 +48,9 @@ def _build_stylesheet(scale: float = 1.0) -> str:
     # Abgestufte Radien nach dem Vorbild des BudgetManagers: je groesser die
     # Flaeche, desto runder die Ecke. Vorher galt ueberall derselbe Wert -
     # dadurch wirkten Karten so eckig wie Eingabefelder.
-    radius_feld = _px(4, scale)     # Eingaben
-    radius = _px(6, scale)          # Schaltflaechen, allgemeine Flaechen
-    radius_karte = _px(8, scale)    # Gruppen und Karten
+    radius_feld = _px(4, scale)  # Eingaben
+    radius = _px(6, scale)  # Schaltflaechen, allgemeine Flaechen
+    radius_karte = _px(8, scale)  # Gruppen und Karten
     radius_reiter = _px(10, scale)  # Reiter
     sidebar_w_hint = _px(240, scale)
 

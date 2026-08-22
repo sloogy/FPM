@@ -13,6 +13,7 @@ es wirkt auch im eigenstaendigen Betrieb, weil FPM jetzt selbst Profile hat.
 ``load_host_theme`` bleibt bestehen: der Host liefert weiterhin das gemeinsame
 Profil, das der ThemeManager als Quelle bevorzugt.
 """
+
 from __future__ import annotations
 
 import json
@@ -104,7 +105,7 @@ def load_host_theme() -> dict[str, Any] | None:
     if not path or not os.path.isfile(path):
         return None
     try:
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(path, encoding="utf-8") as handle:
             data = json.load(handle)
     except (OSError, json.JSONDecodeError) as exc:
         # Reine Diagnosemeldung, kein sichtbarer UI-Text - daher nicht uebersetzt.
@@ -141,6 +142,7 @@ def build_color_map(theme: dict[str, Any] | None = None) -> dict[str, str]:
         lookup = lambda role: str(colors.get(role, "") or "").strip()  # noqa: E731
     else:
         from ui.theme_manager import ThemeManager
+
         profile = ThemeManager.instance().current_profile()
         lookup = profile.color
 
@@ -169,8 +171,10 @@ def recolor(css: str, theme: dict[str, Any] | None = None) -> str:
     # Laengste Literale zuerst, sonst schluckt "#fff" den Anfang von "#ffffff".
     # Wortgrenzen halten "white" von "whitesmoke" fern.
     keys = sorted(mapping, key=len, reverse=True)
-    pattern = re.compile("|".join(rf"\b{re.escape(k)}\b" if k.isalpha() else re.escape(k)
-                                 for k in keys), re.IGNORECASE)
+    pattern = re.compile(
+        "|".join(rf"\b{re.escape(k)}\b" if k.isalpha() else re.escape(k) for k in keys),
+        re.IGNORECASE,
+    )
     return pattern.sub(lambda m: mapping[m.group(0).lower()], css)
 
 
@@ -196,7 +200,7 @@ def install_inline_theme() -> bool:
 
     original = QWidget.setStyleSheet
 
-    def themed_set_stylesheet(self, sheet):  # noqa: ANN001 - Qt-Signatur
+    def themed_set_stylesheet(self, sheet):
         return original(self, recolor(sheet))
 
     QWidget.setStyleSheet = themed_set_stylesheet

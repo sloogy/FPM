@@ -6,20 +6,21 @@ Timer-Klassifikation (überfällig, bald fällig, critical-Grace),
 Service-Sortierung, Aktivitätsformatierung, All-Clear-Bedingung und die
 Repository-Delegation gegen eine Fake-Session.
 """
+
 from __future__ import annotations
 
 from datetime import datetime
+
+from database import repositories as repos
+from logic import dashboard_service as ds
 
 # Importiert zuerst tests.conftest: aktiviert in der Sandbox den
 # SQLAlchemy-Stub, bevor database/logic geladen werden (in der echten
 # CI mit installiertem SQLAlchemy ist der Stub inaktiv, Import harmlos).
 from tests.conftest import FakeInk as _StubHook  # noqa: F401
 
-from database import repositories as repos
-from logic import dashboard_service as ds
-
-
 # ── Fake-ORM ────────────────────────────────────────────────────────────────
+
 
 class Obj:
     def __init__(self, **kw):
@@ -30,15 +31,25 @@ class Obj:
 class FakeQuery:
     def __init__(self, items):
         self._items = list(items)
+
     def filter_by(self, **kw):
-        return FakeQuery([i for i in self._items
-                          if all(getattr(i, k, None) == v for k, v in kw.items())])
+        return FakeQuery(
+            [
+                i
+                for i in self._items
+                if all(getattr(i, k, None) == v for k, v in kw.items())
+            ]
+        )
+
     def order_by(self, *a):
         return self
+
     def limit(self, n):
         return FakeQuery(self._items[:n])
+
     def all(self):
         return list(self._items)
+
     def count(self):
         return len(self._items)
 
@@ -46,8 +57,10 @@ class FakeQuery:
 class FakeSession:
     def __init__(self, data):
         self._data = data
+
     def query(self, model):
         return FakeQuery(self._data.get(model.__name__, []))
+
     def get(self, model, oid):
         for item in self._data.get(model.__name__, []):
             if getattr(item, "id", None) == oid:
@@ -56,31 +69,54 @@ class FakeSession:
 
 
 def _pen(i, **kw):
-    base = dict(id=i, brand="B", model=f"P{i}", is_active=True,
-                rotation_blocked=False, availability_status="available",
-                current_ink_load=None, purchase_price=None,
-                purchase_currency=None, current_market_value=None,
-                market_currency=None, service_notes=None, blocked_until=None)
+    base = dict(
+        id=i,
+        brand="B",
+        model=f"P{i}",
+        is_active=True,
+        rotation_blocked=False,
+        availability_status="available",
+        current_ink_load=None,
+        purchase_price=None,
+        purchase_currency=None,
+        current_market_value=None,
+        market_currency=None,
+        service_notes=None,
+        blocked_until=None,
+    )
     base.update(kw)
     return Obj(**base)
 
 
 def _ink(i, **kw):
-    base = dict(id=i, brand="I", name=f"Ink{i}", is_archived=False,
-                purchase_price=None, purchase_currency=None)
+    base = dict(
+        id=i,
+        brand="I",
+        name=f"Ink{i}",
+        is_archived=False,
+        purchase_price=None,
+        purchase_currency=None,
+    )
     base.update(kw)
     return Obj(**base)
 
 
 def _load(pen_id, ink_id, days, loaded=None, cleaned=None):
-    return Obj(pen_id=pen_id, ink_id=ink_id, days_loaded=days,
-               loaded_date=loaded or datetime(2026, 7, 1), cleaned_date=cleaned)
+    return Obj(
+        pen_id=pen_id,
+        ink_id=ink_id,
+        days_loaded=days,
+        loaded_date=loaded or datetime(2026, 7, 1),
+        cleaned_date=cleaned,
+    )
 
 
-IDENT = lambda amount, cur: float(amount)
+def IDENT(amount, cur):
+    return float(amount)
 
 
 # ── compute_collection_value ────────────────────────────────────────────────
+
 
 def test_collection_value_prefers_market_and_counts_missing_currency():
     pens = [
@@ -88,8 +124,10 @@ def test_collection_value_prefers_market_and_counts_missing_currency():
         _pen(2, purchase_price=50, current_market_value=80, market_currency="EUR"),
         _pen(3, purchase_price=40),  # Betrag ohne Währung → missing
     ]
-    inks = [_ink(1, purchase_price=20, purchase_currency="USD"),
-            _ink(2, purchase_price=10)]  # missing
+    inks = [
+        _ink(1, purchase_price=20, purchase_currency="USD"),
+        _ink(2, purchase_price=10),
+    ]  # missing
     total, currencies, missing = ds.compute_collection_value(pens, inks, IDENT, "CHF")
     assert total == 100 + 80 + 40 + 20 + 10
     assert currencies == {"CHF", "EUR", "USD"}
@@ -97,7 +135,9 @@ def test_collection_value_prefers_market_and_counts_missing_currency():
 
 
 def test_collection_value_converts_via_injected_function():
-    double = lambda amount, cur: amount * 2
+    def double(amount, cur):
+        return amount * 2
+
     total, _, _ = ds.compute_collection_value(
         [_pen(1, purchase_price=10, purchase_currency="EUR")], [], double, "CHF"
     )
@@ -105,6 +145,7 @@ def test_collection_value_converts_via_injected_function():
 
 
 # ── Timer-Klassifikation ────────────────────────────────────────────────────
+
 
 def _timer_setup(days, max_days):
     ink = _ink(1)
@@ -118,14 +159,14 @@ def _timer_setup(days, max_days):
 def test_timer_overdue_and_critical_grace():
     rows, extra, overdue = _timer_setup(days=20, max_days=14)
     assert overdue == 1 and rows[0]["overdue"] is True
-    assert extra[0]["severity"] == "warning"          # 20 < 14+7
+    assert extra[0]["severity"] == "warning"  # 20 < 14+7
     _, extra2, _ = _timer_setup(days=21, max_days=14)
-    assert extra2[0]["severity"] == "critical"        # 21 >= 14+7
+    assert extra2[0]["severity"] == "critical"  # 21 >= 14+7
 
 
 def test_timer_visible_filter_soon_threshold():
     rows = [
-        {"pen": "a", "ink": "x", "days": 5, "max": 28, "overdue": False},   # grün
+        {"pen": "a", "ink": "x", "days": 5, "max": 28, "overdue": False},  # grün
         {"pen": "b", "ink": "x", "days": 23, "max": 28, "overdue": False},  # ≥80 %
         {"pen": "c", "ink": "x", "days": 30, "max": 28, "overdue": True},
     ]
@@ -144,6 +185,7 @@ def test_timer_skips_pens_without_load_or_unknown_ink():
 
 # ── Service-Zeilen ──────────────────────────────────────────────────────────
 
+
 def test_block_service_rows_for_blocked_and_status():
     pens = [
         _pen(1, rotation_blocked=True),
@@ -156,13 +198,18 @@ def test_block_service_rows_for_blocked_and_status():
 
 
 def test_sort_service_rows_orders_by_severity():
-    rows = [{"severity": "warning"}, {"severity": "critical"},
-            {"severity": "blocked"}, {"severity": None}]
+    rows = [
+        {"severity": "warning"},
+        {"severity": "critical"},
+        {"severity": "blocked"},
+        {"severity": None},
+    ]
     ds.sort_service_rows(rows)
     assert [r["severity"] for r in rows] == ["critical", "blocked", "warning", None]
 
 
 # ── Aktivität & Budget ──────────────────────────────────────────────────────
+
 
 def test_activity_rows_and_last_activity():
     pen, ink = _pen(1), _ink(1)
@@ -189,18 +236,22 @@ def test_summarize_budget_goals_completed_and_remaining():
 
 # ── Orchestrierung (Fake-Session Ende-zu-Ende) ─────────────────────────────
 
+
 def _full_session():
     ink = _ink(1, purchase_price=10, purchase_currency="CHF")
-    pen_ok = _pen(1, purchase_price=100, purchase_currency="CHF",
-                  current_ink_load=_load(1, 1, 30))  # überfällig bei max 14
+    pen_ok = _pen(
+        1, purchase_price=100, purchase_currency="CHF", current_ink_load=_load(1, 1, 30)
+    )  # überfällig bei max 14
     pen_blocked = _pen(2, rotation_blocked=True)
-    return FakeSession({
-        "Pen": [pen_ok, pen_blocked],
-        "Ink": [ink],
-        "Paper": [],
-        "Expense": [],
-        "InkLoad": [_load(1, 1, 30)],
-    })
+    return FakeSession(
+        {
+            "Pen": [pen_ok, pen_blocked],
+            "Ink": [ink],
+            "Paper": [],
+            "Expense": [],
+            "InkLoad": [_load(1, 1, 30)],
+        }
+    )
 
 
 def test_collect_dashboard_data_end_to_end():
@@ -216,19 +267,27 @@ def test_collect_dashboard_data_end_to_end():
     assert data.timer_overdue == 1
     severities = [r["severity"] for r in data.service_rows]
     assert "blocked" in severities and "critical" in severities  # 30 ≥ 14+7
-    assert data.service_rows[0]["severity"] == "critical"        # sortiert
+    assert data.service_rows[0]["severity"] == "critical"  # sortiert
     assert data.all_clear is False
     assert data.show_onboarding is False
 
 
 def test_collect_dashboard_all_clear_when_inventory_clean():
-    session = FakeSession({
-        "Pen": [_pen(1, purchase_price=10, purchase_currency="CHF")],
-        "Ink": [], "Paper": [], "Expense": [], "InkLoad": [],
-    })
+    session = FakeSession(
+        {
+            "Pen": [_pen(1, purchase_price=10, purchase_currency="CHF")],
+            "Ink": [],
+            "Paper": [],
+            "Expense": [],
+            "InkLoad": [],
+        }
+    )
     data = ds.collect_dashboard_data(
-        session, max_days_for=lambda p, i: 14, convert=IDENT,
-        default_currency="CHF", budget_goals_loader=lambda: [],
+        session,
+        max_days_for=lambda p, i: 14,
+        convert=IDENT,
+        default_currency="CHF",
+        budget_goals_loader=lambda: [],
         health_builder=lambda **kw: [],
     )
     assert data.all_clear is True
@@ -237,15 +296,20 @@ def test_collect_dashboard_all_clear_when_inventory_clean():
 def test_collect_dashboard_budget_loader_failure_is_soft():
     def broken():
         raise OSError("BudgetManager-Datei fehlt")
+
     data = ds.collect_dashboard_data(
-        _full_session(), max_days_for=lambda p, i: 14, convert=IDENT,
-        default_currency="CHF", budget_goals_loader=broken,
+        _full_session(),
+        max_days_for=lambda p, i: 14,
+        convert=IDENT,
+        default_currency="CHF",
+        budget_goals_loader=broken,
         health_builder=lambda **kw: [],
     )
     assert data.budget_goals == []
 
 
 # ── Repositories delegieren korrekt ────────────────────────────────────────
+
 
 def test_repositories_filter_sort_and_limit():
     pens = [_pen(2, is_active=False), _pen(1)]

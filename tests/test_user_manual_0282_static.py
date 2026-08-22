@@ -5,6 +5,7 @@ konkrete Werkswerte (Standzeiten, Score-Gewichte, Schwellen). Ändert jemand
 den Code, ohne das Handbuch anzufassen, schlagen diese Tests fehl – Doku-Drift
 wird damit zum Testfehler statt zum stillen Fehlerzustand.
 """
+
 import json
 import re
 from pathlib import Path
@@ -88,7 +89,9 @@ def test_manual_cleaning_days_match_code_defaults():
         m = re.search(rf'"{key}":\s*"(\d+)"', db)
         assert m, f"{key} nicht im Seeding gefunden"
         code_val = m.group(1)
-        assert code_val == expected, f"Code-Default {key}={code_val} – Test/Handbuch anpassen"
+        assert (
+            code_val == expected
+        ), f"Code-Default {key}={code_val} – Test/Handbuch anpassen"
         assert f"`{key}`" in manual and f"**{expected}**" in manual
 
 
@@ -106,7 +109,13 @@ def test_manual_score_weights_match_engine():
     assert "+0…+80" in manual and "÷ 2" in manual
 
     # Tinten-Standzeit-Staffel
-    for pair in (("999", "90"), ("180", "75"), ("90", "50"), ("30", "25"), ("14", "10")):
+    for pair in (
+        ("999", "90"),
+        ("180", "75"),
+        ("90", "50"),
+        ("30", "25"),
+        ("14", "10"),
+    ):
         days, bonus = pair
         assert re.search(rf"ink_days >= {days}:\s*\n\s*return {bonus}", eng), pair
     assert "0/10/25/50/75/90" in manual
@@ -161,7 +170,7 @@ def test_manual_default_rules_match_seeding():
 def test_manual_roles_match_role_config():
     src = _src("logic/role_config.py")
     manual = _manual()
-    block = src[src.index("DEFAULT_ROLE_CONFIGS"):src.index("DEFAULT_THEME_CONFIGS")]
+    block = src[src.index("DEFAULT_ROLE_CONFIGS") : src.index("DEFAULT_THEME_CONFIGS")]
     roles = re.findall(r'^    "(\w+)": \{', block, re.M)
     assert len(roles) == 13, roles
     for role in roles:

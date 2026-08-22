@@ -50,8 +50,7 @@ def test_updater_supports_linux_manifest_asset():
     assert 'return "linux"' in source
     assert 'keys.extend(["linux", "portable_zip"])' in source
     assert (
-        'return "FountainPenManager.exe" if is_windows() '
-        'else "FountainPenManager"'
+        'return "FountainPenManager.exe" if is_windows() ' 'else "FountainPenManager"'
     ) in source
 
 

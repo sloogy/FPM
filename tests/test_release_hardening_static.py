@@ -1,4 +1,5 @@
 """Release-hardening checks for GitHub-ready source packages."""
+
 from pathlib import Path
 
 from app_info import APP_VERSION
@@ -16,8 +17,8 @@ def test_release_version_metadata_is_current():
 
 
 def test_i18n_runtime_does_not_translate_inside_longer_words():
-    from i18n.translator import Translator
     from i18n.qt_i18n import translate_source_text
+    from i18n.translator import Translator
 
     tr = Translator.instance()
     old = tr.language
@@ -45,10 +46,17 @@ def test_release_blocker_strings_use_explicit_translation_keys():
         "rotation": (ROOT / "ui" / "rotation_widget.py").read_text(encoding="utf-8"),
     }
     forbidden = [
-        '"Kein Limit"', '"🔴 Überfällig!"',
-        "f'Export abgeschlossen", "f'{count} aktive InkLoad(s) geschlossen.'",
-        '"Typ"', '"Erwarteter Preis"', '"Tatsächlicher Preis"', '"Warum will ich das?"',
-        "'📦 Archivieren'", "'✏  Bearbeiten'", "'🖋  Tinte einfüllen'",
+        '"Kein Limit"',
+        '"🔴 Überfällig!"',
+        "f'Export abgeschlossen",
+        "f'{count} aktive InkLoad(s) geschlossen.'",
+        '"Typ"',
+        '"Erwarteter Preis"',
+        '"Tatsächlicher Preis"',
+        '"Warum will ich das?"',
+        "'📦 Archivieren'",
+        "'✏  Bearbeiten'",
+        "'🖋  Tinte einfüllen'",
     ]
     combined = "\n".join(srcs.values())
     for needle in forbidden:

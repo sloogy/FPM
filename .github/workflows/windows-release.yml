@@ -80,7 +80,8 @@ jobs:
           python tools/exception_audit.py
           python tools/db_access_audit.py
           python -m compileall -q .
-          python -m ruff check . --select E9,F63,F7,F82
+          python -m ruff check .
+          python -m black --check .
           python -m bandit -q -r database logic ui updater main.py tools -x tests --severity-level medium
           python -m pytest -q --cov=logic --cov=database --cov=updater --cov-report=term --cov-fail-under=65
           python -m pytest -q tests/test_updater_behavior_0301.py tests/test_updater_enterprise_0304.py --cov=updater.check_update --cov=updater.apply_update --cov=updater.startup_check --cov-report=term --cov-fail-under=85

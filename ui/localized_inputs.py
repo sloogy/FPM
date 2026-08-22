@@ -11,6 +11,7 @@ kappen diese Kopplung: Anzeige und Parsing laufen ausschließlich über den
 - ``MoneySpinBox`` bindet zusätzlich einen Währungscode und zeigt ihn als
   Präfix oder Suffix passend zur Region (``CHF 39.96`` vs. ``39,96 EUR``).
 """
+
 from __future__ import annotations
 
 from PySide6.QtCore import QLocale
@@ -26,9 +27,9 @@ def strip_spinbox_affixes(text: str, prefix: str = "", suffix: str = "") -> str:
     prefix = prefix or ""
     suffix = suffix or ""
     if prefix and cleaned.startswith(prefix):
-        cleaned = cleaned[len(prefix):].lstrip()
+        cleaned = cleaned[len(prefix) :].lstrip()
     if suffix and cleaned.endswith(suffix):
-        cleaned = cleaned[:-len(suffix)].rstrip()
+        cleaned = cleaned[: -len(suffix)].rstrip()
     return cleaned
 
 
@@ -71,7 +72,7 @@ class LocalizedDoubleSpinBox(QDoubleSpinBox):
             return float(self.value())
         return float(parsed)
 
-    def validate(self, text: str, pos: int):  # noqa: N802 (Qt-Signatur)
+    def validate(self, text: str, pos: int):
         stripped = self._number_text(text)
         if stripped in ("", "+", "-"):
             return (QValidator.State.Intermediate, text, pos)

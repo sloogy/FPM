@@ -11,8 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app_info import APP_NAME, APP_VERSION  # noqa: E402
-from tools.build_lifeplanner_module import module_asset_name  # noqa: E402
+from app_info import APP_NAME, APP_VERSION
+from tools.build_lifeplanner_module import module_asset_name
 
 
 def classify_tag(tag: str) -> str:
@@ -23,8 +23,7 @@ def classify_tag(tag: str) -> str:
     if re.fullmatch(rf"{re.escape(release_tag)}-rc\.[1-9][0-9]*", tag):
         return "release-candidate"
     raise ValueError(
-        f"tag {tag!r} does not match {release_tag!r} or "
-        f"{release_tag + '-rc.N'!r}"
+        f"tag {tag!r} does not match {release_tag!r} or " f"{release_tag + '-rc.N'!r}"
     )
 
 

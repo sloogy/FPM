@@ -8,23 +8,56 @@ when such strings are still passed directly instead of via t("...").
 from __future__ import annotations
 
 import ast
-from pathlib import Path
 import re
-import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = [*sorted((ROOT / "ui").glob("*.py")), ROOT / "main.py"]
 VISIBLE_CALLS = {
-    "QLabel", "QPushButton", "QGroupBox", "QRadioButton", "QCheckBox",
-    "QAction", "QMenu", "QTableWidgetItem", "QListWidgetItem",
+    "QLabel",
+    "QPushButton",
+    "QGroupBox",
+    "QRadioButton",
+    "QCheckBox",
+    "QAction",
+    "QMenu",
+    "QTableWidgetItem",
+    "QListWidgetItem",
 }
-VISIBLE_HELPERS = {"_card", "_summary_card", "row", "_note", "_styled_button", "_new_page", "_v_card", "_form_card"}
+VISIBLE_HELPERS = {
+    "_card",
+    "_summary_card",
+    "row",
+    "_note",
+    "_styled_button",
+    "_new_page",
+    "_v_card",
+    "_form_card",
+}
 VISIBLE_METHODS = {
-    "setWindowTitle", "setText", "setSpecialValueText", "setTitle", "setPlaceholderText", "setToolTip",
-    "addAction", "addMenu", "addItem", "addItems", "addRow", "addTab",
-    "setHorizontalHeaderLabels", "setVerticalHeaderLabels", "information", "warning",
-    "critical", "question", "getText", "getItem", "getOpenFileName",
-    "getSaveFileName", "getExistingDirectory",
+    "setWindowTitle",
+    "setText",
+    "setSpecialValueText",
+    "setTitle",
+    "setPlaceholderText",
+    "setToolTip",
+    "addAction",
+    "addMenu",
+    "addItem",
+    "addItems",
+    "addRow",
+    "addTab",
+    "setHorizontalHeaderLabels",
+    "setVerticalHeaderLabels",
+    "information",
+    "warning",
+    "critical",
+    "question",
+    "getText",
+    "getItem",
+    "getOpenFileName",
+    "getSaveFileName",
+    "getExistingDirectory",
 }
 SOURCE_GERMAN_TERMS = re.compile(
     r"(Füller|Tinte|Tinten|Feder|Federn|Papier|Ausgaben|Einstellungen|Regeln|Hilfe|"
@@ -51,7 +84,16 @@ def _strings_from(node: ast.AST) -> list[str]:
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return [node.value]
     if isinstance(node, ast.JoinedStr):
-        return ["".join(part.value if isinstance(part, ast.Constant) and isinstance(part.value, str) else "{}" for part in node.values)]
+        return [
+            "".join(
+                (
+                    part.value
+                    if isinstance(part, ast.Constant) and isinstance(part.value, str)
+                    else "{}"
+                )
+                for part in node.values
+            )
+        ]
     if isinstance(node, (ast.List, ast.Tuple)):
         out: list[str] = []
         for elt in node.elts:
@@ -69,7 +111,6 @@ def _is_candidate(text: str) -> bool:
     return bool(SOURCE_GERMAN_TERMS.search(s))
 
 
-
 def _audit_no_global_show_hook(errors: list[str]) -> None:
     qt_path = ROOT / "i18n" / "qt_i18n.py"
     text = qt_path.read_text(encoding="utf-8")
@@ -81,14 +122,19 @@ def _audit_no_global_show_hook(errors: list[str]) -> None:
     ]
     for needle in forbidden:
         if needle in text:
-            errors.append(f"i18n/qt_i18n.py: forbidden runtime/performance pattern remains: {needle}")
+            errors.append(
+                f"i18n/qt_i18n.py: forbidden runtime/performance pattern remains: {needle}"
+            )
 
 
 def _audit_main_window_no_refresh_walk(errors: list[str]) -> None:
     path = ROOT / "ui" / "main_window.py"
     text = path.read_text(encoding="utf-8")
     if "apply_widget_tree(widget)" in text or "apply_widget_tree(self)" in text:
-        errors.append("ui/main_window.py: main navigation/refresh must not recursively walk widget trees for i18n")
+        errors.append(
+            "ui/main_window.py: main navigation/refresh must not recursively walk widget trees for i18n"
+        )
+
 
 def main() -> int:
     errors: list[str] = []
@@ -104,12 +150,18 @@ def main() -> int:
             if not isinstance(node, ast.Call):
                 continue
             name = _func_name(node.func)
-            if name not in VISIBLE_CALLS and name not in VISIBLE_METHODS and name not in VISIBLE_HELPERS:
+            if (
+                name not in VISIBLE_CALLS
+                and name not in VISIBLE_METHODS
+                and name not in VISIBLE_HELPERS
+            ):
                 continue
             for arg in node.args:
                 for text in _strings_from(arg):
                     if _is_candidate(text):
-                        errors.append(f"{path.relative_to(ROOT)}:{getattr(node, 'lineno', 0)} direct visible German literal: {text!r}")
+                        errors.append(
+                            f"{path.relative_to(ROOT)}:{getattr(node, 'lineno', 0)} direct visible German literal: {text!r}"
+                        )
     if errors:
         print("i18n key wiring audit: FEHLER")
         for err in errors[:80]:
@@ -117,7 +169,9 @@ def main() -> int:
         if len(errors) > 80:
             print(f"  ... {len(errors) - 80} more")
         return 1
-    print("i18n key wiring audit: OK (0 direct visible German literals in Qt text calls)")
+    print(
+        "i18n key wiring audit: OK (0 direct visible German literals in Qt text calls)"
+    )
     return 0
 
 

@@ -3,11 +3,13 @@
 Bilder, Screenshots und Rechnungen bleiben außerhalb der SQLite-DB. Die DB speichert
 nur den Pfad zur JSON-Artikelkarte. Dadurch bleibt die Datenbank klein und portabel.
 """
+
 from __future__ import annotations
 
 import json
 from datetime import datetime
 from pathlib import Path
+
 from database.db import get_db_path
 
 

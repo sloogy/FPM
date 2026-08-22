@@ -1,17 +1,23 @@
 """Einfache Calibre-artige Navigation mit DAU-freundlichen Gruppen."""
+
 from __future__ import annotations
 
-from typing import Dict
-from PySide6.QtCore import Signal, Qt
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QPushButton
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 
 from app_info import APP_NAME, APP_VERSION
-from ui.ui_scale import scale_px
 from i18n.translator import t
-from logic.app_mode import EXPERT_MODE, SIMPLE_MODE, fallback_page, get_app_mode, set_app_mode
+from logic.app_mode import (
+    EXPERT_MODE,
+    SIMPLE_MODE,
+    fallback_page,
+    get_app_mode,
+    set_app_mode,
+)
 from ui.common import ResponsiveDialog
+from ui.ui_scale import scale_px
 
-MODULES: Dict[str, dict] = {
+MODULES: dict[str, dict] = {
     "dashboard": {"title_key": "nav.dashboard", "icon": "🏠", "page": 0},
     "pens": {"title_key": "nav.pens", "icon": "✒", "page": 1},
     "inks": {"title_key": "nav.inks", "icon": "🖋", "page": 2},
@@ -102,7 +108,9 @@ class CalibreSidebar(QWidget):
         logo.setObjectName("sidebarLogo")
         layout.addWidget(logo)
 
-        grouped_order = GROUPED_ORDER_EXPERT if self._mode == EXPERT_MODE else GROUPED_ORDER_SIMPLE
+        grouped_order = (
+            GROUPED_ORDER_EXPERT if self._mode == EXPERT_MODE else GROUPED_ORDER_SIMPLE
+        )
         for group_key, module_ids in grouped_order:
             group_label = QLabel(t(group_key).upper())
             group_label.setObjectName("sidebarGroupLabel")
@@ -114,7 +122,13 @@ class CalibreSidebar(QWidget):
                 suffix = f"  {shortcut}" if shortcut else ""
                 btn = QPushButton(f"{meta['icon']}  {t(meta['title_key'])}{suffix}")
                 btn.setObjectName("navButton")
-                btn.setToolTip(t("ui.navigation.module_shortcut", module=t(meta["title_key"]), shortcut=shortcut or "—"))
+                btn.setToolTip(
+                    t(
+                        "ui.navigation.module_shortcut",
+                        module=t(meta["title_key"]),
+                        shortcut=shortcut or "—",
+                    )
+                )
                 btn.setCheckable(True)
                 btn.clicked.connect(lambda checked=False, p=page: self._select(p))
                 layout.addWidget(btn)
@@ -122,14 +136,20 @@ class CalibreSidebar(QWidget):
 
         layout.addStretch(1)
         mode_btn_text = t(
-            "ui.navigation.switch_to_simple" if self._mode == EXPERT_MODE else "ui.navigation.switch_to_expert"
+            "ui.navigation.switch_to_simple"
+            if self._mode == EXPERT_MODE
+            else "ui.navigation.switch_to_expert"
         )
         mode_btn = QPushButton(mode_btn_text)
         mode_btn.setObjectName("modeToggleButton")
         mode_btn.setToolTip(t("ui.navigation.mode_toggle_tooltip"))
         mode_btn.clicked.connect(self._toggle_mode)
         layout.addWidget(mode_btn)
-        hint_key = "ui.navigation.expert_mode_hint" if self._mode == EXPERT_MODE else "ui.navigation.simple_mode_hint"
+        hint_key = (
+            "ui.navigation.expert_mode_hint"
+            if self._mode == EXPERT_MODE
+            else "ui.navigation.simple_mode_hint"
+        )
         hint = QLabel(t(hint_key))
         hint.setObjectName("sidebarHint")
         layout.addWidget(hint)
@@ -179,19 +199,16 @@ class NavigationSettingsDialog(ResponsiveDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(t('ui.navigation.navigation_0871a7fb'))
+        self.setWindowTitle(t("ui.navigation.navigation_0871a7fb"))
         self.setModal(True)
         self.resize(scale_px(420), scale_px(180))
         layout = QVBoxLayout(self)
-        text = QLabel(
-            t('ui.navigation.navigation_mode_dialog_body')
-        )
+        text = QLabel(t("ui.navigation.navigation_mode_dialog_body"))
         text.setWordWrap(True)
         layout.addWidget(text)
-        ok = QPushButton(t('ui.navigation.ok_d0686962'))
+        ok = QPushButton(t("ui.navigation.ok_d0686962"))
         ok.clicked.connect(self.accept)
         layout.addWidget(ok)
         self.enable_responsive_layout(
-            520, 360, minimum_width=320, minimum_height=240,
-            scroll=True
+            520, 360, minimum_width=320, minimum_height=240, scroll=True
         )

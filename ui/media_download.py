@@ -8,11 +8,12 @@ lebendig und erlaubt Abbrechen.
 Die eigentliche Netz- und Prüflogik bleibt in ``logic/media_storage_service``
 (rein, testbar). Dieses Modul ist nur die Qt-Hülle.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QThread, Signal, Qt
+from PySide6.QtCore import QObject, Qt, QThread, Signal
 from PySide6.QtWidgets import QProgressDialog, QWidget
 
 from i18n.translator import t
@@ -23,7 +24,7 @@ from logic.media_storage_service import (
 
 
 class _DownloadWorker(QObject):
-    finished = Signal(object, str)   # (bytes | None, suffix)
+    finished = Signal(object, str)  # (bytes | None, suffix)
     failed = Signal(str)
 
     def __init__(self, url: str, timeout_s: int | None = None):
@@ -41,7 +42,7 @@ class _DownloadWorker(QObject):
         except DownloadCancelledError as exc:
             self.failed.emit(str(exc))
             return
-        except Exception as exc:  # noqa: BLE001 - an die GUI weiterreichen
+        except Exception as exc:
             self.failed.emit(str(exc))
             return
         self.finished.emit(data, suffix)
@@ -78,7 +79,9 @@ def download_image_with_progress(
     worker.finished.connect(_ok)
     worker.failed.connect(_err)
 
-    dialog = QProgressDialog(t("media.download_progress"), t("common.cancel"), 0, 0, parent)
+    dialog = QProgressDialog(
+        t("media.download_progress"), t("common.cancel"), 0, 0, parent
+    )
     dialog.setWindowModality(Qt.WindowModality.WindowModal)
     dialog.setMinimumDuration(300)
     dialog.setAutoClose(False)

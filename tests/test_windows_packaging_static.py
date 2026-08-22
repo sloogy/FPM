@@ -12,7 +12,7 @@ def read(rel: str) -> str:
 def test_portable_data_dir_override_exists_without_breaking_default():
     src = read("database/db.py")
     assert "FPM_DATA_DIR" in src
-    assert "Path.home() / \".fpm_data\"" in src
+    assert 'Path.home() / ".fpm_data"' in src
     assert "d.mkdir(parents=True, exist_ok=True)" in src
 
 

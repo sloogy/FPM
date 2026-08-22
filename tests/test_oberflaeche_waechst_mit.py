@@ -40,9 +40,9 @@ def test_die_masse_wachsen_mit_der_schrift(eigenschaft):
     assert klein and len(klein) == len(gross), f"{eigenschaft} nicht vergleichbar"
     # Nicht jede einzelne Angabe muss wachsen - ein 1px-Rand bleibt 1px -,
     # aber in der Summe muss die Oberflaeche deutlich groesser werden.
-    assert sum(gross) > sum(klein) * 1.3, (
-        f"{eigenschaft} waechst kaum mit: {sum(klein)} -> {sum(gross)}"
-    )
+    assert (
+        sum(gross) > sum(klein) * 1.3
+    ), f"{eigenschaft} waechst kaum mit: {sum(klein)} -> {sum(gross)}"
 
 
 def test_bei_standardgroesse_bleibt_alles_wie_bisher():

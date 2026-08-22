@@ -6,16 +6,18 @@ Akt 2: Geführter Erstkauf – Wishlist anlegen → bestellt → gekauft → Tin
 Tour ist überspringbar, neustartbar (Hilfe + Einstellungen), und merkt sich in
 AppSettings ('onboarding_completed'), dass sie durchlaufen wurde.
 """
+
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Optional, Any
+from typing import Any
 
-from PySide6.QtCore import QObject, Signal, QTimer, QRect, QPoint, QEvent
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QTimer, Signal
 from PySide6.QtWidgets import QMessageBox, QWidget
 
-from ui.tour_overlay import SpotlightOverlay
 from i18n.translator import t
+from ui.tour_overlay import SpotlightOverlay
 
 
 # ── Schritt-Datenklasse ──────────────────────────────────────────────────────
@@ -23,18 +25,18 @@ from i18n.translator import t
 class TourStep:
     title: str
     body: str
-    page_index: Optional[int] = None
+    page_index: int | None = None
     # Liefert das hervorzuhebende Widget; None = ganzes Fenster (zentrierte Bubble)
-    target_resolver: Optional[Callable[[Any], Optional[QWidget]]] = None
+    target_resolver: Callable[[Any], QWidget | None] | None = None
     # ``False`` bedeutet: Aktion wurde abgebrochen/fehlgeschlagen.
-    on_next: Optional[Callable[[Any], bool | None]] = None
-    next_label: Optional[str] = None
+    on_next: Callable[[Any], bool | None] | None = None
+    next_label: str | None = None
     # Klicks durchs Overlay an die echte UI durchlassen
     pass_through: bool = False
     # Vor dem Anzeigen ausführen (z.B. spezielle Seitenvorbereitung)
-    on_enter: Optional[Callable[[Any], None]] = None
+    on_enter: Callable[[Any], None] | None = None
     # "expert" / "simple" / "original"; gilt vor der Seitennavigation.
-    mode: Optional[str] = None
+    mode: str | None = None
     step_id: str = ""
 
 
@@ -54,7 +56,7 @@ def should_show_tour() -> bool:
     """Tour zeigen, wenn sie erzwungen wurde oder die Sammlung noch leer ist."""
     try:
         from database.db import get_session
-        from database.models import AppSettings, Pen, Ink, Nib
+        from database.models import AppSettings, Ink, Nib, Pen
     except ImportError:
         return False
     session = get_session()
@@ -66,9 +68,11 @@ def should_show_tour() -> bool:
         if str(done) == "1":
             return False
         # Wenn schon Daten da sind, gehen wir davon aus, dass die Tour nicht erneut soll
-        if session.query(Pen).first() or session.query(Ink).first() or session.query(Nib).first():
-            return False
-        return True
+        return not (
+            session.query(Pen).first()
+            or session.query(Ink).first()
+            or session.query(Nib).first()
+        )
     finally:
         session.close()
 
@@ -141,9 +145,8 @@ def _generate_rotation(mw) -> bool:
 
 def _apply_first_rotation(mw) -> bool:
     widget = _rotation_widget(mw)
-    if not getattr(widget, "_last_suggestions", None):
-        if not _generate_rotation(mw):
-            return False
+    if not getattr(widget, "_last_suggestions", None) and not _generate_rotation(mw):
+        return False
     apply_first = getattr(widget, "apply_first_suggestion", None)
     if callable(apply_first):
         return bool(apply_first())
@@ -180,7 +183,9 @@ def build_steps() -> list[TourStep]:
                 return button
         return table or widget
 
-    def step(key: str, page_index: int | None = None, target=None, **kwargs) -> TourStep:
+    def step(
+        key: str, page_index: int | None = None, target=None, **kwargs
+    ) -> TourStep:
         return TourStep(
             title=t(f"tour.steps.{key}.title"),
             body=t(f"tour.steps.{key}.body"),
@@ -278,9 +283,11 @@ def build_steps() -> list[TourStep]:
     )
     return steps
 
+
 # ── Controller ───────────────────────────────────────────────────────────────
 class TourController(QObject):
     """Steuert die Tour über Schritte hinweg."""
+
     finished = Signal()
 
     def __init__(self, main_window):
@@ -295,7 +302,7 @@ class TourController(QObject):
         self.overlay.skip_clicked.connect(self.skip)
         self.main_window.installEventFilter(self)
 
-    def start(self, steps: Optional[list[TourStep]] = None) -> None:
+    def start(self, steps: list[TourStep] | None = None) -> None:
         from logic.app_mode import get_app_mode
 
         self._original_mode = get_app_mode()
@@ -304,9 +311,21 @@ class TourController(QObject):
         self._show_current()
 
     def eventFilter(self, obj, event):
-        if obj is self.main_window and event.type() in (QEvent.Type.Resize, QEvent.Type.Show, QEvent.Type.LayoutRequest):
-            if self.overlay.isVisible() and self.steps and 0 <= self.idx < len(self.steps):
-                QTimer.singleShot(0, lambda: self._render_step(self.steps[self.idx]))
+        if (
+            obj is self.main_window
+            and event.type()
+            in (
+                QEvent.Type.Resize,
+                QEvent.Type.Show,
+                QEvent.Type.LayoutRequest,
+            )
+            and (
+                self.overlay.isVisible()
+                and self.steps
+                and 0 <= self.idx < len(self.steps)
+            )
+        ):
+            QTimer.singleShot(0, lambda: self._render_step(self.steps[self.idx]))
         return super().eventFilter(obj, event)
 
     # ── Navigation ──────────────────────────────────────────────────────
@@ -359,14 +378,16 @@ class TourController(QObject):
 
         # on_enter darf z.B. Daten vorbereiten
         if step.on_enter:
-            try: step.on_enter(self.main_window)
-            except Exception: pass
+            try:
+                step.on_enter(self.main_window)
+            except Exception:
+                pass
 
         # Layout etablieren lassen, dann Spotlight rendern
         QTimer.singleShot(120, lambda: self._render_step(step))
 
     def _render_step(self, step: TourStep) -> None:
-        target_rect: Optional[QRect] = None
+        target_rect: QRect | None = None
         if step.target_resolver is not None:
             try:
                 target = step.target_resolver(self.main_window)
@@ -376,7 +397,7 @@ class TourController(QObject):
             except Exception:
                 target_rect = None
 
-        is_last = (self.idx == len(self.steps) - 1)
+        is_last = self.idx == len(self.steps) - 1
         show_back = self.idx > 0 and not bool(step.on_next)
         self.overlay.show_step(
             title=step.title,

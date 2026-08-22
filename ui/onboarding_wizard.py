@@ -7,12 +7,19 @@ Erklärt die zwingende Reihenfolge:
 Der Wizard öffnet per CTA-Button direkt die passenden Dialoge.
 Nach Abschluss wird ``onboarding_completed`` in AppSettings gesetzt.
 """
+
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QStackedWidget, QWidget, QProgressBar, QFrame,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QProgressBar,
+    QPushButton,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
 )
 
 from database.db import get_session
@@ -20,8 +27,8 @@ from database.models import AppSettings
 from i18n.translator import t
 from ui.common import ResponsiveDialog
 
-
 # ── Hilfsfunktion: Onboarding-Status ─────────────────────────────────────────
+
 
 def should_show_wizard() -> bool:
     """True bei erzwungenem Neustart oder leerer, noch nicht eingerichteter Sammlung."""
@@ -34,7 +41,8 @@ def should_show_wizard() -> bool:
         if str(done) == "1":
             return False
         # Zeige Wizard nur wenn wirklich gar nichts angelegt ist
-        from database.models import Pen, Ink
+        from database.models import Ink, Pen
+
         has_pens = session.query(Pen).first() is not None
         has_inks = session.query(Ink).first() is not None
         return not has_pens and not has_inks
@@ -54,6 +62,7 @@ def mark_wizard_done() -> None:
 
 
 # ── Einzelne Wizard-Seite ─────────────────────────────────────────────────────
+
 
 def _make_page(
     step: int,
@@ -114,6 +123,7 @@ def _make_page(
 
 # ── Hauptdialog ───────────────────────────────────────────────────────────────
 
+
 class OnboardingWizard(ResponsiveDialog):
     """
     4-Schritt-Wizard für den ersten Start.
@@ -122,9 +132,9 @@ class OnboardingWizard(ResponsiveDialog):
     direkt in ein Modul springen will.
     """
 
-    navigate_to = Signal(int)   # Modul-Index (0=Dashboard, 1=Pens, 2=Inks …)
-    open_ink_dialog  = Signal()
-    open_pen_dialog  = Signal()
+    navigate_to = Signal(int)  # Modul-Index (0=Dashboard, 1=Pens, 2=Inks …)
+    open_ink_dialog = Signal()
+    open_pen_dialog = Signal()
     open_load_dialog = Signal()
 
     TOTAL_STEPS = 4
@@ -137,8 +147,7 @@ class OnboardingWizard(ResponsiveDialog):
         self._setup_ui()
         self._go_to(0)
         self.enable_responsive_layout(
-            660, 580, minimum_width=340, minimum_height=300,
-            scroll=True
+            660, 580, minimum_width=340, minimum_height=300, scroll=True
         )
 
     def _setup_ui(self):
@@ -160,7 +169,9 @@ class OnboardingWizard(ResponsiveDialog):
 
         # Seite 1: Willkommen
         p1, _ = _make_page(
-            1, self.TOTAL_STEPS, "✒",
+            1,
+            self.TOTAL_STEPS,
+            "✒",
             t("tour.wizard.welcome_title"),
             t("tour.wizard.welcome_body"),
         )
@@ -168,7 +179,9 @@ class OnboardingWizard(ResponsiveDialog):
 
         # Seite 2: Erste Tinte
         p2, self._btn_ink = _make_page(
-            2, self.TOTAL_STEPS, "🫙",
+            2,
+            self.TOTAL_STEPS,
+            "🫙",
             t("tour.wizard.ink_title"),
             t("tour.wizard.ink_body"),
             t("tour.wizard.ink_button"),
@@ -179,7 +192,9 @@ class OnboardingWizard(ResponsiveDialog):
 
         # Seite 3: Ersten Füller
         p3, self._btn_pen = _make_page(
-            3, self.TOTAL_STEPS, "✒",
+            3,
+            self.TOTAL_STEPS,
+            "✒",
             t("tour.wizard.pen_title"),
             t("tour.wizard.pen_body"),
             t("tour.wizard.pen_button"),
@@ -190,7 +205,9 @@ class OnboardingWizard(ResponsiveDialog):
 
         # Seite 4: Tinte einfüllen
         p4, self._btn_load = _make_page(
-            4, self.TOTAL_STEPS, "🔄",
+            4,
+            self.TOTAL_STEPS,
+            "🔄",
             t("tour.wizard.load_title"),
             t("tour.wizard.load_body"),
             t("tour.wizard.load_button"),
@@ -228,8 +245,10 @@ class OnboardingWizard(ResponsiveDialog):
         self._stack.setCurrentIndex(index)
         self._progress.setValue(index + 1)
         self._btn_back.setVisible(index > 0)
-        is_last = (index == self.TOTAL_STEPS - 1)
-        self._btn_next.setText(t("tour.wizard.done") if is_last else t("tour.wizard.next"))
+        is_last = index == self.TOTAL_STEPS - 1
+        self._btn_next.setText(
+            t("tour.wizard.done") if is_last else t("tour.wizard.next")
+        )
 
     def _go_next(self):
         idx = self._stack.currentIndex()
@@ -261,5 +280,5 @@ class OnboardingWizard(ResponsiveDialog):
 
     def _on_go_to_pens(self):
         """Zur Füllerverwaltung navigieren und Wizard schließen."""
-        self.navigate_to.emit(1)   # index 1 = PenWidget
+        self.navigate_to.emit(1)  # index 1 = PenWidget
         self._finish()

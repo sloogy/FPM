@@ -1,7 +1,3 @@
-from __future__ import annotations
-import logging
-logger = logging.getLogger(__name__)
-
 """Manifest + SHA256 Generator für GitHub Releases.
 
 Du nutzt das, wenn du ein neues Release-ZIP gebaut hast.
@@ -22,11 +18,16 @@ Updater lädt dann automatisch latest.json über:
   .../releases/latest/download/latest.json
 """
 
+from __future__ import annotations
+
 import argparse
 import json
+import logging
 from pathlib import Path
 
 from updater.common import enable_utf8_console, sha256_file
+
+logger = logging.getLogger(__name__)
 
 
 def _asset_entry(base_url: str, zip_path: Path) -> dict:
@@ -39,11 +40,17 @@ def _asset_entry(base_url: str, zip_path: Path) -> dict:
 
 def main() -> int:
     enable_utf8_console()
-    p = argparse.ArgumentParser(description="Generate latest.json manifest for FountainPenManager releases")
+    p = argparse.ArgumentParser(
+        description="Generate latest.json manifest for FountainPenManager releases"
+    )
     p.add_argument("--version", required=True, help="App version, e.g. 0.2.88")
     p.add_argument("--release-tag", required=True, help="Git tag, e.g. v0.2.88")
-    p.add_argument("--channel", default="stable", choices=["stable", "dev"], help="Update channel")
-    p.add_argument("--base-url", required=True, help="Base download URL to the release/tag")
+    p.add_argument(
+        "--channel", default="stable", choices=["stable", "dev"], help="Update channel"
+    )
+    p.add_argument(
+        "--base-url", required=True, help="Base download URL to the release/tag"
+    )
     p.add_argument("--windows-zip", help="Path to Windows portable ZIP")
     p.add_argument("--linux-zip", help="Path to Linux portable ZIP")
     p.add_argument("--out", default="latest.json", help="Output filename")

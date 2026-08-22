@@ -5,6 +5,7 @@ is the source of truth for collection details; BudgetManager is the source of
 truth for budgets and bookings.  No tool writes directly into the other tool's
 SQLite database.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -12,10 +13,11 @@ import json
 import logging
 import os
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 _log = logging.getLogger(__name__)
 
@@ -205,7 +207,9 @@ def expense_to_budgetmanager_record(exp: Any, *, source: str = "FPM") -> dict[st
         "date": _iso_date(getattr(exp, "purchase_date", None)),
         "amount": round(total, 2),
         "currency": currency,
-        "category_path": DEFAULT_CATEGORY_MAP.get(item_type, DEFAULT_CATEGORY_MAP["other"]),
+        "category_path": DEFAULT_CATEGORY_MAP.get(
+            item_type, DEFAULT_CATEGORY_MAP["other"]
+        ),
         "description": _label(exp),
         "counterparty": getattr(exp, "vendor", None) or "",
         "notes": getattr(exp, "notes", None) or "",
@@ -237,7 +241,7 @@ def export_expenses_jsonl(
             {
                 "schema": "budgetmanager.import.manifest.v1",
                 "source": source,
-                "created_at": datetime.now(timezone.utc).isoformat(),
+                "created_at": datetime.now(UTC).isoformat(),
                 "mode": "reviewable_bridge_import",
             },
             ensure_ascii=False,
@@ -325,7 +329,20 @@ def _iter_jsonl_records(path: str | Path) -> list[dict[str, Any]]:
 def _normalize_item_type(value: Any, description: str = "", category: str = "") -> str:
     raw = f"{value or ''} {description or ''} {category or ''}".lower()
     checks = [
-        ("pen", ("füller", "fueller", "fountain pen", " fountain", "pen", "pilot", "asvine", "gravitas", "majohn")),
+        (
+            "pen",
+            (
+                "füller",
+                "fueller",
+                "fountain pen",
+                " fountain",
+                "pen",
+                "pilot",
+                "asvine",
+                "gravitas",
+                "majohn",
+            ),
+        ),
         ("ink", ("tinte", "ink", "iroshizuku", "diamine", "edelstein")),
         ("nib", ("feder", "nib", "stub", "ef", "extra fine")),
         ("paper", ("papier", "paper", "notiz", "journal", "tomoe", "midori", "rhodia")),
@@ -351,7 +368,9 @@ def load_budgetmanager_expense_proposals(
         external_id = str(rec.get("external_id") or "").strip()
         if not external_id:
             continue
-        description = str(rec.get("description") or rec.get("details") or "BudgetManager-Ausgabe").strip()
+        description = str(
+            rec.get("description") or rec.get("details") or "BudgetManager-Ausgabe"
+        ).strip()
         category = str(rec.get("category") or rec.get("category_path") or "").strip()
         item_type = _normalize_item_type(rec.get("item_type"), description, category)
         amount = float(rec.get("amount") or 0.0)
@@ -392,7 +411,9 @@ def existing_fpm_bridge_ids(session: Any) -> set[str]:
     return imported_ids(session) | legacy
 
 
-def import_budgetmanager_proposals(session: Any, proposals: Iterable[FpmImportProposal]) -> int:
+def import_budgetmanager_proposals(
+    session: Any, proposals: Iterable[FpmImportProposal]
+) -> int:
     """Übernimmt neue Vorschläge und protokolliert ihre Identität separat."""
     from database.models import Expense
     from logic.bridge_import_state import proposal_hash, remember_import
@@ -462,8 +483,16 @@ def _befunde_in(ordner: Path) -> tuple[BridgeDateiBefund, ...]:
     befunde = []
     for name, dateiname, schemas in (
         ("FPM → BudgetManager", FPM_TO_BUDGETMANAGER_FILE, {"budgetmanager.import.v1"}),
-        ("BudgetManager → FPM", BUDGETMANAGER_TO_FPM_FILE, {"fpm.import.v1", "fpm.expense.v1"}),
-        ("Sparziele → FPM", BUDGETMANAGER_SAVINGS_GOALS_FILE, set(SAVINGS_GOAL_SCHEMAS)),
+        (
+            "BudgetManager → FPM",
+            BUDGETMANAGER_TO_FPM_FILE,
+            {"fpm.import.v1", "fpm.expense.v1"},
+        ),
+        (
+            "Sparziele → FPM",
+            BUDGETMANAGER_SAVINGS_GOALS_FILE,
+            set(SAVINGS_GOAL_SCHEMAS),
+        ),
     ):
         pfad = ordner / dateiname
         if not pfad.is_file():
@@ -509,8 +538,16 @@ def _sparziel_aus_datensatz(rec: dict[str, Any]) -> BudgetManagerSavingsGoal | N
     )
     target = float(rec.get("target_amount") or 0.0)
     current = float(rec.get("current_amount") or 0.0)
-    remaining = float(rec.get("remaining_amount") if rec.get("remaining_amount") is not None else max(0.0, target - current))
-    progress = float(rec.get("progress_percent") if rec.get("progress_percent") is not None else (0.0 if target <= 0 else current / target * 100.0))
+    remaining = float(
+        rec.get("remaining_amount")
+        if rec.get("remaining_amount") is not None
+        else max(0.0, target - current)
+    )
+    progress = float(
+        rec.get("progress_percent")
+        if rec.get("progress_percent") is not None
+        else (0.0 if target <= 0 else current / target * 100.0)
+    )
     return BudgetManagerSavingsGoal(
         external_id=external_id,
         source=str(rec.get("source") or "BudgetManager"),
@@ -541,10 +578,11 @@ def load_budgetmanager_savings_goals(
     mal eigenständig und mal im LifePlanner startet, hätte sonst je nach
     Startart andere Sparziele auf dem Dashboard.
     """
-    if path:
-        quellen = [Path(path)]
-    else:
-        quellen = [o / BUDGETMANAGER_SAVINGS_GOALS_FILE for o in alle_bridge_ordner()]
+    quellen = (
+        [Path(path)]
+        if path
+        else [o / BUDGETMANAGER_SAVINGS_GOALS_FILE for o in alle_bridge_ordner()]
+    )
     # Nach Kennung statt als Liste: Steht dasselbe Ziel in zwei Brücken, soll
     # es einmal erscheinen - und zwar so, wie es im aktiven Ordner steht. Der
     # kommt zuletzt und überschreibt damit die älteren Stände.
@@ -559,5 +597,11 @@ def load_budgetmanager_savings_goals(
             if goal is not None:
                 nach_kennung[goal.external_id] = goal
     goals = list(nach_kennung.values())
-    goals.sort(key=lambda g: (g.status != "sparend", g.deadline or "9999-12-31", g.label.lower()))
+    goals.sort(
+        key=lambda g: (
+            g.status != "sparend",
+            g.deadline or "9999-12-31",
+            g.label.lower(),
+        )
+    )
     return goals

@@ -5,13 +5,14 @@ Kern des gemeldeten Fehlers: ``39,96`` wurde bei Punkt-Dezimalregion als
 App-Region. Diese Tests prüfen den regionunabhängigen Parser real und die
 Verdrahtung der zentralen Eingabe-Komponente statisch (Qt nicht startbar).
 """
+
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from i18n.translator import LocaleService  # noqa: E402
+from i18n.translator import LocaleService
 
 
 def _ls(dec: str, thou: str) -> LocaleService:
@@ -30,7 +31,7 @@ def _src(rel: str) -> str:
 # ── Der gemeldete Bug: 39,96 darf nie 3996 werden ───────────────────
 def test_reported_bug_comma_input_in_dot_region():
     ls = _ls(".", "'")
-    assert ls.parse_number("39,96") == 39.96      # war 3996.0
+    assert ls.parse_number("39,96") == 39.96  # war 3996.0
     assert ls.parse_number("39.96") == 39.96
 
 
@@ -44,10 +45,10 @@ def test_both_separators_yield_same_value_all_regions():
 
 def test_grouped_values_are_parsed():
     ls = _ls(".", "'")
-    assert ls.parse_number("1'234.56") == 1234.56      # Schweizer Apostroph
-    assert ls.parse_number("1.234,56") == 1234.56      # deutsch
-    assert ls.parse_number("1 234,56") == 1234.56      # französisch
-    assert ls.parse_number("1,234.56") == 1234.56      # englisch
+    assert ls.parse_number("1'234.56") == 1234.56  # Schweizer Apostroph
+    assert ls.parse_number("1.234,56") == 1234.56  # deutsch
+    assert ls.parse_number("1 234,56") == 1234.56  # französisch
+    assert ls.parse_number("1,234.56") == 1234.56  # englisch
 
 
 def test_malformed_grouping_is_rejected():
@@ -91,8 +92,13 @@ def test_all_decimal_widgets_use_localized_spinbox():
     # das Roh-Spinbox-Verbot gilt weiter, die Localized-Pflicht nur für
     # Dateien mit Dezimal-Eingaben (Dialoge/übrige Widgets).
     no_raw = [
-        "pen_widget", "pen_dialogs", "ink_widget", "paper_widget",
-        "expenses_widget", "wishlist_widget", "enthusiast_lab_widget",
+        "pen_widget",
+        "pen_dialogs",
+        "ink_widget",
+        "paper_widget",
+        "expenses_widget",
+        "wishlist_widget",
+        "enthusiast_lab_widget",
         "writing_samples_widget",
     ]
     must_localized = [w for w in no_raw if w != "pen_widget"]
@@ -115,7 +121,9 @@ def test_csv_import_uses_locale_parser_not_naive_replace():
         src = _src(rel)
         block = src.split("def to_float")[1].split("def ")[0]
         assert "parse_number" in block, rel
-        assert ".replace(',', '.')" not in block and '.replace(",", ".")' not in block, rel
+        assert (
+            ".replace(',', '.')" not in block and '.replace(",", ".")' not in block
+        ), rel
 
 
 def test_exchange_rates_use_locale_parser_and_reject_nonpositive():
@@ -129,4 +137,6 @@ def test_exchange_rates_use_locale_parser_and_reject_nonpositive():
 def test_currency_codes_are_iso_not_translated():
     for rel in ("ui/expenses_widget.py", "ui/pen_dialogs.py", "ui/settings_widget.py"):
         src = _src(rel)
-        assert '"CHF", "EUR", "USD", "GBP"' in src or "'CHF', 'EUR', 'USD', 'GBP'" in src, rel
+        assert (
+            '"CHF", "EUR", "USD", "GBP"' in src or "'CHF', 'EUR', 'USD', 'GBP'" in src
+        ), rel

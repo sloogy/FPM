@@ -8,12 +8,14 @@ Important performance rule: QWidget.show is never monkey-patched.  Large page
 widgets are not recursively walked on every show(); translation is explicit at
 construction time, with small fallback passes only for dialogs/menus.
 """
+
 from __future__ import annotations
 
-from functools import lru_cache
 import logging
 import re
-from typing import Any, Iterable
+from collections.abc import Iterable
+from functools import lru_cache
+from typing import Any
 
 from i18n.translator import Translator
 from logic.defensive_log import uebersprungen as _uebersprungen
@@ -42,9 +44,9 @@ def _reverse_json_map(lang: str) -> dict[str, str]:
     old_lang = tr.language
     try:
         tr.set_language("de")
-        de_items = dict(_flatten(tr._data))  # noqa: SLF001 - internal bridge, same package intent
+        de_items = dict(_flatten(tr._data))
         tr.set_language(lang)
-        target_items = dict(_flatten(tr._data))  # noqa: SLF001
+        target_items = dict(_flatten(tr._data))
     finally:
         tr.set_language(old_lang)
 
@@ -57,6 +59,7 @@ def _reverse_json_map(lang: str) -> dict[str, str]:
             # Exact plain strings from JSON should still translate inside labels
             # such as "✒  Füller" through the phrase fallback below.
     return result
+
 
 @lru_cache(maxsize=8)
 def _any_json_map(lang: str) -> dict[str, str]:
@@ -73,9 +76,9 @@ def _any_json_map(lang: str) -> dict[str, str]:
         all_items: dict[str, dict[str, str]] = {}
         for source_lang in ("de", "en", "fr"):
             tr.set_language(source_lang)
-            all_items[source_lang] = dict(_flatten(tr._data))  # noqa: SLF001
+            all_items[source_lang] = dict(_flatten(tr._data))
         tr.set_language(lang)
-        target_items = dict(_flatten(tr._data))  # noqa: SLF001
+        target_items = dict(_flatten(tr._data))
     finally:
         tr.set_language(old_lang)
 
@@ -83,7 +86,11 @@ def _any_json_map(lang: str) -> dict[str, str]:
     for items in all_items.values():
         for key, source_text in items.items():
             target = target_items.get(key)
-            if isinstance(source_text, str) and isinstance(target, str) and source_text != target:
+            if (
+                isinstance(source_text, str)
+                and isinstance(target, str)
+                and source_text != target
+            ):
                 result[source_text] = target
     return result
 
@@ -503,8 +510,14 @@ _PHRASES: dict[str, list[tuple[str, str]]] = {
         ("Datenbank & Backup", "Base de données & sauvegarde"),
         ("Import / Export", "Import / Export"),
         ("Reset / Gefahrenzone", "Réinitialisation / zone dangereuse"),
-        ("Darstellung speichern & sofort anwenden", "Enregistrer l'apparence et appliquer maintenant"),
-        ("Wechselkurse & Region speichern", "Enregistrer les taux de change et la région"),
+        (
+            "Darstellung speichern & sofort anwenden",
+            "Enregistrer l'apparence et appliquer maintenant",
+        ),
+        (
+            "Wechselkurse & Region speichern",
+            "Enregistrer les taux de change et la région",
+        ),
         ("ALLE DATEN LÖSCHEN", "SUPPRIMER TOUTES LES DONNÉES"),
         ("Factory Reset", "Réinitialisation d'usine"),
         ("Füller-Status reset", "Réinitialiser le statut des stylos"),
@@ -802,7 +815,9 @@ def mnemonic_safe(text: str) -> str:
     """
     if not text or "&" not in text:
         return text
-    return _AMPERSAND_AS_WORD.sub(lambda m: m.group(0) if m.group(0) == "&&" else "&&", text)
+    return _AMPERSAND_AS_WORD.sub(
+        lambda m: m.group(0) if m.group(0) == "&&" else "&&", text
+    )
 
 
 def _translate_plain(text: str, lang: str) -> str:
@@ -860,12 +875,16 @@ def translate_source_text(text: str | None, lang: str | None = None) -> str:
     # Translate HTML text segment-by-segment, preserving tags/attributes.
     if "<" in text and ">" in text:
         parts = _TAG_RE.split(text)
-        return "".join(part if _TAG_RE.fullmatch(part) else _translate_plain(part, lang) for part in parts)
+        return "".join(
+            part if _TAG_RE.fullmatch(part) else _translate_plain(part, lang)
+            for part in parts
+        )
 
     return _translate_plain(text, lang)
 
 
 # ── Qt object traversal ──────────────────────────────────────────────────────
+
 
 def _source_property(obj, prop_name: str, current: str) -> str:
     try:
@@ -919,6 +938,7 @@ def _translate_combo(combo) -> None:
     """
     try:
         from PySide6.QtCore import Qt
+
         role = int(Qt.ItemDataRole.UserRole) + 996
         for i in range(combo.count()):
             current = combo.itemText(i)
@@ -942,6 +962,7 @@ def _translate_combo(combo) -> None:
 def _translate_list_widget(list_widget) -> None:
     try:
         from PySide6.QtCore import Qt
+
         role = int(Qt.ItemDataRole.UserRole) + 997
         for i in range(list_widget.count()):
             item = list_widget.item(i)
@@ -961,6 +982,7 @@ def _translate_list_widget(list_widget) -> None:
 def _translate_table_headers(table) -> None:
     try:
         from PySide6.QtCore import Qt
+
         role = int(Qt.ItemDataRole.UserRole) + 998
         for col in range(table.columnCount()):
             item = table.horizontalHeaderItem(col)
@@ -992,8 +1014,17 @@ def apply_widget_tree(root) -> None:
         return
     try:
         from PySide6.QtWidgets import (
-            QWidget, QLabel, QAbstractButton, QGroupBox, QLineEdit, QComboBox,
-            QTabWidget, QListWidget, QTableWidget, QMenu, QToolBar,
+            QAbstractButton,
+            QComboBox,
+            QGroupBox,
+            QLabel,
+            QLineEdit,
+            QListWidget,
+            QMenu,
+            QTableWidget,
+            QTabWidget,
+            QToolBar,
+            QWidget,
         )
     except Exception:
         return
@@ -1021,11 +1052,19 @@ def apply_widget_tree(root) -> None:
         elif isinstance(widget, QAbstractButton):
             # Buttons and group boxes read "&" as a mnemonic marker; labels
             # do not. Only these two need the escape.
-            _set_translated(widget, "_fpm_i18n_text", widget.text,
-                            lambda value, w=widget: w.setText(mnemonic_safe(value)))
+            _set_translated(
+                widget,
+                "_fpm_i18n_text",
+                widget.text,
+                lambda value, w=widget: w.setText(mnemonic_safe(value)),
+            )
         elif isinstance(widget, QGroupBox):
-            _set_translated(widget, "_fpm_i18n_title", widget.title,
-                            lambda value, w=widget: w.setTitle(mnemonic_safe(value)))
+            _set_translated(
+                widget,
+                "_fpm_i18n_title",
+                widget.title,
+                lambda value, w=widget: w.setTitle(mnemonic_safe(value)),
+            )
         elif isinstance(widget, QLineEdit):
             try:
                 ph = widget.placeholderText()
@@ -1055,7 +1094,9 @@ def apply_widget_tree(root) -> None:
             _translate_table_headers(widget)
         elif isinstance(widget, QMenu):
             try:
-                source = _source_property(widget, "_fpm_i18n_menu_title", widget.title())
+                source = _source_property(
+                    widget, "_fpm_i18n_menu_title", widget.title()
+                )
                 widget.setTitle(translate_source_text(source))
             except Exception as fehler:
                 _uebersprungen("apply_widget_tree", fehler)
@@ -1068,7 +1109,12 @@ def apply_widget_tree(root) -> None:
             _uebersprungen("apply_widget_tree", fehler)
 
         if isinstance(widget, QToolBar):
-            _set_translated(widget, "_fpm_i18n_toolbar_title", widget.windowTitle, widget.setWindowTitle)
+            _set_translated(
+                widget,
+                "_fpm_i18n_toolbar_title",
+                widget.windowTitle,
+                widget.setWindowTitle,
+            )
 
 
 def install_qt_i18n_hooks() -> None:
@@ -1080,7 +1126,13 @@ def install_qt_i18n_hooks() -> None:
     cover tiny transient objects created by Qt convenience APIs.
     """
     try:
-        from PySide6.QtWidgets import QDialog, QMenu, QMessageBox, QFileDialog, QInputDialog
+        from PySide6.QtWidgets import (
+            QDialog,
+            QFileDialog,
+            QInputDialog,
+            QMenu,
+            QMessageBox,
+        )
     except Exception:
         return
 

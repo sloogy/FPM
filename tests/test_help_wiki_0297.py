@@ -1,4 +1,5 @@
 """v0.2.97 regression tests for searchable multilingual help and safe drafts."""
+
 from __future__ import annotations
 
 import os

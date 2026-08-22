@@ -5,6 +5,7 @@ die Kapitel, die ein neuer Nutzer zuerst braucht (Vorschlags-Workflow,
 Reroll, Zufallsregler, Hersteller-Recherche, Overlay-Datei). Dieser Test
 verhindert, dass künftige Features wieder ohne Hilfe-Kapitel landen.
 """
+
 import json
 from pathlib import Path
 
@@ -56,13 +57,22 @@ def test_help_widget_registers_core_tabs_in_usable_order():
 
 def test_help_keys_exist_and_are_substantial_in_all_languages():
     keys = [
-        "help.dashboard_title", "help.dashboard_body",
-        "help.rotation.tab", "help.rotation.workflow_body", "help.rotation.score_body",
-        "help.rotation.reroll_body", "help.rotation.random_body", "help.rotation.pins_body",
-        "help.research.tab", "help.research.lookup_body", "help.research.sources_body",
+        "help.dashboard_title",
+        "help.dashboard_body",
+        "help.rotation.tab",
+        "help.rotation.workflow_body",
+        "help.rotation.score_body",
+        "help.rotation.reroll_body",
+        "help.rotation.random_body",
+        "help.rotation.pins_body",
+        "help.research.tab",
+        "help.research.lookup_body",
+        "help.research.sources_body",
         "help.research.overlay_body",
-        "help.data_entry.tab", "help.data_entry.persistence_body",
-        "help.search_placeholder", "help.open_manual_button",
+        "help.data_entry.tab",
+        "help.data_entry.persistence_body",
+        "help.search_placeholder",
+        "help.open_manual_button",
         "rotation.generate_tooltip",
     ]
     for lang in ("de", "en", "fr"):
@@ -101,16 +111,25 @@ def test_quickstart_now_ends_with_suggestions_step():
 def test_glossary_extended_to_twelve_terms():
     src = _src("ui/help_widget.py")
     for key in (
-        "glossary_edc_desc", "glossary_vac_desc", "glossary_fixed_desc",
-        "glossary_must_desc", "glossary_hard_soft_desc", "glossary_reroll_desc",
+        "glossary_edc_desc",
+        "glossary_vac_desc",
+        "glossary_fixed_desc",
+        "glossary_must_desc",
+        "glossary_hard_soft_desc",
+        "glossary_reroll_desc",
     ):
         assert key in src
     for lang in ("de", "en", "fr"):
         hw = _lang(lang)["ui"]["help_widget"]
         for key in (
-            "glossary_edc_desc", "glossary_vac_desc", "glossary_fixed_term",
-            "glossary_fixed_desc", "glossary_must_term", "glossary_must_desc",
-            "glossary_hard_soft_term", "glossary_hard_soft_desc",
+            "glossary_edc_desc",
+            "glossary_vac_desc",
+            "glossary_fixed_term",
+            "glossary_fixed_desc",
+            "glossary_must_term",
+            "glossary_must_desc",
+            "glossary_hard_soft_term",
+            "glossary_hard_soft_desc",
             "glossary_reroll_desc",
         ):
             assert key in hw and hw[key].strip(), f"{lang}: {key}"

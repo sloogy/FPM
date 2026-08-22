@@ -1,4 +1,5 @@
 """v1.0.3: KILLCRITIC release/UI audit hardening guards."""
+
 from pathlib import Path
 
 from app_info import APP_VERSION
@@ -12,6 +13,7 @@ def read(rel: str) -> str:
 
 def test_readme_referenced_markdown_files_exist():
     import re
+
     readme = read("README.md")
     refs = re.findall(r"`([^`]+\.md)`", readme)
     missing = [ref for ref in refs if not (ROOT / ref).exists()]
@@ -20,7 +22,7 @@ def test_readme_referenced_markdown_files_exist():
 
 def test_event_bus_has_headless_fallback_for_logic_imports():
     src = read("logic/event_bus.py")
-    assert "except ModuleNotFoundError" in src
+    assert "ModuleNotFoundError" in src
     assert "class _SignalDescriptor" in src
     assert "class _BoundSignal" in src
 
@@ -36,9 +38,13 @@ def test_release_version_0275_is_consistent_in_primary_files():
 
 def test_no_owner_placeholder_in_release_files():
     for rel in [
-        "README.md", "latest.json.template", "docs/latest.json.template",
-        "installer/FountainPenManager_Setup.iss", "updater/common.py",
-        "updater/github_manifest.py", "ui/update_dialog.py",
+        "README.md",
+        "latest.json.template",
+        "docs/latest.json.template",
+        "installer/FountainPenManager_Setup.iss",
+        "updater/common.py",
+        "updater/github_manifest.py",
+        "ui/update_dialog.py",
     ]:
         text = read(rel)
         assert "OWNER/FountainPenManager" not in text

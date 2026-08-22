@@ -10,7 +10,8 @@ def test_killcritic_defaults_to_real_1000_loops_and_is_configurable():
         encoding="utf-8"
     )
     assert 'os.environ.get("FPM_KILLCRITIC_LOOPS", "1000")' in source
-    assert source.count("@lru_cache(maxsize=None)") >= 3
+    # @cache ist die heutige Schreibweise von @lru_cache(maxsize=None).
+    assert source.count("@cache") >= 3
     assert "loops = 20" not in source
     assert "loops < 1 or loops > 10000" in source
 

@@ -1,4 +1,5 @@
 """Vollständige, prüfbare Sicherung und Wiederherstellung der FPM-Nutzerdaten."""
+
 from __future__ import annotations
 
 import hashlib
@@ -10,7 +11,7 @@ import tempfile
 import zipfile
 from contextlib import closing
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
 from app_info import APP_VERSION
@@ -44,19 +45,21 @@ def _sha256(path: Path) -> str:
 
 def _sqlite_snapshot(source_path: Path, destination_path: Path) -> None:
     destination_path.parent.mkdir(parents=True, exist_ok=True)
-    with closing(
-        sqlite3.connect(f"file:{source_path}?mode=ro", uri=True)
-    ) as source:
-        with closing(sqlite3.connect(destination_path)) as destination:
-            source.backup(destination)
-            destination.commit()
+    with (
+        closing(sqlite3.connect(f"file:{source_path}?mode=ro", uri=True)) as source,
+        closing(sqlite3.connect(destination_path)) as destination,
+    ):
+        source.backup(destination)
+        destination.commit()
     with closing(sqlite3.connect(destination_path)) as check:
         integrity = check.execute("PRAGMA integrity_check").fetchone()
         if not integrity or str(integrity[0]).lower() != "ok":
             raise ValueError(f"SQLite-Snapshot ist beschädigt: {integrity}")
 
 
-def _skip_data_file(path: Path, *, data_dir: Path, db_path: Path, destination: Path) -> bool:
+def _skip_data_file(
+    path: Path, *, data_dir: Path, db_path: Path, destination: Path
+) -> bool:
     resolved = path.resolve()
     if resolved in {db_path.resolve(), destination.resolve()}:
         return True
@@ -112,7 +115,7 @@ def create_full_backup(
         manifest = {
             "format": BACKUP_FORMAT,
             "app_version": APP_VERSION,
-            "created_utc": datetime.now(timezone.utc).isoformat(),
+            "created_utc": datetime.now(UTC).isoformat(),
             "database": DB_ARCHIVE_PATH,
             "files": {
                 name: {"sha256": _sha256(path), "size": path.stat().st_size}
@@ -126,7 +129,9 @@ def create_full_backup(
 
         temporary_archive = destination.with_name(destination.name + ".tmp")
         temporary_archive.unlink(missing_ok=True)
-        with zipfile.ZipFile(temporary_archive, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        with zipfile.ZipFile(
+            temporary_archive, "w", compression=zipfile.ZIP_DEFLATED
+        ) as archive:
             archive.write(manifest_path, MANIFEST_NAME)
             for name, path in sorted(staged_files.items()):
                 archive.write(path, name)
@@ -163,9 +168,15 @@ def inspect_backup(archive_path: str | Path) -> dict:
         if names != expected_names:
             extras = sorted(names - expected_names)
             missing = sorted(expected_names - names)
-            raise ValueError(f"Backup-Inhalt weicht vom Manifest ab: extra={extras}, fehlt={missing}")
+            raise ValueError(
+                f"Backup-Inhalt weicht vom Manifest ab: extra={extras}, fehlt={missing}"
+            )
         for name, metadata in files.items():
-            if name not in names or not _safe_member(name) or not isinstance(metadata, dict):
+            if (
+                name not in names
+                or not _safe_member(name)
+                or not isinstance(metadata, dict)
+            ):
                 raise ValueError(f"Backup-Datei fehlt oder ist unsicher: {name}")
             payload = archive.read(name)
             if len(payload) != int(metadata.get("size", -1)):
@@ -253,7 +264,11 @@ def restore_full_backup(
         # Der DB-Pfad des alten Rechners darf den aktuellen Zielpfad nicht überschreiben.
         config_path = data_dir / "config.json"
         try:
-            config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() else {}
+            config = (
+                json.loads(config_path.read_text(encoding="utf-8"))
+                if config_path.exists()
+                else {}
+            )
         except (OSError, json.JSONDecodeError):
             config = {}
         config["db_path"] = str(db_path)

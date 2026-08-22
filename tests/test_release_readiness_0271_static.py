@@ -1,4 +1,5 @@
 """v1.0.3 release-readiness hardening checks."""
+
 from pathlib import Path
 
 from app_info import APP_VERSION
@@ -84,13 +85,16 @@ def test_gui_smoke_docs_and_script_exist():
 
 
 def test_release_workflow_installs_runtime_dependencies_before_gui_checks():
-    workflow = read('.github/workflows/release-check.yml')
-    assert '--require-hashes --only-binary=:all:' in workflow
-    assert 'constraints-linux.lock' in workflow and 'constraints-windows.lock' in workflow
-    assert 'libxcb-cursor0' in workflow
-    install_pos = workflow.index('python -m pip install --require-hashes')
-    ruff_pos = workflow.index('python -m ruff check . --select E9,F63,F7,F82')
-    test_pos = workflow.index('python -m pytest -q')
-    gui_pos = workflow.index('python tools/gui_smoke_test.py')
-    assert '--cov-fail-under=65' in workflow
+    workflow = read(".github/workflows/release-check.yml")
+    assert "--require-hashes --only-binary=:all:" in workflow
+    assert (
+        "constraints-linux.lock" in workflow and "constraints-windows.lock" in workflow
+    )
+    assert "libxcb-cursor0" in workflow
+    install_pos = workflow.index("python -m pip install --require-hashes")
+    # Die Regelauswahl steht seit Loop 45 in ruff.toml, nicht am Aufruf.
+    ruff_pos = workflow.index("python -m ruff check .")
+    test_pos = workflow.index("python -m pytest -q")
+    gui_pos = workflow.index("python tools/gui_smoke_test.py")
+    assert "--cov-fail-under=65" in workflow
     assert install_pos < ruff_pos < test_pos < gui_pos

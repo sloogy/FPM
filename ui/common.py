@@ -5,17 +5,25 @@ Enthält:
   - EmptyStateWidget  : Einheitlicher Leerzustand mit Icon, Text und CTA-Button
   - ImportPreviewDialog: Validierungsbericht vor CSV-Importen
 """
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QLabel, QPushButton,
-    QDialog, QTableWidget, QTableWidgetItem, QDialogButtonBox,
-    QScrollArea, QApplication, QFrame, QSizePolicy,
-)
+
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QDialogButtonBox,
+    QFrame,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
 
 from i18n.translator import t
-
-
 
 
 class ResponsiveDialog(QDialog):
@@ -64,7 +72,9 @@ class ResponsiveDialog(QDialog):
         spacing = root.spacing()
         content = QWidget(self)
         content.setObjectName("responsiveDialogContent")
-        content.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        content.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
         content_layout = QVBoxLayout(content)
         content_layout.setContentsMargins(
             margins.left(), margins.top(), margins.right(), margins.bottom()
@@ -151,15 +161,24 @@ class EmptyStateWidget(QWidget):
         )
         layout.addWidget(empty)
     """
-    def __init__(self, icon="📋", title=None,
-                 subtitle="", action_label=None, action_slot=None,
-                 parent=None):
+
+    def __init__(
+        self,
+        icon="📋",
+        title=None,
+        subtitle="",
+        action_label=None,
+        action_slot=None,
+        parent=None,
+    ):
         super().__init__(parent)
         if title is None:
             title = t("ui.common.no_entries")
         self.setAttribute(
-            __import__("PySide6.QtCore", fromlist=["Qt"]).Qt.WidgetAttribute.WA_StyledBackground,
-            True
+            __import__(
+                "PySide6.QtCore", fromlist=["Qt"]
+            ).Qt.WidgetAttribute.WA_StyledBackground,
+            True,
         )
         self.setStyleSheet("background:transparent;")
         layout = QVBoxLayout(self)
@@ -173,7 +192,9 @@ class EmptyStateWidget(QWidget):
         layout.addWidget(icon_lbl)
 
         title_lbl = QLabel(title)
-        title_lbl.setStyleSheet("font-size:16px; font-weight:bold; color:#5f6f72; border:none;")
+        title_lbl.setStyleSheet(
+            "font-size:16px; font-weight:bold; color:#5f6f72; border:none;"
+        )
         title_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(title_lbl)
 
@@ -214,8 +235,8 @@ class ImportPreviewDialog(ResponsiveDialog):
     """
 
     STATUS_COLORS = {
-        "ok":    ("#27ae60", "✅"),
-        "warn":  ("#f39c12", "⚠️"),
+        "ok": ("#27ae60", "✅"),
+        "warn": ("#f39c12", "⚠️"),
         "error": ("#e74c3c", "❌"),
     }
 
@@ -225,19 +246,31 @@ class ImportPreviewDialog(ResponsiveDialog):
         root = QVBoxLayout(self)
         root.setSpacing(10)
 
-        ok    = [r for r in results if r["status"] == "ok"]
-        warn  = [r for r in results if r["status"] == "warn"]
+        ok = [r for r in results if r["status"] == "ok"]
+        warn = [r for r in results if r["status"] == "warn"]
         error = [r for r in results if r["status"] == "error"]
 
-        summary = QLabel(t(
-            'ui.common.import_preview_summary_html',
-            total=len(results), ok=len(ok), warn=len(warn), error=len(error),
-        ))
+        summary = QLabel(
+            t(
+                "ui.common.import_preview_summary_html",
+                total=len(results),
+                ok=len(ok),
+                warn=len(warn),
+                error=len(error),
+            )
+        )
         summary.setWordWrap(True)
         root.addWidget(summary)
 
         table = QTableWidget(len(results), 4)
-        table.setHorizontalHeaderLabels([t('ui.common.zeile_fc9f3402'), t('ui.common.eintrag_fb184b4b'), t('ui.common.status_bd7e778c'), t('ui.common.hinweis_06caf4c0')])
+        table.setHorizontalHeaderLabels(
+            [
+                t("ui.common.zeile_fc9f3402"),
+                t("ui.common.eintrag_fb184b4b"),
+                t("ui.common.status_bd7e778c"),
+                t("ui.common.hinweis_06caf4c0"),
+            ]
+        )
         table.horizontalHeader().setStretchLastSection(True)
         table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         table.setAlternatingRowColors(True)
@@ -262,7 +295,7 @@ class ImportPreviewDialog(ResponsiveDialog):
         root.addWidget(table)
 
         if error:
-            note = QLabel(t('ui.common.import_errors_skipped', count=len(error)))
+            note = QLabel(t("ui.common.import_errors_skipped", count=len(error)))
             note.setStyleSheet("color:#e74c3c; font-size:12px;")
             root.addWidget(note)
 
@@ -270,14 +303,14 @@ class ImportPreviewDialog(ResponsiveDialog):
         bb = QDialogButtonBox()
         if importable:
             import_btn = bb.addButton(
-                t('ui.common.import_rows', count=importable),
+                t("ui.common.import_rows", count=importable),
                 QDialogButtonBox.ButtonRole.AcceptRole,
             )
             import_btn.setStyleSheet(
                 "background:#27ae60;color:white;border:none;"
                 "padding:7px 16px;border-radius:5px;font-weight:bold;"
             )
-        bb.addButton(t('common.cancel'), QDialogButtonBox.ButtonRole.RejectRole)
+        bb.addButton(t("common.cancel"), QDialogButtonBox.ButtonRole.RejectRole)
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
         root.addWidget(bb)
@@ -293,14 +326,19 @@ class ImageZoomDialog(QDialog):
 
     def __init__(self, pixmap, title: str = "", parent=None):
         super().__init__(parent)
-        from PySide6.QtWidgets import QScrollArea, QApplication
+        from PySide6.QtWidgets import QApplication, QScrollArea
+
         self.setWindowTitle(title or t("common.image_zoom_title"))
         root = QVBoxLayout(self)
         screen = QApplication.primaryScreen().availableGeometry()
         max_w, max_h = int(screen.width() * 0.85), int(screen.height() * 0.85)
         if pixmap.width() > max_w or pixmap.height() > max_h:
-            pixmap = pixmap.scaled(max_w, max_h, Qt.AspectRatioMode.KeepAspectRatio,
-                                   Qt.TransformationMode.SmoothTransformation)
+            pixmap = pixmap.scaled(
+                max_w,
+                max_h,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
         label = QLabel()
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         label.setPixmap(pixmap)
@@ -312,7 +350,9 @@ class ImageZoomDialog(QDialog):
         bb.rejected.connect(self.reject)
         bb.clicked.connect(self.accept)
         root.addWidget(bb)
-        self.resize(min(pixmap.width() + 48, max_w + 48), min(pixmap.height() + 96, max_h + 96))
+        self.resize(
+            min(pixmap.width() + 48, max_w + 48), min(pixmap.height() + 96, max_h + 96)
+        )
 
 
 def open_in_file_manager(parent, folder) -> bool:
@@ -330,18 +370,19 @@ def open_in_file_manager(parent, folder) -> bool:
 
     ordner = Path(folder)
     try:
-        if sys.platform.startswith('linux'):
-            subprocess.Popen(['xdg-open', str(ordner)])
-        elif sys.platform == 'darwin':
-            subprocess.Popen(['open', str(ordner)])
+        if sys.platform.startswith("linux"):
+            subprocess.Popen(["xdg-open", str(ordner)])
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", str(ordner)])
         else:
             import os
+
             os.startfile(str(ordner))  # type: ignore[attr-defined]
         return True
     except OSError as fehler:
         QMessageBox.warning(
             parent,
-            t('settings.folder_open_title'),
-            t('settings.folder_open_err', error=fehler),
+            t("settings.folder_open_title"),
+            t("settings.folder_open_err", error=fehler),
         )
         return False

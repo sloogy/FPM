@@ -1,9 +1,3 @@
-from __future__ import annotations
-
-from logic.atomic_write import atomar_schreiben
-import logging
-logger = logging.getLogger(__name__)
-
 """Gemeinsame Updater-Helfer.
 
 Ziele:
@@ -13,8 +7,11 @@ Ziele:
 - Sichere ZIP-Extraktion (ZipSlip-Schutz)
 """
 
+from __future__ import annotations
+
 import hashlib
 import json
+import logging
 import os
 import re
 import stat
@@ -23,14 +20,18 @@ import time
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Dict, Tuple
 
 from packaging import version as _version
 
+from logic.atomic_write import atomar_schreiben
 from logic.network_security import open_public_http_url
 
+logger = logging.getLogger(__name__)
 
-DEFAULT_MANIFEST_URL = "https://github.com/sloogy/FPM/releases/latest/download/latest.json"
+
+DEFAULT_MANIFEST_URL = (
+    "https://github.com/sloogy/FPM/releases/latest/download/latest.json"
+)
 MAX_MANIFEST_BYTES = 1_000_000
 # Eine Ed25519-Signatur in Base64 ist 88 Zeichen. Das Limit ist grosszuegig
 # gegen Zeilenenden und trotzdem eng genug, dass niemand hier etwas ablaedt.
@@ -50,7 +51,7 @@ class Manifest:
     version: str
     release_tag: str
     channel: str
-    assets: Dict[str, AssetInfo]
+    assets: dict[str, AssetInfo]
 
 
 def enable_utf8_console() -> None:
@@ -199,6 +200,7 @@ def preferred_asset_keys(platform_key: str) -> list[str]:
     # Duplikate stabil entfernen
     return list(dict.fromkeys(keys))
 
+
 def is_windows() -> bool:
     return sys.platform.startswith("win")
 
@@ -233,7 +235,10 @@ def update_target_exe_filename() -> str:
     """
     current = current_exe_filename()
     low = current.lower()
-    if low.startswith("fountainpenmanager-v") or low in {"fountainpenmanager-windows.exe", "fountainpenmanager-linux"}:
+    if low.startswith("fountainpenmanager-v") or low in {
+        "fountainpenmanager-windows.exe",
+        "fountainpenmanager-linux",
+    }:
         return stable_exe_filename()
     return current
 
@@ -267,8 +272,8 @@ def read_current_version() -> str:
 
 
 def parse_manifest(data: dict) -> Manifest:
-    assets: Dict[str, AssetInfo] = {}
-    raw_assets = (data.get("assets") or {})
+    assets: dict[str, AssetInfo] = {}
+    raw_assets = data.get("assets") or {}
     if isinstance(raw_assets, dict):
         for platform_key, info in raw_assets.items():
             if not isinstance(info, dict):
@@ -277,7 +282,9 @@ def parse_manifest(data: dict) -> Manifest:
             sha = str(info.get("sha256", "")).strip().lower()
             a_type = str(info.get("type", "portable")).strip() or "portable"
             if url:
-                assets[str(platform_key)] = AssetInfo(url=url, sha256=sha, asset_type=a_type)
+                assets[str(platform_key)] = AssetInfo(
+                    url=url, sha256=sha, asset_type=a_type
+                )
 
     return Manifest(
         version=str(data.get("version", "0.0.0")).strip(),
@@ -308,7 +315,9 @@ def _fetch_public_bytes(
     return raw
 
 
-def fetch_manifest(manifest_url: str = DEFAULT_MANIFEST_URL, timeout_s: int = 10) -> Manifest:
+def fetch_manifest(
+    manifest_url: str = DEFAULT_MANIFEST_URL, timeout_s: int = 10
+) -> Manifest:
     """Lädt und verifiziert Manifest samt abgetrennter Ed25519-Signatur.
 
     Die SHA256-Werte im Manifest sichern die Artefakte - das Manifest selbst
@@ -444,15 +453,12 @@ def safe_extract_zip(zip_path: Path, dest_dir: Path) -> None:
             )
             target = (destination_root / Path(*member_path.parts)).resolve()
             if unsafe or (
-                target != destination_root
-                and destination_root not in target.parents
+                target != destination_root and destination_root not in target.parents
             ):
                 raise ValueError(f"Unsicherer Pfad im Update-Archiv: {member.filename}")
 
             if member.file_size > MAX_UPDATE_MEMBER_BYTES:
-                raise ValueError(
-                    f"Datei im Update-Archiv zu gross: {member.filename}"
-                )
+                raise ValueError(f"Datei im Update-Archiv zu gross: {member.filename}")
             gesamt += member.file_size
             if gesamt > MAX_UPDATE_UNCOMPRESSED_BYTES:
                 raise ValueError("Update-Archiv ist entpackt unplausibel gross")
@@ -487,7 +493,9 @@ def cache_zip_path(version_str: str) -> Path:
     return updates_dir() / "cache" / f"update_{version_str}.zip"
 
 
-def prune_other_staging(keep_staging_dir: Path, keep_cache_file: Path | None = None) -> None:
+def prune_other_staging(
+    keep_staging_dir: Path, keep_cache_file: Path | None = None
+) -> None:
     """Entfernt veraltete Staging-Ordner und Cache-Dateien neben dem aktuellen.
 
     Warum: ``apply_update`` faellt ohne gueltiges ``last_check.json`` sicher auf
@@ -574,7 +582,9 @@ def find_staged_root(staging_dir: Path) -> Path:
     return staging_dir
 
 
-def _zip_add_dir(zf: zipfile.ZipFile, src: Path, arc_base: Path, exclude_names: Tuple[str, ...]) -> None:
+def _zip_add_dir(
+    zf: zipfile.ZipFile, src: Path, arc_base: Path, exclude_names: tuple[str, ...]
+) -> None:
     for root, dirs, files in os.walk(src):
         root_p = Path(root)
         rel = root_p.relative_to(src)
@@ -588,7 +598,9 @@ def _zip_add_dir(zf: zipfile.ZipFile, src: Path, arc_base: Path, exclude_names: 
             zf.write(s, arc)
 
 
-def backup_current_zip(backup_dir: Path, label: str, exclude_names: Tuple[str, ...]) -> Path:
+def backup_current_zip(
+    backup_dir: Path, label: str, exclude_names: tuple[str, ...]
+) -> Path:
     """Erstellt ein ZIP-Backup des aktuellen App-Ordners (Rollback).
 
     - exclude_names wird sowohl auf Top-Level als auch in der Tiefe respektiert.
@@ -623,6 +635,7 @@ def startup_check_result_path() -> Path:
 def write_check_result(data: dict) -> None:
     """Schreibt das Ergebnis einer Update-Prüfung als JSON für den Update-Dialog."""
     from datetime import datetime
+
     payload = dict(data)
     payload.setdefault("checked_at", datetime.now().isoformat(timespec="seconds"))
     try:
@@ -658,6 +671,7 @@ def clear_check_result() -> None:
 def write_startup_check_result(data: dict) -> None:
     """Schreibt das Ergebnis der nicht-blockierenden Startpruefung."""
     from datetime import datetime
+
     payload = dict(data)
     payload.setdefault("checked_at", datetime.now().isoformat(timespec="seconds"))
     try:
@@ -666,7 +680,9 @@ def write_startup_check_result(data: dict) -> None:
             json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         )
     except Exception as e:
-        logger.debug("Startup-Update-Check-Ergebnis konnte nicht geschrieben werden: %s", e)
+        logger.debug(
+            "Startup-Update-Check-Ergebnis konnte nicht geschrieben werden: %s", e
+        )
 
 
 def read_startup_check_result() -> dict:
@@ -687,4 +703,6 @@ def clear_startup_check_result() -> None:
         if p.exists():
             p.unlink()
     except Exception as e:
-        logger.debug("Startup-Update-Check-Ergebnis konnte nicht gelöscht werden: %s", e)
+        logger.debug(
+            "Startup-Update-Check-Ergebnis konnte nicht gelöscht werden: %s", e
+        )

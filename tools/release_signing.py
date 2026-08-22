@@ -1,4 +1,5 @@
 """Shared Ed25519 and deterministic tree-hash helpers for release artifacts."""
+
 from __future__ import annotations
 
 import base64
@@ -27,7 +28,9 @@ def tree_sha256(root: Path) -> str:
 def _decode_key(value: str, *, label: str) -> bytes:
     try:
         raw = base64.b64decode(value.strip(), validate=True)
-    except Exception as exc:  # pragma: no cover - exact decoder error is implementation detail
+    except (
+        Exception
+    ) as exc:  # pragma: no cover - exact decoder error is implementation detail
         raise ValueError(f"{label} is not valid base64") from exc
     if len(raw) != 32:
         raise ValueError(f"{label} must contain exactly 32 raw Ed25519 bytes")
@@ -49,9 +52,13 @@ def public_key_from_b64(value: str):
 def public_key_b64_from_private(value: str) -> str:
     from cryptography.hazmat.primitives import serialization
 
-    public = private_key_from_b64(value).public_key().public_bytes(
-        encoding=serialization.Encoding.Raw,
-        format=serialization.PublicFormat.Raw,
+    public = (
+        private_key_from_b64(value)
+        .public_key()
+        .public_bytes(
+            encoding=serialization.Encoding.Raw,
+            format=serialization.PublicFormat.Raw,
+        )
     )
     return base64.b64encode(public).decode("ascii")
 

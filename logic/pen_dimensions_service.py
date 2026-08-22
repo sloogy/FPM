@@ -11,16 +11,18 @@ The historical name is kept because tests/imports already use
 filling data and image URLs.  Since v0.2.78 the online path can produce
 structured suggestions instead of merely opening a browser search.
 """
+
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
 import html
 import json
 import re
-import urllib.parse
 import unicodedata
+import urllib.parse
+from collections.abc import Callable, Iterable
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any
 
 from app_info import APP_VERSION
 from logic.network_security import open_public_http_url
@@ -84,7 +86,7 @@ MANUFACTURER_DOMAINS: dict[str, tuple[str, ...]] = {
     # zweig und sind offline nicht prüfbar – Fehleinträge kosten nichts, weil
     # die offene Websuche als letzte Stufe immer läuft und das Overlay
     # ``manufacturer_domains.json`` Korrekturen ohne Codeänderung erlaubt.
-    "asvine": ("asvinepen.com",),                      # (unverifiziert)
+    "asvine": ("asvinepen.com",),  # (unverifiziert)
     "aurora": ("aurorapen.it",),
     "benu": ("benupen.com",),
     "conklin": ("conklinpens.com",),
@@ -97,24 +99,24 @@ MANUFACTURER_DOMAINS: dict[str, tuple[str, ...]] = {
     "ferris wheel press": ("ferriswheelpress.com",),
     "franklin christoph": ("franklin-christoph.com",),
     "graf von faber castell": ("graf-von-faber-castell.com", "faber-castell.com"),
-    "gravitas": ("gravitaspens.com",),                 # (unverifiziert)
-    "hongdian": ("hongdianpen.com",),                  # (unverifiziert)
-    "jinhao": ("jinhaopen.com",),                      # (unverifiziert)
+    "gravitas": ("gravitaspens.com",),  # (unverifiziert)
+    "hongdian": ("hongdianpen.com",),  # (unverifiziert)
+    "jinhao": ("jinhaopen.com",),  # (unverifiziert)
     "karas": ("karaskustoms.com",),
     "kaweco": ("kaweco-pen.com",),
-    "laban": ("laban.com",),                           # (unverifiziert)
+    "laban": ("laban.com",),  # (unverifiziert)
     "lamy": ("lamy.com",),
     "leonardo": ("leonardoofficinaitaliana.com",),
-    "majohn": ("majohn.com",),                         # (unverifiziert)
+    "majohn": ("majohn.com",),  # (unverifiziert)
     "montblanc": ("montblanc.com",),
     "montegrappa": ("montegrappa.com",),
     "monteverde": ("monteverdepens.com",),
-    "moonman": ("majohn.com",),                        # (unverifiziert)
+    "moonman": ("majohn.com",),  # (unverifiziert)
     "nahvalur": ("nahvalur.com",),
     "nakaya": ("nakaya.org",),
     "namiki": ("pilot-namiki.com", "pilotpen.com"),
     "narwhal": ("nahvalur.com",),
-    "opus 88": ("opus88.com.tw",),                     # (unverifiziert)
+    "opus 88": ("opus88.com.tw",),  # (unverifiziert)
     "parker": ("parkerpen.com",),
     "pelikan": ("pelikan.com",),
     "pilot": ("pilotpen.eu", "pilotpen.com"),
@@ -171,7 +173,9 @@ def load_manufacturer_overlay(data_dir: Path | None) -> dict[str, tuple[str, ...
     return overlay
 
 
-def manufacturer_domains_for_brand(brand: str | None, *, data_dir: Path | None = None) -> tuple[str, ...]:
+def manufacturer_domains_for_brand(
+    brand: str | None, *, data_dir: Path | None = None
+) -> tuple[str, ...]:
     """Bekannte Hersteller-Domains für eine Marke, sonst leeres Tuple.
 
     Matching ist token-basiert und bevorzugt den längsten Treffer, damit
@@ -188,13 +192,16 @@ def manufacturer_domains_for_brand(brand: str | None, *, data_dir: Path | None =
     best_key = None
     for key in merged:
         key_tokens = key.split()
-        if set(key_tokens) <= brand_tokens:
-            if best_key is None or len(key_tokens) > len(best_key.split()):
-                best_key = key
+        if set(key_tokens) <= brand_tokens and (
+            best_key is None or len(key_tokens) > len(best_key.split())
+        ):
+            best_key = key
     return merged[best_key] if best_key else ()
 
 
-def _is_manufacturer_source(brand: str, url: str | None, *, data_dir: Path | None = None) -> bool:
+def _is_manufacturer_source(
+    brand: str, url: str | None, *, data_dir: Path | None = None
+) -> bool:
     """True, wenn die URL zu einer bekannten Hersteller-Domain der Marke gehört.
 
     endswith-Matching erkennt auch Subdomains (shop.pelikan.com).
@@ -208,11 +215,19 @@ def _is_manufacturer_source(brand: str, url: str | None, *, data_dir: Path | Non
         for d in (domain.casefold().replace("www.", ""),)
     )
 
+
 _FIELD_RULES: dict[str, dict[str, Any]] = {
     "length_mm": {
         "labels": (
-            "length capped", "capped length", "closed length", "length closed",
-            "length", "länge geschlossen", "geschlossen", "capped", "closed",
+            "length capped",
+            "capped length",
+            "closed length",
+            "length closed",
+            "length",
+            "länge geschlossen",
+            "geschlossen",
+            "capped",
+            "closed",
         ),
         "units": ("mm", "cm", "in", "inch", "inches"),
         "min": 80.0,
@@ -220,7 +235,14 @@ _FIELD_RULES: dict[str, dict[str, Any]] = {
         "target": "mm",
     },
     "length_uncapped_mm": {
-        "labels": ("uncapped length", "length uncapped", "open length", "länge offen", "uncapped", "open"),
+        "labels": (
+            "uncapped length",
+            "length uncapped",
+            "open length",
+            "länge offen",
+            "uncapped",
+            "open",
+        ),
         "units": ("mm", "cm", "in", "inch", "inches"),
         "min": 70.0,
         "max": 230.0,
@@ -234,14 +256,27 @@ _FIELD_RULES: dict[str, dict[str, Any]] = {
         "target": "mm",
     },
     "diameter_mm": {
-        "labels": ("max diameter", "barrel diameter", "diameter", "durchmesser max", "durchmesser"),
+        "labels": (
+            "max diameter",
+            "barrel diameter",
+            "diameter",
+            "durchmesser max",
+            "durchmesser",
+        ),
         "units": ("mm", "cm", "in", "inch", "inches"),
         "min": 6.0,
         "max": 30.0,
         "target": "mm",
     },
     "section_diameter_mm": {
-        "labels": ("section diameter", "grip diameter", "grip", "section", "griffdurchmesser", "griff"),
+        "labels": (
+            "section diameter",
+            "grip diameter",
+            "grip",
+            "section",
+            "griffdurchmesser",
+            "griff",
+        ),
         "units": ("mm", "cm", "in", "inch", "inches"),
         "min": 6.0,
         "max": 20.0,
@@ -255,7 +290,13 @@ _FIELD_RULES: dict[str, dict[str, Any]] = {
         "target": "g",
     },
     "ink_capacity_ml": {
-        "labels": ("ink capacity", "capacity", "fill capacity", "füllvolumen", "tintenkapazität"),
+        "labels": (
+            "ink capacity",
+            "capacity",
+            "fill capacity",
+            "füllvolumen",
+            "tintenkapazität",
+        ),
         "units": ("ml", "cc"),
         "min": 0.2,
         "max": 6.0,
@@ -396,7 +437,15 @@ def _is_http_url(value: str) -> bool:
 
 def _coerce_image_urls(row: dict[str, Any]) -> tuple[str, ...]:
     raw_values: list[Any] = []
-    for key in ("image_url", "image", "photo_url", "picture_url", "image_urls", "images", "photo_urls"):
+    for key in (
+        "image_url",
+        "image",
+        "photo_url",
+        "picture_url",
+        "image_urls",
+        "images",
+        "photo_urls",
+    ):
         value = row.get(key)
         if value is None:
             continue
@@ -412,7 +461,9 @@ def _coerce_image_urls(row: dict[str, Any]) -> tuple[str, ...]:
     return tuple(urls)
 
 
-def _suggestion_from_mapping(row: dict[str, Any], *, fallback_brand: str, fallback_model: str, source: str) -> PenDimensionSuggestion:
+def _suggestion_from_mapping(
+    row: dict[str, Any], *, fallback_brand: str, fallback_model: str, source: str
+) -> PenDimensionSuggestion:
     image_urls = _coerce_image_urls(row)
     image_url = str(row.get("image_url") or row.get("photo_url") or "").strip() or None
     if image_url and not _is_http_url(image_url):
@@ -423,14 +474,30 @@ def _suggestion_from_mapping(row: dict[str, Any], *, fallback_brand: str, fallba
         brand=str(row.get("brand") or fallback_brand or "").strip(),
         model=str(row.get("model") or fallback_model or "").strip(),
         source=str(row.get("source") or source or "cache"),
-        length_mm=_safe_float(row.get("length_mm") or row.get("length_capped_mm") or row.get("capped_length_mm")),
-        length_uncapped_mm=_safe_float(row.get("length_uncapped_mm") or row.get("uncapped_length_mm")),
-        length_posted_mm=_safe_float(row.get("length_posted_mm") or row.get("posted_length_mm")),
+        length_mm=_safe_float(
+            row.get("length_mm")
+            or row.get("length_capped_mm")
+            or row.get("capped_length_mm")
+        ),
+        length_uncapped_mm=_safe_float(
+            row.get("length_uncapped_mm") or row.get("uncapped_length_mm")
+        ),
+        length_posted_mm=_safe_float(
+            row.get("length_posted_mm") or row.get("posted_length_mm")
+        ),
         diameter_mm=_safe_float(row.get("diameter_mm") or row.get("max_diameter_mm")),
-        section_diameter_mm=_safe_float(row.get("section_diameter_mm") or row.get("grip_diameter_mm")),
+        section_diameter_mm=_safe_float(
+            row.get("section_diameter_mm") or row.get("grip_diameter_mm")
+        ),
         weight_g=_safe_float(row.get("weight_g") or row.get("weight")),
-        fill_system=normalize_fill_system(row.get("fill_system") or row.get("filling_system") or row.get("filler")),
-        ink_capacity_ml=_safe_float(row.get("ink_capacity_ml") or row.get("capacity_ml") or row.get("fill_volume_ml")),
+        fill_system=normalize_fill_system(
+            row.get("fill_system") or row.get("filling_system") or row.get("filler")
+        ),
+        ink_capacity_ml=_safe_float(
+            row.get("ink_capacity_ml")
+            or row.get("capacity_ml")
+            or row.get("fill_volume_ml")
+        ),
         image_url=image_url,
         image_urls=image_urls,
         confidence=float(_safe_float(row.get("confidence")) or 0.0),
@@ -444,7 +511,7 @@ def load_dimension_cache(cache_path: Path) -> list[PenDimensionSuggestion]:
 
     Supported JSON formats:
     - [{brand, model, length_mm, ink_capacity_ml, image_urls, ...}, ...]
-    - {"pens": [...]} 
+    - {"pens": [...]}
     - {"Pilot Custom 74": {brand, model, ...}}
     Invalid rows are ignored instead of breaking app startup.
     """
@@ -474,17 +541,23 @@ def load_dimension_cache(cache_path: Path) -> list[PenDimensionSuggestion]:
     for row in rows:
         if not isinstance(row, dict):
             continue
-        suggestion = _suggestion_from_mapping(row, fallback_brand="", fallback_model="", source="cache")
+        suggestion = _suggestion_from_mapping(
+            row, fallback_brand="", fallback_model="", source="cache"
+        )
         if (suggestion.brand or suggestion.model) and suggestion.has_reference_data():
             suggestions.append(suggestion)
     return suggestions
 
 
-def save_dimension_cache(cache_path: Path, suggestions: Iterable[PenDimensionSuggestion]) -> None:
+def save_dimension_cache(
+    cache_path: Path, suggestions: Iterable[PenDimensionSuggestion]
+) -> None:
     path = Path(cache_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {"pens": [s.to_json() for s in suggestions if s.has_reference_data()]}
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
 
 def merge_dimension_cache(cache_path: Path, suggestion: PenDimensionSuggestion) -> None:
@@ -517,9 +590,23 @@ def merge_dimension_cache(cache_path: Path, suggestion: PenDimensionSuggestion) 
                 if not data.get("image_url") and existing:
                     data["image_url"] = existing[0]
                 continue
-            if value not in (None, "", [], ()) and data.get(key) in (None, "", [], (), 0, 0.0):
+            if value not in (None, "", [], ()) and data.get(key) in (
+                None,
+                "",
+                [],
+                (),
+                0,
+                0.0,
+            ):
                 data[key] = value
-        merged.append(_suggestion_from_mapping(data, fallback_brand=row.brand, fallback_model=row.model, source=row.source or "cache"))
+        merged.append(
+            _suggestion_from_mapping(
+                data,
+                fallback_brand=row.brand,
+                fallback_model=row.model,
+                source=row.source or "cache",
+            )
+        )
         replaced = True
     if not replaced:
         merged.append(suggestion)
@@ -545,33 +632,44 @@ def match_cached_dimensions(
         item_parts = set(item_key.split())
         overlap = len(query_parts & item_parts) / max(1, len(query_parts | item_parts))
         exact_bonus = 0.35 if item_key == query_key else 0.0
-        containment_bonus = 0.20 if query_key in item_key or item_key in query_key else 0.0
+        containment_bonus = (
+            0.20 if query_key in item_key or item_key in query_key else 0.0
+        )
         stated_conf = max(0.0, min(1.0, float(item.confidence or 0.0)))
-        confidence = min(1.0, overlap + exact_bonus + containment_bonus + stated_conf * 0.15)
+        confidence = min(
+            1.0, overlap + exact_bonus + containment_bonus + stated_conf * 0.15
+        )
         if confidence >= min_confidence:
-            scored.append((confidence, PenDimensionSuggestion(
-                brand=item.brand,
-                model=item.model,
-                source=item.source,
-                length_mm=item.length_mm,
-                length_uncapped_mm=item.length_uncapped_mm,
-                length_posted_mm=item.length_posted_mm,
-                diameter_mm=item.diameter_mm,
-                section_diameter_mm=item.section_diameter_mm,
-                weight_g=item.weight_g,
-                fill_system=normalize_fill_system(item.fill_system),
-                ink_capacity_ml=item.ink_capacity_ml,
-                image_url=item.image_url,
-                image_urls=item.all_image_urls(),
-                confidence=confidence,
-                source_url=item.source_url,
-                notes=item.notes,
-            )))
+            scored.append(
+                (
+                    confidence,
+                    PenDimensionSuggestion(
+                        brand=item.brand,
+                        model=item.model,
+                        source=item.source,
+                        length_mm=item.length_mm,
+                        length_uncapped_mm=item.length_uncapped_mm,
+                        length_posted_mm=item.length_posted_mm,
+                        diameter_mm=item.diameter_mm,
+                        section_diameter_mm=item.section_diameter_mm,
+                        weight_g=item.weight_g,
+                        fill_system=normalize_fill_system(item.fill_system),
+                        ink_capacity_ml=item.ink_capacity_ml,
+                        image_url=item.image_url,
+                        image_urls=item.all_image_urls(),
+                        confidence=confidence,
+                        source_url=item.source_url,
+                        notes=item.notes,
+                    ),
+                )
+            )
     scored.sort(key=lambda pair: (pair[0], pair[1].brand, pair[1].model), reverse=True)
     return [s for _score, s in scored]
 
 
-def _duckduckgo_search_url(query: str, *, images: bool = False, html_endpoint: bool = False) -> str:
+def _duckduckgo_search_url(
+    query: str, *, images: bool = False, html_endpoint: bool = False
+) -> str:
     encoded = urllib.parse.urlencode({"q": query.strip()})
     if html_endpoint:
         # klassischer, stabilerer HTML-Endpunkt (weniger JS-/Anomalie-Umleitungen)
@@ -581,7 +679,9 @@ def _duckduckgo_search_url(query: str, *, images: bool = False, html_endpoint: b
     return f"https://duckduckgo.com/?{encoded}"
 
 
-def _google_search_url(query: str, *, images: bool = False, ai_mode: bool = False) -> str:
+def _google_search_url(
+    query: str, *, images: bool = False, ai_mode: bool = False
+) -> str:
     """Build a user-facing Google URL.
 
     ``ai_mode`` intentionally only adds Google's lightweight AI-mode hint.
@@ -598,7 +698,9 @@ def _google_search_url(query: str, *, images: bool = False, ai_mode: bool = Fals
 
 
 def _quoted_pen_name(brand: str, model: str) -> str:
-    name = " ".join(part.strip() for part in (brand or "", model or "") if part and part.strip())
+    name = " ".join(
+        part.strip() for part in (brand or "", model or "") if part and part.strip()
+    )
     return f'"{name}"' if name else ""
 
 
@@ -645,7 +747,12 @@ def _dimension_ai_query(brand: str, model: str) -> str:
 def _image_query(brand: str, model: str) -> str:
     return " ".join(
         part
-        for part in (_quoted_pen_name(brand, model), "fountain pen", "product images", "official photos")
+        for part in (
+            _quoted_pen_name(brand, model),
+            "fountain pen",
+            "product images",
+            "official photos",
+        )
         if part
     ).strip()
 
@@ -658,7 +765,9 @@ def _image_ai_query(brand: str, model: str) -> str:
     )
 
 
-def build_dimension_search_urls(brand: str, model: str, *, data_dir: Path | None = None) -> tuple[str, ...]:
+def build_dimension_search_urls(
+    brand: str, model: str, *, data_dir: Path | None = None
+) -> tuple[str, ...]:
     """Manuelle Recherche-URLs für Maße – **KI zuerst** (v0.2.86).
 
     Reihenfolge auf Nutzerwunsch:
@@ -685,7 +794,9 @@ def build_dimension_search_urls(brand: str, model: str, *, data_dir: Path | None
     return tuple(dict.fromkeys(urls))
 
 
-def build_image_search_urls(brand: str, model: str, *, data_dir: Path | None = None) -> tuple[str, ...]:
+def build_image_search_urls(
+    brand: str, model: str, *, data_dir: Path | None = None
+) -> tuple[str, ...]:
     """Manuelle Recherche-URLs für Bilder – **Hersteller zuerst** (v0.2.86).
 
     Bewusst umgekehrt zur Maße-Suche: Bei Produktfotos ist die offizielle
@@ -700,14 +811,18 @@ def build_image_search_urls(brand: str, model: str, *, data_dir: Path | None = N
     site_terms = _site_query_terms(brand, model)
     urls: list[str] = []
     for domain in manufacturer_domains_for_brand(brand, data_dir=data_dir):
-        urls.append(_google_search_url(f"site:{domain} {site_terms}".strip(), images=True))
+        urls.append(
+            _google_search_url(f"site:{domain} {site_terms}".strip(), images=True)
+        )
     urls.append(_google_search_url(ai_query, ai_mode=True))
     urls.append(_google_search_url(query, images=True))
     urls.append(_duckduckgo_search_url(query, images=True))
     return tuple(dict.fromkeys(urls))
 
 
-def build_online_dimension_search_urls(brand: str, model: str, *, data_dir: Path | None = None) -> tuple[str, ...]:
+def build_online_dimension_search_urls(
+    brand: str, model: str, *, data_dir: Path | None = None
+) -> tuple[str, ...]:
     """Such-URLs für den automatischen Online-Lookup, Hersteller zuerst.
 
     Der HTML-Endpunkt ist für Parser und Tests stabiler als das JS-Frontend.
@@ -716,7 +831,11 @@ def build_online_dimension_search_urls(brand: str, model: str, *, data_dir: Path
     site_terms = _site_query_terms(brand, model)
     urls: list[str] = []
     for domain in manufacturer_domains_for_brand(brand, data_dir=data_dir):
-        urls.append(_duckduckgo_search_url(f"site:{domain} {site_terms}".strip(), html_endpoint=True))
+        urls.append(
+            _duckduckgo_search_url(
+                f"site:{domain} {site_terms}".strip(), html_endpoint=True
+            )
+        )
     urls.append(_duckduckgo_search_url(query, html_endpoint=True))
     return tuple(dict.fromkeys(urls))
 
@@ -755,9 +874,8 @@ def _convert_number(value: float, unit: str, target: str) -> float | None:
     elif target == "g":
         if unit not in {"g", "gram", "grams"}:
             return None
-    elif target == "ml":
-        if unit not in {"ml", "cc"}:
-            return None
+    elif target == "ml" and unit not in {"ml", "cc"}:
+        return None
     return round(number, 2)
 
 
@@ -780,10 +898,14 @@ def _extract_field_value(text: str, field: str) -> float | None:
             rf"[^\d]{{0,80}}(\d{{1,3}}(?:[\.,]\d{{1,2}})?)\s*({unit_group})\b"
         )
         for match in pattern.finditer(text):
-            context = text[max(0, match.start(0) - 18): match.start(1)].casefold()
-            if field == "length_mm" and re.search(r"\b(uncapped|posted|open|offen|gepostet)\b", context):
+            context = text[max(0, match.start(0) - 18) : match.start(1)].casefold()
+            if field == "length_mm" and re.search(
+                r"\b(uncapped|posted|open|offen|gepostet)\b", context
+            ):
                 continue
-            if field == "diameter_mm" and re.search(r"\b(section|grip|griff|gripsection)\b", context):
+            if field == "diameter_mm" and re.search(
+                r"\b(section|grip|griff|gripsection)\b", context
+            ):
                 continue
             raw = match.group(1).replace(",", ".")
             value = _convert_number(float(raw), match.group(2), str(rule["target"]))
@@ -833,10 +955,14 @@ def extract_dimension_suggestion_from_text(
     explicit nearby label and unit, then validates them against plausible pen
     ranges. Ambiguous bare numbers are ignored.
     """
-    plain = _plain_for_regex(_strip_html(text) if "<" in (text or "") and ">" in (text or "") else text)
+    plain = _plain_for_regex(
+        _strip_html(text) if "<" in (text or "") and ">" in (text or "") else text
+    )
     if not plain:
         return None
-    values = {field: _extract_field_value(plain, field) for field in REFERENCE_NUMERIC_FIELDS}
+    values = {
+        field: _extract_field_value(plain, field) for field in REFERENCE_NUMERIC_FIELDS
+    }
     values = {field: value for field, value in values.items() if value is not None}
     fill_system = _extract_fill_system(plain)
     if not values and not fill_system:
@@ -929,12 +1055,22 @@ def _domain_label(url: str | None) -> str:
         return "online"
 
 
-def _phase_plan(brand: str, model: str, *, data_dir: Path | None) -> list[tuple[str | None, str]]:
+def _phase_plan(
+    brand: str, model: str, *, data_dir: Path | None
+) -> list[tuple[str | None, str]]:
     """Suchphasen als (domain|None, such_url): Hersteller-Domains zuerst, dann offen."""
     query = _dimension_query(brand, model)
     plan: list[tuple[str | None, str]] = []
     for domain in manufacturer_domains_for_brand(brand, data_dir=data_dir):
-        plan.append((domain, _duckduckgo_search_url(f"site:{domain} {_site_query_terms(brand, model)}".strip(), html_endpoint=True)))
+        plan.append(
+            (
+                domain,
+                _duckduckgo_search_url(
+                    f"site:{domain} {_site_query_terms(brand, model)}".strip(),
+                    html_endpoint=True,
+                ),
+            )
+        )
     plan.append((None, _duckduckgo_search_url(query, html_endpoint=True)))
     seen: set[str] = set()
     unique: list[tuple[str | None, str]] = []
@@ -995,7 +1131,10 @@ def lookup_online_dimensions(
         )
         if first and first.confidence >= min_confidence:
             fingerprint = (first.values(), first.ink_capacity_ml, first.fill_system)
-            if not any((x.values(), x.ink_capacity_ml, x.fill_system) == fingerprint for x in suggestions):
+            if not any(
+                (x.values(), x.ink_capacity_ml, x.fill_system) == fingerprint
+                for x in suggestions
+            ):
                 suggestions.append(first)
 
         links = _extract_candidate_links(search_html)
@@ -1006,7 +1145,9 @@ def lookup_online_dimensions(
                 page = fetch(url, timeout_s)
             except Exception:
                 continue
-            is_maker = bool(domain) or _is_manufacturer_source(brand, url, data_dir=data_dir)
+            is_maker = bool(domain) or _is_manufacturer_source(
+                brand, url, data_dir=data_dir
+            )
             host = urllib.parse.urlparse(url).netloc.replace("www.", "")
             suggestion = extract_dimension_suggestion_from_text(
                 brand,
@@ -1018,18 +1159,33 @@ def lookup_online_dimensions(
             if not suggestion or suggestion.confidence < min_confidence:
                 continue
             # Avoid duplicate field-identical suggestions from mirrored snippets.
-            fingerprint = (suggestion.values(), suggestion.ink_capacity_ml, suggestion.fill_system)
-            if any((x.values(), x.ink_capacity_ml, x.fill_system) == fingerprint for x in suggestions):
+            fingerprint = (
+                suggestion.values(),
+                suggestion.ink_capacity_ml,
+                suggestion.fill_system,
+            )
+            if any(
+                (x.values(), x.ink_capacity_ml, x.fill_system) == fingerprint
+                for x in suggestions
+            ):
                 continue
             suggestions.append(suggestion)
 
         # Herstellertreffer gut genug: vor Shop-/Forenrauschen stoppen.
-        if any(x.source.startswith("manufacturer:") and x.confidence >= 0.65 for x in suggestions):
+        if any(
+            x.source.startswith("manufacturer:") and x.confidence >= 0.65
+            for x in suggestions
+        ):
             break
 
     suggestions.sort(
         key=lambda item: (
-            1 if item.source.startswith("manufacturer:") or _is_manufacturer_source(brand, item.source_url, data_dir=data_dir) else 0,
+            (
+                1
+                if item.source.startswith("manufacturer:")
+                or _is_manufacturer_source(brand, item.source_url, data_dir=data_dir)
+                else 0
+            ),
             item.confidence,
             len(item.reference_values()),
         ),
@@ -1054,7 +1210,9 @@ def lookup_pen_dimensions(
     image_urls = build_image_search_urls(brand, model, data_dir=data_dir)
     message_code = "cache_match" if matches else "manual_online_lookup"
     if not matches and allow_online:
-        matches = lookup_online_dimensions(brand, model, timeout_s=timeout_s, fetcher=fetcher, data_dir=data_dir)
+        matches = lookup_online_dimensions(
+            brand, model, timeout_s=timeout_s, fetcher=fetcher, data_dir=data_dir
+        )
         message_code = "online_match" if matches else "manual_online_lookup"
     return PenDimensionLookupResult(
         query_brand=brand,

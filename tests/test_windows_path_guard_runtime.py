@@ -30,7 +30,9 @@ def test_source_fallback_prunes_generated_directories(tmp_path):
     (fake_root / "dist" / "nested" / "ignored.txt").write_text("x", encoding="utf-8")
 
     with patch.object(module, "__file__", str(fake_script)), patch.object(
-        module.subprocess, "check_output", side_effect=module.subprocess.CalledProcessError(1, "git")
+        module.subprocess,
+        "check_output",
+        side_effect=module.subprocess.CalledProcessError(1, "git"),
     ):
         paths = module.tracked_paths()
 

@@ -1,4 +1,5 @@
 """Kleiner lokaler Check ohne App-Start: Syntax, lokale Imports und ZIP-Hygiene."""
+
 from __future__ import annotations
 
 import ast
@@ -24,25 +25,40 @@ for p in files:
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.module:
             mod = node.module
-            if not (mod == "app_info" or mod.startswith(("ui", "database", "logic", "i18n"))):
+            if not (
+                mod == "app_info" or mod.startswith(("ui", "database", "logic", "i18n"))
+            ):
                 continue
             target = modules.get(mod)
             if not target:
-                errors.append((str(p.relative_to(ROOT)), node.lineno, "Modul fehlt", mod))
+                errors.append(
+                    (str(p.relative_to(ROOT)), node.lineno, "Modul fehlt", mod)
+                )
                 continue
             target_tree = ast.parse(target.read_text(encoding="utf-8"))
             exported = set()
             for item in target_tree.body:
-                if isinstance(item, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                if isinstance(
+                    item, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+                ):
                     exported.add(item.name)
                 elif isinstance(item, (ast.Assign, ast.AnnAssign)):
-                    targets = item.targets if isinstance(item, ast.Assign) else [item.target]
+                    targets = (
+                        item.targets if isinstance(item, ast.Assign) else [item.target]
+                    )
                     for tgt in targets:
                         if isinstance(tgt, ast.Name):
                             exported.add(tgt.id)
             for alias in node.names:
                 if alias.name != "*" and alias.name not in exported:
-                    errors.append((str(p.relative_to(ROOT)), node.lineno, "Name fehlt", f"{mod}.{alias.name}"))
+                    errors.append(
+                        (
+                            str(p.relative_to(ROOT)),
+                            node.lineno,
+                            "Name fehlt",
+                            f"{mod}.{alias.name}",
+                        )
+                    )
 
 if errors:
     for err in errors:

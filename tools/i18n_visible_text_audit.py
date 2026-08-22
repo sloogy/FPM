@@ -35,8 +35,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from i18n.translator import Translator  # noqa: E402
-from i18n.qt_i18n import translate_source_text  # noqa: E402
+from i18n.qt_i18n import translate_source_text
+from i18n.translator import Translator
 
 FILES = [
     *sorted((ROOT / "ui").glob("*.py")),
@@ -45,19 +45,49 @@ FILES = [
 ]
 
 VISIBLE_CALLS = {
-    "QLabel", "QPushButton", "QGroupBox", "QRadioButton", "QCheckBox",
-    "QAction", "QTableWidgetItem", "QListWidgetItem", "QMenu",
+    "QLabel",
+    "QPushButton",
+    "QGroupBox",
+    "QRadioButton",
+    "QCheckBox",
+    "QAction",
+    "QTableWidgetItem",
+    "QListWidgetItem",
+    "QMenu",
 }
 VISIBLE_METHODS = {
-    "setWindowTitle", "setText", "setPlaceholderText", "addAction", "addItem",
-    "addRow", "setHorizontalHeaderLabels", "setVerticalHeaderLabels",
-    "setToolTip", "setStatusTip", "addMenu", "addTab", "setTitle",
-    "information", "warning", "critical", "question", "getText", "getItem",
-    "getInt", "getDouble",
+    "setWindowTitle",
+    "setText",
+    "setPlaceholderText",
+    "addAction",
+    "addItem",
+    "addRow",
+    "setHorizontalHeaderLabels",
+    "setVerticalHeaderLabels",
+    "setToolTip",
+    "setStatusTip",
+    "addMenu",
+    "addTab",
+    "setTitle",
+    "information",
+    "warning",
+    "critical",
+    "question",
+    "getText",
+    "getItem",
+    "getInt",
+    "getDouble",
 }
 VISIBLE_HELPERS = {
-    "_card", "_summary_card", "row", "_note", "_styled_button", "_new_page",
-    "_v_card", "_form_card", "_mk_btn",
+    "_card",
+    "_summary_card",
+    "row",
+    "_note",
+    "_styled_button",
+    "_new_page",
+    "_v_card",
+    "_form_card",
+    "_mk_btn",
 }
 # Strings, die explizit durch die Laufzeitbrücke geschickt werden, MÜSSEN
 # dort auch ankommen — sonst ist der legacy_exact-/Phrase-Eintrag tot.
@@ -82,8 +112,21 @@ _TARGET_EXEMPT = {
     "fr": re.compile(r"\b(papier|service|rest|page|date|info)\b", re.IGNORECASE),
 }
 
-_SYMBOL_ONLY = re.compile(r"^[\d\s.,'/:+\-–—|()%#×*=✓✕✅❌⚠ℹ⭐💍📦♻️🔧🖋✒🏠💰📋📊🧾⚙❔☰_{}<>]+$")
-_SKIP_PREFIXES = ("QWidget", "QFrame", "QMainWindow", "#", "/*", "background:", "color:", "ui.", "nav.", "tour.")
+_SYMBOL_ONLY = re.compile(
+    r"^[\d\s.,'/:+\-–—|()%#×*=✓✕✅❌⚠ℹ⭐💍📦♻️🔧🖋✒🏠💰📋📊🧾⚙❔☰_{}<>]+$"
+)
+_SKIP_PREFIXES = (
+    "QWidget",
+    "QFrame",
+    "QMainWindow",
+    "#",
+    "/*",
+    "background:",
+    "color:",
+    "ui.",
+    "nav.",
+    "tour.",
+)
 
 
 def _func_name(node: ast.AST) -> str:
@@ -120,10 +163,16 @@ def _strings_from(node: ast.AST) -> list[str]:
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         out.append(node.value)
     elif isinstance(node, ast.JoinedStr):
-        out.append("".join(
-            part.value if isinstance(part, ast.Constant) and isinstance(part.value, str) else "{}"
-            for part in node.values
-        ))
+        out.append(
+            "".join(
+                (
+                    part.value
+                    if isinstance(part, ast.Constant) and isinstance(part.value, str)
+                    else "{}"
+                )
+                for part in node.values
+            )
+        )
     elif isinstance(node, (ast.List, ast.Tuple)):
         for elt in node.elts:
             out.extend(_strings_from(elt))
@@ -166,7 +215,11 @@ def extract_candidates() -> dict[str, set[tuple[str, int, str]]]:
             name = _func_name(node.func)
             if name in BRIDGE_CALLS:
                 kontext = "bridge"
-            elif name in VISIBLE_CALLS or name in VISIBLE_METHODS or name in VISIBLE_HELPERS:
+            elif (
+                name in VISIBLE_CALLS
+                or name in VISIBLE_METHODS
+                or name in VISIBLE_HELPERS
+            ):
                 kontext = "sink"
             else:
                 continue
@@ -175,7 +228,9 @@ def extract_candidates() -> dict[str, set[tuple[str, int, str]]]:
                     continue
                 for text in _strings_from(arg):
                     if _is_candidate(text):
-                        candidates.setdefault(text, set()).add((rel, getattr(node, "lineno", 0), kontext))
+                        candidates.setdefault(text, set()).add(
+                            (rel, getattr(node, "lineno", 0), kontext)
+                        )
     return candidates
 
 
@@ -193,10 +248,14 @@ def main() -> int:
             cleaned = exempt.sub("", translated)
             still_german = _UMLAUT.search(cleaned) or _GERMAN_TERMS.search(cleaned)
             if unchanged or still_german:
-                locs = ", ".join(f"{p}:{ln}[{k}]" for p, ln, k in sorted(candidates[source])[:3])
+                locs = ", ".join(
+                    f"{p}:{ln}[{k}]" for p, ln, k in sorted(candidates[source])[:3]
+                )
                 bad.append(f"{source!r} -> {translated!r} ({locs})")
         if bad:
-            defects.append(f"{lang}: {len(bad)} sichtbare Strings nicht/unvollständig übersetzt")
+            defects.append(
+                f"{lang}: {len(bad)} sichtbare Strings nicht/unvollständig übersetzt"
+            )
             defects.extend("  - " + item for item in bad[:50])
             if len(bad) > 50:
                 defects.append(f"  ... {len(bad) - 50} weitere")
@@ -206,7 +265,9 @@ def main() -> int:
         for line in defects:
             print(line)
         return 1
-    print(f"i18n visible text audit: OK ({len(candidates)} sichtbare Kandidaten via echtem translate_source_text für EN/FR geprüft)")
+    print(
+        f"i18n visible text audit: OK ({len(candidates)} sichtbare Kandidaten via echtem translate_source_text für EN/FR geprüft)"
+    )
     return 0
 
 

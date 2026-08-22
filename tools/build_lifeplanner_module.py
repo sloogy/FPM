@@ -18,7 +18,7 @@ import stat
 import sys
 import tempfile
 import zipfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,9 +59,10 @@ def _module_manifest() -> dict:
         )
     if manifest.get("schema") not in {"lifeplanner.module.v1", "lifeplanner.module.v2"}:
         raise ValueError(f"unsupported module schema: {manifest.get('schema')!r}")
-    if manifest.get("schema") == "lifeplanner.module.v2" and not str(
-        manifest.get("requires_host", "")
-    ).strip():
+    if (
+        manifest.get("schema") == "lifeplanner.module.v2"
+        and not str(manifest.get("requires_host", "")).strip()
+    ):
         raise ValueError("lifeplanner.module.v2 requires requires_host")
     return manifest
 
@@ -130,7 +131,7 @@ def _write_module(
             "platforms": [platform],
             "payload_sha256": tree_sha256(payload),
             "source_artifact": source_artifact,
-            "created_at": datetime.now(timezone.utc).isoformat(),
+            "created_at": datetime.now(UTC).isoformat(),
         }
         if public_key_b64:
             metadata["signing_key_id"] = key_id(public_key_b64)

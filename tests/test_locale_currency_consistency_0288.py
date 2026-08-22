@@ -1,4 +1,5 @@
 """v0.2.88: currency display/input must follow the app locale, not the OS."""
+
 from __future__ import annotations
 
 import json
@@ -10,9 +11,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication, QComboBox
 
 from i18n.translator import (
-    LocaleService,
     REGION_PRESETS,
     SUPPORTED_CURRENCIES,
+    LocaleService,
     normalize_currency_code,
     normalize_number_separators,
 )
@@ -28,7 +29,9 @@ from ui.locale_widgets import (
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _service(*, decimal: str, thousands: str, currency: str, position: str) -> LocaleService:
+def _service(
+    *, decimal: str, thousands: str, currency: str, position: str
+) -> LocaleService:
     service = LocaleService.__new__(LocaleService)
     service._decimal_sep = decimal
     service._thousands_sep = thousands
@@ -101,7 +104,9 @@ def test_missing_currency_is_treated_as_default_not_as_chf():
 
 def test_localized_spinbox_uses_app_locale_and_accepts_both_separators():
     _app()
-    old = _set_service(_service(decimal=".", thousands="'", currency="CHF", position="before"))
+    old = _set_service(
+        _service(decimal=".", thousands="'", currency="CHF", position="before")
+    )
     try:
         spin = LocalizedDoubleSpinBox()
         spin.setRange(0, 100000)
@@ -117,7 +122,9 @@ def test_localized_spinbox_uses_app_locale_and_accepts_both_separators():
 
 def test_special_zero_text_is_not_overwritten_by_currency_affix():
     _app()
-    old = _set_service(_service(decimal=".", thousands="'", currency="CHF", position="before"))
+    old = _set_service(
+        _service(decimal=".", thousands="'", currency="CHF", position="before")
+    )
     try:
         spin = LocalizedDoubleSpinBox()
         spin.setRange(0, 1000)
@@ -133,14 +140,18 @@ def test_special_zero_text_is_not_overwritten_by_currency_affix():
 
 def test_currency_combo_updates_money_affix_and_preserves_iso_codes():
     _app()
-    old = _set_service(_service(decimal=",", thousands=".", currency="EUR", position="after"))
+    old = _set_service(
+        _service(decimal=",", thousands=".", currency="EUR", position="after")
+    )
     try:
         combo = QComboBox()
         spin = LocalizedDoubleSpinBox()
         spin.setDecimals(2)
         populate_currency_combo(combo)
         bind_currency_combo(combo, spin)
-        assert [combo.itemData(i) for i in range(combo.count())] == list(SUPPORTED_CURRENCIES)
+        assert [combo.itemData(i) for i in range(combo.count())] == list(
+            SUPPORTED_CURRENCIES
+        )
         assert current_currency(combo) == "EUR"
         assert spin.suffix() == " EUR"
         set_combo_currency(combo, "CHF")
@@ -154,7 +165,9 @@ def test_currency_combo_updates_money_affix_and_preserves_iso_codes():
 def test_iso_currency_translation_keys_never_change_codes():
     expected_by_prefix = {"chf_": "CHF", "eur_": "EUR", "usd_": "USD", "gbp_": "GBP"}
     for language in ("de", "en", "fr"):
-        data = json.loads((ROOT / "i18n" / f"{language}.json").read_text(encoding="utf-8"))
+        data = json.loads(
+            (ROOT / "i18n" / f"{language}.json").read_text(encoding="utf-8")
+        )
         found = 0
         stack = [data]
         while stack:
@@ -181,13 +194,22 @@ def test_all_ui_decimal_spinboxes_use_app_locale_wrapper():
         if "from PySide6.QtWidgets" in src and "QDoubleSpinBox" in src:
             # Stylesheet strings are harmless; only direct widget imports are forbidden.
             import_lines = "\n".join(line for line in src.splitlines()[:80])
-            if "QDoubleSpinBox" in import_lines and "LocalizedDoubleSpinBox as QDoubleSpinBox" not in import_lines:
+            if (
+                "QDoubleSpinBox" in import_lines
+                and "LocalizedDoubleSpinBox as QDoubleSpinBox" not in import_lines
+            ):
                 direct_imports.append(path.name)
     assert not direct_imports, direct_imports
 
 
 def test_currency_widgets_do_not_use_translated_iso_labels_or_raw_suffixes():
-    for name in ("pen_widget.py", "ink_widget.py", "paper_widget.py", "wishlist_widget.py", "expenses_widget.py"):
+    for name in (
+        "pen_widget.py",
+        "ink_widget.py",
+        "paper_widget.py",
+        "wishlist_widget.py",
+        "expenses_widget.py",
+    ):
         src = (ROOT / "ui" / name).read_text(encoding="utf-8")
         assert ".addItems([t('ui." not in src or "chf_" not in src
         assert "setSuffix(f' {default_cur}')" not in src
@@ -196,7 +218,9 @@ def test_currency_widgets_do_not_use_translated_iso_labels_or_raw_suffixes():
 
 def test_exchange_rate_error_key_exists_in_all_languages():
     for language in ("de", "en", "fr"):
-        data = json.loads((ROOT / "i18n" / f"{language}.json").read_text(encoding="utf-8"))
+        data = json.loads(
+            (ROOT / "i18n" / f"{language}.json").read_text(encoding="utf-8")
+        )
         assert "{currency}" in data["settings"]["invalid_exchange_rate"]
 
 
@@ -211,7 +235,7 @@ def test_number_separator_settings_are_sanitized_and_unambiguous():
 def test_settings_support_space_grouping_and_separate_radio_groups():
     src = (ROOT / "ui" / "settings_widget.py").read_text(encoding="utf-8")
     assert "self.thou_space_rb" in src
-    assert "' ': self.thou_space_rb" in src
+    assert '" ": self.thou_space_rb' in src
     assert "self.decimal_group = QButtonGroup" in src
     assert "self.thousands_group = QButtonGroup" in src
     assert "settings.separators_must_differ" in src
@@ -219,7 +243,9 @@ def test_settings_support_space_grouping_and_separate_radio_groups():
 
 def test_separator_translation_keys_exist_in_all_languages():
     for language in ("de", "en", "fr"):
-        data = json.loads((ROOT / "i18n" / f"{language}.json").read_text(encoding="utf-8"))
+        data = json.loads(
+            (ROOT / "i18n" / f"{language}.json").read_text(encoding="utf-8")
+        )
         assert "1 234" in data["settings"]["thousands_space"]
         assert data["settings"]["separators_must_differ"].strip()
 
@@ -246,14 +272,18 @@ def test_all_region_presets_have_deterministic_money_format():
 
 def test_live_locale_change_moves_currency_affix_without_reopening_widget():
     _app()
-    old = _set_service(_service(decimal=".", thousands="'", currency="CHF", position="before"))
+    old = _set_service(
+        _service(decimal=".", thousands="'", currency="CHF", position="before")
+    )
     try:
         spin = LocalizedDoubleSpinBox()
         spin.setDecimals(2)
         spin.setValue(39.96)
         set_money_affix(spin, "CHF")
         assert spin.text() == "CHF 39.96"
-        LocaleService._instance = _service(decimal=",", thousands=".", currency="EUR", position="after")
+        LocaleService._instance = _service(
+            decimal=",", thousands=".", currency="EUR", position="after"
+        )
         spin.refresh_locale()
         assert spin.text() == "39,96 CHF"
         assert spin.prefix() == ""

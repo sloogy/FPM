@@ -6,6 +6,7 @@ Manifest-Parsing, SemVer-Vergleich, ZipSlip-Schutz, Staging-Versionswahl
 Ergebnis-Persistenz. ``fetch_manifest``/``download_file`` laufen gegen
 gemockte, zentral abgesicherte HTTP-Antworten.
 """
+
 from __future__ import annotations
 
 import io
@@ -15,23 +16,28 @@ from pathlib import Path
 
 import pytest
 
-from updater import common
-from updater import apply_update
-
+from updater import apply_update, common
 
 # ── Manifest-Parsing ────────────────────────────────────────────────────────
 
+
 def test_parse_manifest_full_and_defaults():
-    m = common.parse_manifest({
-        "version": " 1.2.3 ",
-        "release_tag": "v1.2.3",
-        "assets": {
-            "windows-portable": {"url": "https://x/w.zip", "sha256": "ABC", "type": "portable"},
-            "linux-portable": {"url": "https://x/l.zip"},
-            "kaputt": "kein-dict",
-            "leer": {"url": "   "},
-        },
-    })
+    m = common.parse_manifest(
+        {
+            "version": " 1.2.3 ",
+            "release_tag": "v1.2.3",
+            "assets": {
+                "windows-portable": {
+                    "url": "https://x/w.zip",
+                    "sha256": "ABC",
+                    "type": "portable",
+                },
+                "linux-portable": {"url": "https://x/l.zip"},
+                "kaputt": "kein-dict",
+                "leer": {"url": "   "},
+            },
+        }
+    )
     assert m.version == "1.2.3"
     assert m.release_tag == "v1.2.3"
     assert m.channel == "stable"
@@ -75,10 +81,13 @@ def test_fetch_manifest_uses_central_guard_and_validates(monkeypatch):
     class FakeResp:
         def __init__(self, inhalt: bytes):
             self.inhalt = inhalt
+
         def __enter__(self):
             return self
+
         def __exit__(self, *args):
             return False
+
         def read(self, _size):
             return self.inhalt
 
@@ -89,10 +98,12 @@ def test_fetch_manifest_uses_central_guard_and_validates(monkeypatch):
         return FakeResp(roh)
 
     calls = {}
+
     def fake_open(url, *, timeout_s, headers):
         if not url.endswith(SIGNATURE_SUFFIX):
             calls.update(url=url, timeout=timeout_s, headers=headers)
         return antwort({"version": "9.9.9", "assets": {}}, url)
+
     monkeypatch.setattr(common, "open_public_http_url", fake_open)
     m = common.fetch_manifest("https://example.invalid/latest.json", timeout_s=5)
     assert m.version == "9.9.9"
@@ -100,7 +111,8 @@ def test_fetch_manifest_uses_central_guard_and_validates(monkeypatch):
     assert calls["timeout"] == 5
 
     monkeypatch.setattr(
-        common, "open_public_http_url",
+        common,
+        "open_public_http_url",
         lambda url, **k: antwort(["kein", "dict"], url),
     )
     with pytest.raises(ValueError):
@@ -109,10 +121,11 @@ def test_fetch_manifest_uses_central_guard_and_validates(monkeypatch):
 
 # ── SemVer-Vergleich ────────────────────────────────────────────────────────
 
+
 def test_is_newer_semver_semantics():
     assert common.is_newer("0.3.1", "0.3.0") is True
     assert common.is_newer("0.3.0", "0.3.0") is False
-    assert common.is_newer("0.2.9", "0.2.10") is False   # numerisch, nicht lexikalisch
+    assert common.is_newer("0.2.9", "0.2.10") is False  # numerisch, nicht lexikalisch
     assert common.is_newer("0.2.10", "0.2.9") is True
     assert common.is_newer("1.0.0", "1.0.0rc1") is True  # Release > RC
 
@@ -124,6 +137,7 @@ def test_is_newer_is_conservative_on_garbage():
 
 
 # ── Asset-Auswahl & Typen ───────────────────────────────────────────────────
+
 
 def test_preferred_asset_keys_platform_priority():
     keys = common.preferred_asset_keys("windows-portable")
@@ -138,6 +152,7 @@ def test_asset_is_zip_by_suffix_and_type():
 
 
 # ── Hash & sichere Extraktion ───────────────────────────────────────────────
+
 
 def test_sha256_file_matches_known_vector(tmp_path):
     f = tmp_path / "x.bin"
@@ -157,12 +172,16 @@ def _zip_with(entries) -> bytes:
 
 def test_safe_extract_zip_blocks_zipslip(tmp_path):
     evil = tmp_path / "evil.zip"
-    evil.write_bytes(_zip_with([
-        ("gut/datei.txt", "ok"),
-        ("../ausbruch.txt", "böse"),
-        ("/absolut.txt", "böse"),
-        ("a/../../auch_boese.txt", "böse"),
-    ]))
+    evil.write_bytes(
+        _zip_with(
+            [
+                ("gut/datei.txt", "ok"),
+                ("../ausbruch.txt", "böse"),
+                ("/absolut.txt", "böse"),
+                ("a/../../auch_boese.txt", "böse"),
+            ]
+        )
+    )
     dest = tmp_path / "out"
     with pytest.raises(ValueError, match="Unsicherer Pfad"):
         common.safe_extract_zip(evil, dest)
@@ -182,6 +201,7 @@ def test_find_staged_root_unwraps_single_dir(tmp_path):
 
 
 # ── Staging-Versionswahl (apply_update) ─────────────────────────────────────
+
 
 def test_latest_staged_version_numeric_order(tmp_path, monkeypatch):
     updates = tmp_path / "updates"
@@ -206,6 +226,7 @@ def test_read_marker_roundtrip_and_missing(tmp_path):
 
 # ── remove/copy mit Exclude-Semantik ────────────────────────────────────────
 
+
 def _tree(base: Path, spec: dict) -> None:
     for name, content in spec.items():
         p = base / name
@@ -219,11 +240,14 @@ def _tree(base: Path, spec: dict) -> None:
 
 def test_remove_paths_keeps_excluded(tmp_path):
     target = tmp_path / "app"
-    _tree(target, {
-        "main.py": "alt",
-        "userdata": {"db.sqlite": "wichtig"},
-        "logs": {"a.log": "x"},
-    })
+    _tree(
+        target,
+        {
+            "main.py": "alt",
+            "userdata": {"db.sqlite": "wichtig"},
+            "logs": {"a.log": "x"},
+        },
+    )
     apply_update.remove_paths(target, exclude=("userdata",))
     assert (target / "userdata" / "db.sqlite").read_text(encoding="utf-8") == "wichtig"
     assert not (target / "main.py").exists()
@@ -234,11 +258,14 @@ def test_copy_new_skips_excluded_sources(tmp_path):
     src = tmp_path / "neu"
     dst = tmp_path / "app"
     dst.mkdir()
-    _tree(src, {
-        "main.py": "neu",
-        "userdata": {"soll_nicht_kommen.txt": "x"},
-        "ui": {"w.py": "code"},
-    })
+    _tree(
+        src,
+        {
+            "main.py": "neu",
+            "userdata": {"soll_nicht_kommen.txt": "x"},
+            "ui": {"w.py": "code"},
+        },
+    )
     apply_update.copy_new(src, dst, exclude=("userdata",))
     assert (dst / "main.py").read_text(encoding="utf-8") == "neu"
     assert (dst / "ui" / "w.py").exists()
@@ -246,6 +273,7 @@ def test_copy_new_skips_excluded_sources(tmp_path):
 
 
 # ── Ergebnis-Persistenz ─────────────────────────────────────────────────────
+
 
 def test_check_result_roundtrip(tmp_path, monkeypatch):
     monkeypatch.setattr(common, "updates_dir", lambda: tmp_path)

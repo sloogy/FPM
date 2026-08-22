@@ -142,7 +142,7 @@ def write_windows_starter(path: Path) -> None:
         'set "QT_AUTO_SCREEN_SCALE_FACTOR=1"\r\n'
         'set "QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough"\r\n'
         f'if not exist "%DIR%{WINDOWS_BINARY}" (\r\n'
-        f'  echo {WINDOWS_BINARY} wurde nicht gefunden.\r\n'
+        f"  echo {WINDOWS_BINARY} wurde nicht gefunden.\r\n"
         "  exit /b 1\r\n"
         ")\r\n"
         f'start "" "%DIR%{WINDOWS_BINARY}" %*\r\n',
@@ -196,10 +196,7 @@ def create_portable_zip(
     target_binary = work / binary_name
     if platform_name == "linux":
         target_binary.chmod(
-            target_binary.stat().st_mode
-            | stat.S_IXUSR
-            | stat.S_IXGRP
-            | stat.S_IXOTH
+            target_binary.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
         )
 
     (work / "data" / "backups").mkdir(parents=True, exist_ok=True)
@@ -279,7 +276,9 @@ def copy_module_asset(
         if require_signature and not has_signature:
             die(f"{target.name}: stable LifePlanner module is not signed")
         if not require_signature and has_signature:
-            die(f"{target.name}: configured unsigned LifePlanner module contains a signature")
+            die(
+                f"{target.name}: configured unsigned LifePlanner module contains a signature"
+            )
     return target
 
 
@@ -318,10 +317,7 @@ def write_checksums(output_dir: Path) -> None:
         if path.is_file() and path.name != "SHA256SUMS.txt"
     )
     (output_dir / "SHA256SUMS.txt").write_text(
-        "".join(
-            f"{sha256_file(path)}  {path.name}\n"
-            for path in checksum_files
-        ),
+        "".join(f"{sha256_file(path)}  {path.name}\n" for path in checksum_files),
         encoding="ascii",
     )
 
@@ -355,10 +351,7 @@ def main() -> int:
 
     expected_tag = f"v{args.version}"
     if args.version != APP_VERSION:
-        die(
-            f"Version mismatch: app_info.py={APP_VERSION}, "
-            f"argument={args.version}"
-        )
+        die(f"Version mismatch: app_info.py={APP_VERSION}, " f"argument={args.version}")
     rc_suffix = args.release_tag.removeprefix(expected_tag + "-rc.")
     valid_rc_tag = (
         args.release_tag.startswith(expected_tag + "-rc.")
@@ -372,10 +365,7 @@ def main() -> int:
             f"got {args.release_tag}"
         )
     if not args.prerelease and args.release_tag != expected_tag:
-        die(
-            f"Tag mismatch: expected {expected_tag}, "
-            f"got {args.release_tag}"
-        )
+        die(f"Tag mismatch: expected {expected_tag}, " f"got {args.release_tag}")
     if not args.module_windows or not args.module_linux:
         die("All releases require both LifePlanner module assets")
     if not args.prerelease and not args.base_url:
@@ -456,25 +446,15 @@ def main() -> int:
     assets = {
         "windows": asset(args.base_url, windows_zip, "portable-zip"),
         "linux": asset(args.base_url, linux_zip, "portable-zip"),
-        "portable_windows_zip": asset(
-            args.base_url, windows_zip, "portable-zip"
-        ),
-        "portable_linux_zip": asset(
-            args.base_url, linux_zip, "portable-zip"
-        ),
+        "portable_windows_zip": asset(args.base_url, windows_zip, "portable-zip"),
+        "portable_linux_zip": asset(args.base_url, linux_zip, "portable-zip"),
         "portable_zip": asset(args.base_url, windows_zip, "portable-zip"),
-        "windows_installer": asset(
-            args.base_url, installer_exe, "installer"
-        ),
-        "windows_installer_zip": asset(
-            args.base_url, installer_zip, "installer-zip"
-        ),
+        "windows_installer": asset(args.base_url, installer_exe, "installer"),
+        "windows_installer_zip": asset(args.base_url, installer_zip, "installer-zip"),
         "lifeplanner_windows": asset(
             args.base_url, module_windows, "lifeplanner-module"
         ),
-        "lifeplanner_linux": asset(
-            args.base_url, module_linux, "lifeplanner-module"
-        ),
+        "lifeplanner_linux": asset(args.base_url, module_linux, "lifeplanner-module"),
     }
 
     manifest = {

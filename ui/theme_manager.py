@@ -19,6 +19,7 @@ Aufbau bewusst identisch zu den Schwestermodulen:
 * Laeuft FPM im LifePlanner, hat das dort zentral gesetzte Profil Vorrang -
   sofern der Nutzer das nicht abwaehlt.
 """
+
 from __future__ import annotations
 
 import json
@@ -83,8 +84,14 @@ def is_hex_color(value: Any) -> bool:
 
 def slugify(name: str) -> str:
     text = str(name or "").strip().lower()
-    for source, target in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss"),
-                           ("–", "-"), ("—", "-")):
+    for source, target in (
+        ("ä", "ae"),
+        ("ö", "oe"),
+        ("ü", "ue"),
+        ("ß", "ss"),
+        ("–", "-"),
+        ("—", "-"),
+    ):
         text = text.replace(source, target)
     text = re.sub(r"\s+", "_", text)
     text = re.sub(r"[^a-z0-9_\-]", "", text).replace("-", "_")
@@ -95,21 +102,46 @@ def slugify(name: str) -> str:
 # gilt der Wert des Rueckfallprofils gleicher Helligkeit. Aeltere und von Hand
 # geschriebene Profile bleiben so gueltig, wenn spaeter Schluessel dazukommen.
 COLOR_KEYS = (
-    "hintergrund_app", "hintergrund_panel", "hintergrund_seitenleiste",
-    "seitenleiste_text", "seitenleiste_text_gedimmt", "seitenleiste_aktiv",
-    "text", "text_gedimmt", "text_invers",
-    "akzent", "akzent_text", "akzent_hover",
-    "rand", "eingabe_hintergrund",
-    "tabelle_hintergrund", "tabelle_alt", "tabelle_header", "tabelle_header_text",
-    "tabelle_gitter", "auswahl_hintergrund", "auswahl_text",
-    "hover_hintergrund", "hover_text",
-    "karte_hintergrund", "karte_rand",
-    "erfolg", "erfolg_text", "warnung", "warnung_text", "gefahr", "gefahr_text",
-    "gedaempft", "gedaempft_text",
+    "hintergrund_app",
+    "hintergrund_panel",
+    "hintergrund_seitenleiste",
+    "seitenleiste_text",
+    "seitenleiste_text_gedimmt",
+    "seitenleiste_aktiv",
+    "text",
+    "text_gedimmt",
+    "text_invers",
+    "akzent",
+    "akzent_text",
+    "akzent_hover",
+    "rand",
+    "eingabe_hintergrund",
+    "tabelle_hintergrund",
+    "tabelle_alt",
+    "tabelle_header",
+    "tabelle_header_text",
+    "tabelle_gitter",
+    "auswahl_hintergrund",
+    "auswahl_text",
+    "hover_hintergrund",
+    "hover_text",
+    "karte_hintergrund",
+    "karte_rand",
+    "erfolg",
+    "erfolg_text",
+    "warnung",
+    "warnung_text",
+    "gefahr",
+    "gefahr_text",
+    "gedaempft",
+    "gedaempft_text",
     # FPM-eigene Bedeutungsfarben. Sie stehen fuer die vier Kacheln des
     # Dashboards und die Statusfarben der Sammlung - das Gegenstueck zu den
     # Budget-Typfarben im BudgetManager.
-    "bereich_sammlung", "bereich_rotation", "bereich_service", "bereich_aktivitaet",
+    "bereich_sammlung",
+    "bereich_rotation",
+    "bereich_service",
+    "bereich_aktivitaet",
 )
 
 BUILTIN_PROFILES: dict[str, dict[str, Any]] = {
@@ -261,7 +293,9 @@ class ThemeProfile:
         value = self.data.get(key)
         if is_hex_color(value):
             return str(value).strip()
-        fallback = BUILTIN_PROFILES["Standard - Dunkel" if self.is_dark else "Standard - Hell"]
+        fallback = BUILTIN_PROFILES[
+            "Standard - Dunkel" if self.is_dark else "Standard - Hell"
+        ]
         return str(fallback.get(key, "#808080"))
 
     def to_dict(self) -> dict[str, Any]:
@@ -285,7 +319,11 @@ def validate_profile_data(data: dict[str, Any]) -> tuple[bool, str]:
     for key, value in data.items():
         if key in ("modus", "schriftgroesse") or key.startswith("_"):
             continue
-        if isinstance(value, str) and value.strip().startswith("#") and not is_hex_color(value):
+        if (
+            isinstance(value, str)
+            and value.strip().startswith("#")
+            and not is_hex_color(value)
+        ):
             return False, f"Invalid color {key}={value!r}"
     return True, ""
 
@@ -327,6 +365,7 @@ class ThemeManager:
     @staticmethod
     def user_dir() -> Path:
         from logic.log_utils import data_dir
+
         target = data_dir() / "theme_profiles"
         target.mkdir(parents=True, exist_ok=True)
         return target
@@ -405,10 +444,13 @@ class ThemeManager:
     def current_name(self) -> str:
         from database.db import get_session
         from database.models import AppSettings
+
         session = get_session()
         try:
-            return self._resolve(AppSettings.get(session, SETTING_THEME, DEFAULT_PROFILE)
-                                 or DEFAULT_PROFILE)
+            return self._resolve(
+                AppSettings.get(session, SETTING_THEME, DEFAULT_PROFILE)
+                or DEFAULT_PROFILE
+            )
         finally:
             session.close()
 
@@ -416,6 +458,7 @@ class ThemeManager:
         """Ja/Nein-Einstellung; ohne offene Datenbank gilt der Standard."""
         from database.db import get_session
         from database.models import AppSettings
+
         try:
             session = get_session()
         except RuntimeError:
@@ -431,6 +474,7 @@ class ThemeManager:
     def _set_flag(self, key: str, value: bool) -> None:
         from database.db import get_session
         from database.models import AppSettings
+
         session = get_session()
         try:
             AppSettings.set(session, key, "1" if value else "0")
@@ -475,6 +519,7 @@ class ThemeManager:
         """Die beiden Designs fuer helle und dunkle Systemeinstellung."""
         from database.db import get_session
         from database.models import AppSettings
+
         try:
             session = get_session()
         except RuntimeError:
@@ -486,12 +531,15 @@ class ThemeManager:
             return INITIAL_PROFILE, INITIAL_DARK_PROFILE
         finally:
             session.close()
-        return (self._resolve(light or INITIAL_PROFILE),
-                self._resolve(dark or INITIAL_DARK_PROFILE))
+        return (
+            self._resolve(light or INITIAL_PROFILE),
+            self._resolve(dark or INITIAL_DARK_PROFILE),
+        )
 
     def set_system_pair(self, light: str, dark: str) -> None:
         from database.db import get_session
         from database.models import AppSettings
+
         session = get_session()
         try:
             AppSettings.set(session, SETTING_THEME_LIGHT, self._resolve(light))
@@ -511,6 +559,7 @@ class ThemeManager:
     def shared_profile(self) -> ThemeProfile | None:
         """Das Profil des Hosts als vollwertiges Themeprofil - oder None."""
         from ui.host_theme import load_host_theme
+
         data = load_host_theme()
         if data is None:
             return None
@@ -559,7 +608,9 @@ class ThemeManager:
                 settled = False
 
         if profile is None:
-            profile = ThemeProfile(DEFAULT_PROFILE, dict(BUILTIN_PROFILES[DEFAULT_PROFILE]))
+            profile = ThemeProfile(
+                DEFAULT_PROFILE, dict(BUILTIN_PROFILES[DEFAULT_PROFILE])
+            )
         if settled:
             self._current = profile
         return profile
@@ -568,6 +619,7 @@ class ThemeManager:
         """Waehlt das Theme lokal aus und merkt es sich."""
         from database.db import get_session
         from database.models import AppSettings
+
         profile = self.get_profile(name)
         if profile is None:
             raise ValueError(f"Unknown theme: {name!r}")
@@ -594,8 +646,9 @@ class ThemeManager:
             raise ValueError(message)
         payload = {"name": name, **data}
         path = self.user_dir() / f"{slugify(name)}.json"
-        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
-                        encoding="utf-8")
+        path.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
         self.rescan()
         if self._current is not None and self._current.name == name:
             self._current = self.get_profile(name)
@@ -623,13 +676,18 @@ def host_theme_as_profile_data(data: dict[str, Any]) -> dict[str, Any]:
     """
     colors = data.get("farben")
     payload: dict[str, Any] = {
-        "modus": MODE_DARK if str(data.get("modus", "")).strip().lower() == MODE_DARK
-        else MODE_LIGHT,
+        "modus": (
+            MODE_DARK
+            if str(data.get("modus", "")).strip().lower() == MODE_DARK
+            else MODE_LIGHT
+        ),
     }
     size = data.get("schriftgroesse")
     if size is not None:
         try:
-            payload["schriftgroesse"] = max(FONT_SIZE_MIN, min(FONT_SIZE_MAX, int(size)))
+            payload["schriftgroesse"] = max(
+                FONT_SIZE_MIN, min(FONT_SIZE_MAX, int(size))
+            )
         except (TypeError, ValueError):
             pass
     if isinstance(colors, dict):

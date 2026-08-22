@@ -22,14 +22,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app_info import APP_NAME, APP_VERSION, APP_RELEASE_DATE, APP_BUILD  # noqa: E402
+from app_info import APP_BUILD, APP_NAME, APP_RELEASE_DATE, APP_VERSION
 
 
 def _latest_template_data() -> dict:
     tag = f"v{APP_VERSION}"
     base = f"https://github.com/sloogy/FPM/releases/download/{tag}"
     try:
-        module_id = json.loads((ROOT / "module.json").read_text(encoding="utf-8")).get("id", "fpm")
+        module_id = json.loads((ROOT / "module.json").read_text(encoding="utf-8")).get(
+            "id", "fpm"
+        )
     except Exception:
         module_id = "fpm"
     return {
@@ -99,7 +101,9 @@ def sync_version_json(check: bool) -> bool:
     ok = data == expected
     if check or ok:
         return ok
-    p.write_text(json.dumps(expected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    p.write_text(
+        json.dumps(expected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     return True
 
 
@@ -133,12 +137,16 @@ def sync_module_manifest(check: bool) -> bool:
     ok = data == expected
     if check or ok:
         return ok
-    p.write_text(json.dumps(expected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    p.write_text(
+        json.dumps(expected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     return True
 
 
 def _rewrite_module_manifest(p: Path) -> bool:
-    raise ValueError(f"module manifest is invalid JSON and cannot be safely synchronized: {p}")
+    raise ValueError(
+        f"module manifest is invalid JSON and cannot be safely synchronized: {p}"
+    )
 
 
 def sync_installer(check: bool) -> bool:
@@ -146,7 +154,9 @@ def sync_installer(check: bool) -> bool:
     if not p.exists():
         return True
     src = p.read_text(encoding="utf-8")
-    new = re.sub(r'#define MyAppVersion "[^"]*"', f'#define MyAppVersion "{APP_VERSION}"', src)
+    new = re.sub(
+        r'#define MyAppVersion "[^"]*"', f'#define MyAppVersion "{APP_VERSION}"', src
+    )
     ok = new == src
     if check or ok:
         return ok
@@ -165,7 +175,9 @@ def sync_latest_template(rel_path: str, check: bool) -> bool:
     if check or ok:
         return ok
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(expected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    p.write_text(
+        json.dumps(expected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     return True
 
 
@@ -179,8 +191,13 @@ def sync_readme(check: bool) -> bool:
     if not p.exists():
         return True
     src = p.read_text(encoding="utf-8")
-    new = re.sub(rf"^# {re.escape(APP_NAME)} v\d+\.\d+\.\d+",
-                 f"# {APP_NAME} v{APP_VERSION}", src, count=1, flags=re.MULTILINE)
+    new = re.sub(
+        rf"^# {re.escape(APP_NAME)} v\d+\.\d+\.\d+",
+        f"# {APP_NAME} v{APP_VERSION}",
+        src,
+        count=1,
+        flags=re.MULTILINE,
+    )
     ok = new == src
     if check or ok:
         return ok
@@ -207,8 +224,10 @@ def sync_windows_docs(check: bool) -> bool:
         # im Spiel - dann haelt sich das Werkzeug heraus und meldet es, statt
         # blind zu ersetzen.
         if len(gefunden - {APP_VERSION}) > 1:
-            print(f"  {p.relative_to(ROOT)}: mehrere Versionen "
-                  f"({', '.join(sorted(gefunden))}) - bitte von Hand pruefen")
+            print(
+                f"  {p.relative_to(ROOT)}: mehrere Versionen "
+                f"({', '.join(sorted(gefunden))}) - bitte von Hand pruefen"
+            )
             ok = False
             continue
         new = re.sub(muster, APP_VERSION, src)
@@ -229,7 +248,9 @@ def main() -> int:
         "installer/FountainPenManager_Setup.iss": sync_installer(check),
         "module.json": sync_module_manifest(check),
         "latest.json.template": sync_latest_template("latest.json.template", check),
-        "docs/latest.json.template": sync_latest_template("docs/latest.json.template", check),
+        "docs/latest.json.template": sync_latest_template(
+            "docs/latest.json.template", check
+        ),
         "README.md": sync_readme(check),
         "docs/WINDOWS_RELEASE_*.md": sync_windows_docs(check),
     }

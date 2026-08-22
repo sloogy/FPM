@@ -19,7 +19,9 @@ def test_pen_image_import_lands_in_central_pen_folder(tmp_path):
     src = tmp_path / "input image.JPG"
     src.write_bytes(b"fake-image")
 
-    target = import_pen_image(tmp_path, src, pen_id=12, brand="Faber-Castell", model="Essentio")
+    target = import_pen_image(
+        tmp_path, src, pen_id=12, brand="Faber-Castell", model="Essentio"
+    )
 
     assert target is not None
     path = Path(target)
@@ -35,7 +37,9 @@ def test_existing_managed_media_is_not_copied_again(tmp_path):
     managed = base / "images" / "already.jpg"
     managed.write_bytes(b"x")
 
-    target = import_pen_image(tmp_path, managed, pen_id=1, brand="Pilot", model="Custom 74")
+    target = import_pen_image(
+        tmp_path, managed, pen_id=1, brand="Pilot", model="Custom 74"
+    )
 
     assert target == str(managed)
     assert len(list((base / "images").iterdir())) == 1

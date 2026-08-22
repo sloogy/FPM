@@ -1,8 +1,7 @@
 import sqlite3
-from datetime import datetime
 from types import SimpleNamespace as NS
 
-from database.db import init_db, get_session, SCHEMA_VERSION
+from database.db import SCHEMA_VERSION, get_session, init_db
 from database.models import AppSettings, PenNibSetup
 from logic.enthusiast_lab_service import (
     apply_ink_consumption,
@@ -116,8 +115,16 @@ def test_legacy_059_writing_samples_are_migrated(tmp_path):
 
     con = sqlite3.connect(db_path)
     cols = {row[1] for row in con.execute("PRAGMA table_info(writing_samples)")}
-    assert {"title", "written_at", "overall_rating", "feedback_level", "updated_at"}.issubset(cols)
-    row = con.execute("SELECT title, sample_type, written_at, overall_rating, notes FROM writing_samples WHERE id=1").fetchone()
+    assert {
+        "title",
+        "written_at",
+        "overall_rating",
+        "feedback_level",
+        "updated_at",
+    }.issubset(cols)
+    row = con.execute(
+        "SELECT title, sample_type, written_at, overall_rating, notes FROM writing_samples WHERE id=1"
+    ).fetchone()
     assert row[0] == "Pilot Custom 74 · Pilot Tsuki-yo · Midori MD"
     assert row[1] == "regular"
     assert row[2] == "2026-07-01 12:00:00"
@@ -137,8 +144,24 @@ def test_legacy_059_writing_samples_are_migrated(tmp_path):
 
 
 def test_compare_samples_does_not_pick_problem_as_winner_when_clean_alternative_exists():
-    problem_high_score = _sample(id=1, title="Problem aber beliebt", overall_rating=5, feathering_level=4, bleedthrough_level=1, flow_level=5, feedback_level=5)
-    clean_good = _sample(id=2, title="Sauber", overall_rating=4, feathering_level=1, bleedthrough_level=1, flow_level=3, feedback_level=3)
+    problem_high_score = _sample(
+        id=1,
+        title="Problem aber beliebt",
+        overall_rating=5,
+        feathering_level=4,
+        bleedthrough_level=1,
+        flow_level=5,
+        feedback_level=5,
+    )
+    clean_good = _sample(
+        id=2,
+        title="Sauber",
+        overall_rating=4,
+        feathering_level=1,
+        bleedthrough_level=1,
+        flow_level=3,
+        feedback_level=3,
+    )
 
     comparison = compare_samples([problem_high_score, clean_good])
 
@@ -147,10 +170,20 @@ def test_compare_samples_does_not_pick_problem_as_winner_when_clean_alternative_
 
 
 def test_empty_inks_do_not_cover_color_family_gaps():
-    rows = color_gap_rows([
-        _ink(id=1, name="Empty Brown", color_family="brown", remaining_ml=0.0, is_empty=True),
-        _ink(id=2, name="Royal Blue", color_family="blue", color_type="business blue"),
-    ])
+    rows = color_gap_rows(
+        [
+            _ink(
+                id=1,
+                name="Empty Brown",
+                color_family="brown",
+                remaining_ml=0.0,
+                is_empty=True,
+            ),
+            _ink(
+                id=2, name="Royal Blue", color_family="blue", color_type="business blue"
+            ),
+        ]
+    )
     statuses = {(row.family, row.status) for row in rows}
     assert ("brown", "missing") in statuses
 
@@ -164,4 +197,9 @@ def test_v059_grid_and_consumption_helpers_are_preserved_safely():
 
     status = ink_fill_status(_ink(remaining_ml=2.0, reorder_threshold_ml=5.0))
     assert status["level"] == "reorder"
-    assert restock_recommendations([_ink(id=1, remaining_ml=2.0), _ink(id=2, remaining_ml=None)])[0]["id"] == 1
+    assert (
+        restock_recommendations(
+            [_ink(id=1, remaining_ml=2.0), _ink(id=2, remaining_ml=None)]
+        )[0]["id"]
+        == 1
+    )

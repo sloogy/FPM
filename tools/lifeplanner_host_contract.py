@@ -74,7 +74,9 @@ def verify_module(
         except Exception as exc:
             raise ValueError("component.json is not valid UTF-8 JSON") from exc
         if component.get("schema") != COMPONENT_SCHEMA:
-            raise ValueError(f"unsupported component schema: {component.get('schema')!r}")
+            raise ValueError(
+                f"unsupported component schema: {component.get('schema')!r}"
+            )
         if component.get("kind") != "module":
             raise ValueError("component kind is not 'module'")
         if expected_id and component.get("id") != expected_id:
@@ -106,15 +108,23 @@ def verify_module(
             module_manifest_path = payload_root / "module.json"
             if not module_manifest_path.is_file():
                 raise ValueError("payload/module.json is missing")
-            module_manifest = json.loads(module_manifest_path.read_text(encoding="utf-8"))
+            module_manifest = json.loads(
+                module_manifest_path.read_text(encoding="utf-8")
+            )
             module_schema = module_manifest.get("schema")
             if module_schema not in MODULE_SCHEMAS:
                 raise ValueError("payload module manifest schema mismatch")
             if module_schema == "lifeplanner.module.v2":
-                manifest_requires_host = str(module_manifest.get("requires_host", "")).strip()
+                manifest_requires_host = str(
+                    module_manifest.get("requires_host", "")
+                ).strip()
                 if not manifest_requires_host:
-                    raise ValueError("payload module.v2 manifest requires requires_host")
-                component_requires_host = str(component.get("requires_host", "")).strip()
+                    raise ValueError(
+                        "payload module.v2 manifest requires requires_host"
+                    )
+                component_requires_host = str(
+                    component.get("requires_host", "")
+                ).strip()
                 if component_requires_host != manifest_requires_host:
                     raise ValueError(
                         "component requires_host does not match payload module manifest"
@@ -122,9 +132,15 @@ def verify_module(
             if module_manifest.get("id") != component.get("id"):
                 raise ValueError("payload module id does not match component metadata")
             if module_manifest.get("version") != component.get("version"):
-                raise ValueError("payload module version does not match component metadata")
+                raise ValueError(
+                    "payload module version does not match component metadata"
+                )
             platform = platforms[0]
-            exe_key = "windows_executable" if platform.startswith("windows-") else "linux_executable"
+            exe_key = (
+                "windows_executable"
+                if platform.startswith("windows-")
+                else "linux_executable"
+            )
             executable = module_manifest.get(exe_key)
             if not isinstance(executable, str) or not executable:
                 raise ValueError(f"module manifest does not declare {exe_key}")
@@ -159,7 +175,9 @@ def install_module(
     if target.exists() and not replace:
         raise ValueError(f"module version already installed: {target}")
 
-    with tempfile.TemporaryDirectory(prefix="lifeplanner-install-", dir=target.parent) as temp_name:
+    with tempfile.TemporaryDirectory(
+        prefix="lifeplanner-install-", dir=target.parent
+    ) as temp_name:
         staging = Path(temp_name) / "staging"
         staging.mkdir()
         with zipfile.ZipFile(module_path) as archive:
@@ -204,7 +222,9 @@ def main() -> int:
             else None
         )
         if not public_key_b64 and not args.allow_unsigned:
-            raise ValueError("--public-key-file is required unless --allow-unsigned is set")
+            raise ValueError(
+                "--public-key-file is required unless --allow-unsigned is set"
+            )
         if args.install_root:
             target = install_module(
                 args.module,

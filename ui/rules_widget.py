@@ -9,6 +9,7 @@ v0.2.32:
 - Regelgruppen-Speichern schreibt den Bedienmodus mit, damit Verbrauch nach dem
   Umschalten auf Expert wirklich aktiv werden kann.
 """
+
 from __future__ import annotations
 
 import json
@@ -16,6 +17,7 @@ import json
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -23,6 +25,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
     QMenu,
@@ -36,16 +39,14 @@ from PySide6.QtWidgets import (
     QTextEdit,
     QVBoxLayout,
     QWidget,
-    QCheckBox,
-    QHeaderView,
 )
 
-from ui.ui_scale import scale_px
 from database.db import get_session
 from database.models import AppSettings, Rule
 from i18n.translator import t
-from ui.common import ResponsiveDialog
 from ui import theme
+from ui.common import ResponsiveDialog
+from ui.ui_scale import scale_px
 
 CONDITION_KEYS = [
     "fill_system_ink_prop",
@@ -56,8 +57,10 @@ CONDITION_KEYS = [
     "nib_grind_prefers_ink_prop",
 ]
 
+
 def _condition_label(key: str | None) -> str:
     return t(f"rules.conditions.{key}") if key else ""
+
 
 def _rule_group_label(key: str | None) -> str:
     return t(f"rules.groups.{key}") if key else ""
@@ -82,6 +85,7 @@ def _rule_type_label(rule_type: str | None) -> str:
     if key == "soft":
         return t("rules.type_soft")
     return rule_type or ""
+
 
 GROUP_ORDER = [
     "safety",
@@ -122,23 +126,23 @@ class RulesWidget(QWidget):
         root.setSpacing(12)
 
         hdr = QHBoxLayout()
-        title = QLabel(t('ui.rules_widget.regeln_reinigungszeiten_da58b474'))
+        title = QLabel(t("ui.rules_widget.regeln_reinigungszeiten_da58b474"))
         title.setObjectName("page_title")
         hdr.addWidget(title)
         hdr.addStretch()
 
-        scale_label = QLabel(t('ui.rules_widget.ansicht_f3b72c1e'))
+        scale_label = QLabel(t("ui.rules_widget.ansicht_f3b72c1e"))
         self.scale_combo = QComboBox()
         self.scale_combo.setMinimumWidth(scale_px(140))
-        self.scale_combo.addItem(t('ui.rules_widget.kompakt_bf49a75c'), "0.90")
-        self.scale_combo.addItem(t('ui.rules_widget.normal_abe7e201'), "1.00")
-        self.scale_combo.addItem(t('ui.rules_widget.laptop_gro_0f4dbd5b'), "1.15")
-        self.scale_combo.addItem(t('ui.rules_widget.sehr_gro_3062ff78'), "1.30")
+        self.scale_combo.addItem(t("ui.rules_widget.kompakt_bf49a75c"), "0.90")
+        self.scale_combo.addItem(t("ui.rules_widget.normal_abe7e201"), "1.00")
+        self.scale_combo.addItem(t("ui.rules_widget.laptop_gro_0f4dbd5b"), "1.15")
+        self.scale_combo.addItem(t("ui.rules_widget.sehr_gro_3062ff78"), "1.30")
         self.scale_combo.currentIndexChanged.connect(self._save_and_apply_scale)
         hdr.addWidget(scale_label)
         hdr.addWidget(self.scale_combo)
 
-        add = QPushButton(t('ui.rules_widget.regel_81add3ac'))
+        add = QPushButton(t("ui.rules_widget.regel_81add3ac"))
         add.setObjectName("primaryAction")
         add.clicked.connect(self._add)
         hdr.addWidget(add)
@@ -146,7 +150,7 @@ class RulesWidget(QWidget):
 
         # v0.2.80: Kurzlogik ganz oben (B-Position) – sichtbar auf jedem Tab.
         # Ersetzt den früheren Reiter-Hinweis (durch die Tabs selbst redundant).
-        overview = QLabel(t('rules.overview_explain'))
+        overview = QLabel(t("rules.overview_explain"))
         overview.setObjectName("rulesOverview")
         overview.setWordWrap(True)
         overview.setStyleSheet(
@@ -178,16 +182,24 @@ class RulesWidget(QWidget):
 
     def _build_cleaning_tab(self):
         page, layout = self._scroll_page()
-        grp = QGroupBox(t('ui.rules_widget.standardzeiten_bis_zur_reinigung_504c0286'))
+        grp = QGroupBox(t("ui.rules_widget.standardzeiten_bis_zur_reinigung_504c0286"))
         fl = QFormLayout(grp)
         fl.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
         fl.setFormAlignment(Qt.AlignmentFlag.AlignTop)
         fl.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
-        self.normal = QSpinBox(); self.normal.setRange(1, 180); self.normal.setSuffix(t('ui.rules_widget.tage_f7fc9883'))
-        self.shimmer = QSpinBox(); self.shimmer.setRange(1, 180); self.shimmer.setSuffix(t('ui.rules_widget.tage_f7fc9883'))
-        self.pigment = QSpinBox(); self.pigment.setRange(1, 180); self.pigment.setSuffix(t('ui.rules_widget.tage_f7fc9883'))
-        self.grail = QSpinBox(); self.grail.setRange(1, 180); self.grail.setSuffix(t('ui.rules_widget.tage_f7fc9883'))
+        self.normal = QSpinBox()
+        self.normal.setRange(1, 180)
+        self.normal.setSuffix(t("ui.rules_widget.tage_f7fc9883"))
+        self.shimmer = QSpinBox()
+        self.shimmer.setRange(1, 180)
+        self.shimmer.setSuffix(t("ui.rules_widget.tage_f7fc9883"))
+        self.pigment = QSpinBox()
+        self.pigment.setRange(1, 180)
+        self.pigment.setSuffix(t("ui.rules_widget.tage_f7fc9883"))
+        self.grail = QSpinBox()
+        self.grail.setRange(1, 180)
+        self.grail.setSuffix(t("ui.rules_widget.tage_f7fc9883"))
         for label, widget in [
             (t("ui.rules_widget.normal_ink"), self.normal),
             ("Shimmer", self.shimmer),
@@ -196,30 +208,47 @@ class RulesWidget(QWidget):
         ]:
             fl.addRow(label + ":", widget)
 
-        save = QPushButton(t('ui.rules_widget.zeiten_speichern_d8ed63fe'))
+        save = QPushButton(t("ui.rules_widget.zeiten_speichern_d8ed63fe"))
         save.clicked.connect(self._save_settings)
         fl.addRow("", save)
         layout.addWidget(grp)
         layout.addStretch(1)
-        self.tabs.addTab(page, t('ui.rules_widget.zeiten_9cccc725'))
+        self.tabs.addTab(page, t("ui.rules_widget.zeiten_9cccc725"))
 
     def _build_auto_tab(self):
         page, layout = self._scroll_page()
-        auto_grp = QGroupBox(t('ui.rules_widget.expertensystem_full_auto_mode_b0c00a52'))
+        auto_grp = QGroupBox(
+            t("ui.rules_widget.expertensystem_full_auto_mode_b0c00a52")
+        )
         auto_fl = QFormLayout(auto_grp)
         auto_fl.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
         self.mode_combo = QComboBox()
-        self.mode_combo.addItem(t('ui.rules_widget.easy_mode_verbrauch_automatisch_aus_d022a994'), "easy")
-        self.mode_combo.addItem(t('ui.rules_widget.expert_mode_verbrauch_kann_aktiviert_werden_b1d65c08'), "expert")
+        self.mode_combo.addItem(
+            t("ui.rules_widget.easy_mode_verbrauch_automatisch_aus_d022a994"), "easy"
+        )
+        self.mode_combo.addItem(
+            t("ui.rules_widget.expert_mode_verbrauch_kann_aktiviert_werden_b1d65c08"),
+            "expert",
+        )
         self.mode_combo.currentIndexChanged.connect(self._sync_mode_ui)
-        auto_fl.addRow(t('ui.rules_widget.bedienmodus_ba88ea37'), self.mode_combo)
+        auto_fl.addRow(t("ui.rules_widget.bedienmodus_ba88ea37"), self.mode_combo)
 
-        self.rules_enabled_cb = QCheckBox(t('ui.rules_widget.regelsystem_aktiv_16585888'))
-        self.full_auto_cb = QCheckBox(t('ui.rules_widget.full_auto_mode_aktiv_engine_darf_entscheiden_445e5e5f'))
-        self.auto_reject_cb = QCheckBox(t('ui.rules_widget.full_auto_darf_riskante_kombinationen_ablehnen_cba5d537'))
-        self.auto_override_cb = QCheckBox(t('ui.rules_widget.full_auto_darf_selbst_override_verwenden_7b17ca93'))
-        self.auto_log_cb = QCheckBox(t('ui.rules_widget.auto_entscheidungen_immer_loggen_f14a97e4'))
+        self.rules_enabled_cb = QCheckBox(
+            t("ui.rules_widget.regelsystem_aktiv_16585888")
+        )
+        self.full_auto_cb = QCheckBox(
+            t("ui.rules_widget.full_auto_mode_aktiv_engine_darf_entscheiden_445e5e5f")
+        )
+        self.auto_reject_cb = QCheckBox(
+            t("ui.rules_widget.full_auto_darf_riskante_kombinationen_ablehnen_cba5d537")
+        )
+        self.auto_override_cb = QCheckBox(
+            t("ui.rules_widget.full_auto_darf_selbst_override_verwenden_7b17ca93")
+        )
+        self.auto_log_cb = QCheckBox(
+            t("ui.rules_widget.auto_entscheidungen_immer_loggen_f14a97e4")
+        )
         for widget in (
             self.rules_enabled_cb,
             self.full_auto_cb,
@@ -230,22 +259,26 @@ class RulesWidget(QWidget):
             auto_fl.addRow("", widget)
 
         note = QLabel(
-            t('ui.rules_widget.full_auto_erklart_jede_entscheidung_regel_grund__070d6a1c')
+            t(
+                "ui.rules_widget.full_auto_erklart_jede_entscheidung_regel_grund__070d6a1c"
+            )
         )
         note.setObjectName("infoText")
         note.setWordWrap(True)
-        auto_fl.addRow(t('ui.rules_widget.hinweis_86523c4e'), note)
+        auto_fl.addRow(t("ui.rules_widget.hinweis_86523c4e"), note)
 
-        save_auto = QPushButton(t('ui.rules_widget.regel_auto_mode_speichern_897f763b'))
+        save_auto = QPushButton(t("ui.rules_widget.regel_auto_mode_speichern_897f763b"))
         save_auto.clicked.connect(self._save_auto_settings)
         auto_fl.addRow("", save_auto)
         layout.addWidget(auto_grp)
         layout.addStretch(1)
-        self.tabs.addTab(page, t('ui.rules_widget.auto_mode_7649ee85'))
+        self.tabs.addTab(page, t("ui.rules_widget.auto_mode_7649ee85"))
 
     def _build_groups_tab(self):
         page, layout = self._scroll_page()
-        group_grp = QGroupBox(t('ui.rules_widget.regelgruppen_einzeln_schalten_ff89458e'))
+        group_grp = QGroupBox(
+            t("ui.rules_widget.regelgruppen_einzeln_schalten_ff89458e")
+        )
         group_layout = QVBoxLayout(group_grp)
         group_layout.setSpacing(10)
 
@@ -254,7 +287,9 @@ class RulesWidget(QWidget):
         self.consumption_status.setWordWrap(True)
         group_layout.addWidget(self.consumption_status)
 
-        self.enable_consumption_btn = QPushButton(t('ui.rules_widget.expert_mode_aktivieren_verbrauch_einschalten_56e10b52'))
+        self.enable_consumption_btn = QPushButton(
+            t("ui.rules_widget.expert_mode_aktivieren_verbrauch_einschalten_56e10b52")
+        )
         self.enable_consumption_btn.clicked.connect(self._enable_consumption_tracking)
         group_layout.addWidget(self.enable_consumption_btn)
 
@@ -266,7 +301,9 @@ class RulesWidget(QWidget):
             label = _rule_group_label(key)
             cb = QCheckBox(label)
             cb.setToolTip(
-                t('ui.rules_widget.schaltet_diese_regelgruppe_komplett_ein_aus_verb_2fdfbb5a')
+                t(
+                    "ui.rules_widget.schaltet_diese_regelgruppe_komplett_ein_aus_verb_2fdfbb5a"
+                )
             )
             self.group_checks[key] = cb
             row = idx // 2
@@ -274,12 +311,12 @@ class RulesWidget(QWidget):
             grid.addWidget(cb, row, col)
         group_layout.addLayout(grid)
 
-        save_groups = QPushButton(t('ui.rules_widget.regelgruppen_speichern_4aa63cac'))
+        save_groups = QPushButton(t("ui.rules_widget.regelgruppen_speichern_4aa63cac"))
         save_groups.clicked.connect(self._save_group_settings)
         group_layout.addWidget(save_groups)
         layout.addWidget(group_grp)
         layout.addStretch(1)
-        self.tabs.addTab(page, t('ui.rules_widget.regelgruppen_383bf539'))
+        self.tabs.addTab(page, t("ui.rules_widget.regelgruppen_383bf539"))
 
     def _build_rules_tab(self):
         page = QWidget()
@@ -289,12 +326,12 @@ class RulesWidget(QWidget):
 
         filters = QHBoxLayout()
         self.search_edit = QLineEdit()
-        self.search_edit.setPlaceholderText(t('ui.rules_widget.regeln_suchen_9c24f9a0'))
+        self.search_edit.setPlaceholderText(t("ui.rules_widget.regeln_suchen_9c24f9a0"))
         self.search_edit.textChanged.connect(self._populate_table)
         filters.addWidget(self.search_edit, 1)
 
         self.group_filter = QComboBox()
-        self.group_filter.addItem(t('ui.rules_widget.alle_gruppen_f63501c0'), "")
+        self.group_filter.addItem(t("ui.rules_widget.alle_gruppen_f63501c0"), "")
         for key in GROUP_ORDER:
             self.group_filter.addItem(_rule_group_label(key), key)
         self.group_filter.currentIndexChanged.connect(self._populate_table)
@@ -302,7 +339,7 @@ class RulesWidget(QWidget):
 
         # v0.2.79: zusätzlich nach Warnstufe filtern
         self.level_filter = QComboBox()
-        self.level_filter.addItem(t('rules.level_filter_all'), "")
+        self.level_filter.addItem(t("rules.level_filter_all"), "")
         for level in ("info", "warning", "critical", "blocked"):
             self.level_filter.addItem(_warn_level_label(level), level)
         self.level_filter.currentIndexChanged.connect(self._populate_table)
@@ -310,18 +347,22 @@ class RulesWidget(QWidget):
         layout.addLayout(filters)
 
         self.table = QTableWidget(0, 9)
-        self.table.setHorizontalHeaderLabels([
-            t('ui.rules_widget.aktiv_2b6ec292'),
-            t('ui.rules_widget.wirksam_c2d26d33'),
-            t('ui.rules_widget.name_ae656f22'),
-            t('ui.rules_widget.gruppe_b13e0a2f'),
-            t('ui.rules_widget.typ_e9038577'),
-            t('ui.rules_widget.warnstufe_adff5b36'),
-            t('ui.rules_widget.auto_577fc765'),
-            t('ui.rules_widget.bedingung_3487271b'),
-            t('ui.rules_widget.beschreibung_ce56ee78'),
-        ])
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        self.table.setHorizontalHeaderLabels(
+            [
+                t("ui.rules_widget.aktiv_2b6ec292"),
+                t("ui.rules_widget.wirksam_c2d26d33"),
+                t("ui.rules_widget.name_ae656f22"),
+                t("ui.rules_widget.gruppe_b13e0a2f"),
+                t("ui.rules_widget.typ_e9038577"),
+                t("ui.rules_widget.warnstufe_adff5b36"),
+                t("ui.rules_widget.auto_577fc765"),
+                t("ui.rules_widget.bedingung_3487271b"),
+                t("ui.rules_widget.beschreibung_ce56ee78"),
+            ]
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.Interactive
+        )
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.verticalHeader().setVisible(False)
         self.table.setAlternatingRowColors(True)
@@ -336,12 +377,14 @@ class RulesWidget(QWidget):
         layout.addWidget(self.table, 1)
 
         help_text = QLabel(
-            t('ui.rules_widget.doppelklick_auf_eine_regel_schaltet_sie_aktiv_in_f246d9dd')
+            t(
+                "ui.rules_widget.doppelklick_auf_eine_regel_schaltet_sie_aktiv_in_f246d9dd"
+            )
         )
         help_text.setObjectName("infoText")
         help_text.setWordWrap(True)
         layout.addWidget(help_text)
-        self.tabs.addTab(page, t('ui.rules_widget.regelliste_386b6705'))
+        self.tabs.addTab(page, t("ui.rules_widget.regelliste_386b6705"))
 
     # ------------------------------------------------------------------
     # Daten laden / anzeigen
@@ -349,15 +392,25 @@ class RulesWidget(QWidget):
     def refresh(self):
         session = get_session()
         try:
-            self.normal.setValue(int(AppSettings.get(session, "cleaning_days_normal", "28")))
-            self.shimmer.setValue(int(AppSettings.get(session, "cleaning_days_shimmer", "14")))
-            self.pigment.setValue(int(AppSettings.get(session, "cleaning_days_pigment", "10")))
-            self.grail.setValue(int(AppSettings.get(session, "cleaning_days_grail", "21")))
+            self.normal.setValue(
+                int(AppSettings.get(session, "cleaning_days_normal", "28"))
+            )
+            self.shimmer.setValue(
+                int(AppSettings.get(session, "cleaning_days_shimmer", "14"))
+            )
+            self.pigment.setValue(
+                int(AppSettings.get(session, "cleaning_days_pigment", "10"))
+            )
+            self.grail.setValue(
+                int(AppSettings.get(session, "cleaning_days_grail", "21"))
+            )
 
             scale = AppSettings.get(session, "rules_ui_scale", "1.15") or "1.15"
             scale_ix = self.scale_combo.findData(scale)
             self.scale_combo.blockSignals(True)
-            self.scale_combo.setCurrentIndex(scale_ix if scale_ix >= 0 else self.scale_combo.findData("1.15"))
+            self.scale_combo.setCurrentIndex(
+                scale_ix if scale_ix >= 0 else self.scale_combo.findData("1.15")
+            )
             self.scale_combo.blockSignals(False)
             self._apply_scale(float(self.scale_combo.currentData() or 1.15))
 
@@ -367,29 +420,53 @@ class RulesWidget(QWidget):
             self.mode_combo.setCurrentIndex(ix if ix >= 0 else 0)
             self.mode_combo.blockSignals(False)
 
-            self.rules_enabled_cb.setChecked(_is_true(AppSettings.get(session, "rules_enabled", "1"), True))
-            self.full_auto_cb.setChecked(_is_true(AppSettings.get(session, "full_auto_mode", "0"), False))
-            self.auto_reject_cb.setChecked(_is_true(AppSettings.get(session, "full_auto_can_reject", "1"), True))
-            self.auto_override_cb.setChecked(_is_true(AppSettings.get(session, "full_auto_can_override", "0"), False))
-            self.auto_log_cb.setChecked(_is_true(AppSettings.get(session, "full_auto_logging", "1"), True))
+            self.rules_enabled_cb.setChecked(
+                _is_true(AppSettings.get(session, "rules_enabled", "1"), True)
+            )
+            self.full_auto_cb.setChecked(
+                _is_true(AppSettings.get(session, "full_auto_mode", "0"), False)
+            )
+            self.auto_reject_cb.setChecked(
+                _is_true(AppSettings.get(session, "full_auto_can_reject", "1"), True)
+            )
+            self.auto_override_cb.setChecked(
+                _is_true(AppSettings.get(session, "full_auto_can_override", "0"), False)
+            )
+            self.auto_log_cb.setChecked(
+                _is_true(AppSettings.get(session, "full_auto_logging", "1"), True)
+            )
 
             for key, cb in self.group_checks.items():
                 default = "0" if key == "consumption" else "1"
-                cb.setChecked(_is_true(AppSettings.get(session, f"rule_group_{key}_enabled", default), default == "1"))
+                cb.setChecked(
+                    _is_true(
+                        AppSettings.get(session, f"rule_group_{key}_enabled", default),
+                        default == "1",
+                    )
+                )
 
-            self._all_rules = session.query(Rule).order_by(Rule.is_system.desc(), Rule.name).all()
+            self._all_rules = (
+                session.query(Rule).order_by(Rule.is_system.desc(), Rule.name).all()
+            )
             self._sync_mode_ui()
             self._populate_table()
         finally:
             session.close()
 
     def _group_enabled_cache(self) -> dict[str, bool]:
-        return {key: cb.isChecked() and cb.isEnabled() for key, cb in self.group_checks.items()}
+        return {
+            key: cb.isChecked() and cb.isEnabled()
+            for key, cb in self.group_checks.items()
+        }
 
     def _populate_table(self):
         if not hasattr(self, "table"):
             return
-        query = (self.search_edit.text() if hasattr(self, "search_edit") else "").strip().lower()
+        query = (
+            (self.search_edit.text() if hasattr(self, "search_edit") else "")
+            .strip()
+            .lower()
+        )
         group = self.group_filter.currentData() if hasattr(self, "group_filter") else ""
         level = self.level_filter.currentData() if hasattr(self, "level_filter") else ""
         group_states = self._group_enabled_cache()
@@ -397,14 +474,16 @@ class RulesWidget(QWidget):
         rows = []
         for rule in self._all_rules:
             rule_group = getattr(rule, "rule_group", "") or "rotation"
-            text = " ".join([
-                rule.name or "",
-                rule.description or "",
-                rule_group,
-                rule.rule_type or "",
-                rule.warn_level or "",
-                rule.condition_type or "",
-            ]).lower()
+            text = " ".join(
+                [
+                    rule.name or "",
+                    rule.description or "",
+                    rule_group,
+                    rule.rule_type or "",
+                    rule.warn_level or "",
+                    rule.condition_type or "",
+                ]
+            ).lower()
             if group and rule_group != group:
                 continue
             if level and (rule.warn_level or "") != level:
@@ -420,7 +499,9 @@ class RulesWidget(QWidget):
             active_text = "✓" if rule.is_active else "—"
             # v0.2.79: vorher hartes Deutsch in der Wirksam-Spalte –
             # jetzt echte i18n-Keys, damit EN/FR nicht Deutsch zeigen.
-            effective_text = t("rules.effective_yes") if effective else t("rules.effective_no")
+            effective_text = (
+                t("rules.effective_yes") if effective else t("rules.effective_no")
+            )
             if rule.is_active and not group_states.get(rule_group, True):
                 effective_text = t("rules.effective_no_group_off")
 
@@ -429,17 +510,35 @@ class RulesWidget(QWidget):
             self.table.setItem(row, 0, active_item)
             self.table.setItem(row, 1, QTableWidgetItem(effective_text))
             self.table.setItem(row, 2, QTableWidgetItem(rule.name or ""))
-            self.table.setItem(row, 3, QTableWidgetItem(_rule_group_label(rule_group) or rule_group))
-            self.table.setItem(row, 4, QTableWidgetItem(_rule_type_label(rule.rule_type)))
-            self.table.setItem(row, 5, QTableWidgetItem(_warn_level_label(rule.warn_level)))
-            self.table.setItem(row, 6, QTableWidgetItem(getattr(rule, "auto_action", "") or "warn"))
-            self.table.setItem(row, 7, QTableWidgetItem(_condition_label(rule.condition_type) or (rule.condition_type or "")))
+            self.table.setItem(
+                row, 3, QTableWidgetItem(_rule_group_label(rule_group) or rule_group)
+            )
+            self.table.setItem(
+                row, 4, QTableWidgetItem(_rule_type_label(rule.rule_type))
+            )
+            self.table.setItem(
+                row, 5, QTableWidgetItem(_warn_level_label(rule.warn_level))
+            )
+            self.table.setItem(
+                row, 6, QTableWidgetItem(getattr(rule, "auto_action", "") or "warn")
+            )
+            self.table.setItem(
+                row,
+                7,
+                QTableWidgetItem(
+                    _condition_label(rule.condition_type) or (rule.condition_type or "")
+                ),
+            )
             self.table.setItem(row, 8, QTableWidgetItem(rule.description or ""))
 
         self._apply_table_geometry()
 
     def _apply_table_geometry(self):
-        scale = float(self.scale_combo.currentData() or 1.15) if hasattr(self, "scale_combo") else 1.15
+        scale = (
+            float(self.scale_combo.currentData() or 1.15)
+            if hasattr(self, "scale_combo")
+            else 1.15
+        )
         if not hasattr(self, "table"):
             return
         widths = [70, 130, 230, 150, 95, 110, 95, 210, 420]
@@ -460,17 +559,29 @@ class RulesWidget(QWidget):
             cb.setChecked(False)
             cb.blockSignals(False)
             cb.setEnabled(False)
-            cb.setToolTip(t('ui.rules_widget.im_easy_mode_ist_automatische_verbrauchs_restmen_667375de'))
+            cb.setToolTip(
+                t(
+                    "ui.rules_widget.im_easy_mode_ist_automatische_verbrauchs_restmen_667375de"
+                )
+            )
             self.consumption_status.setText(
-                t('ui.rules_widget.verbrauch_restmenge_aus_weil_easy_mode_aktiv_ist_fbe33d0a')
+                t(
+                    "ui.rules_widget.verbrauch_restmenge_aus_weil_easy_mode_aktiv_ist_fbe33d0a"
+                )
             )
             self.consumption_status.setProperty("state", "off")
             self.enable_consumption_btn.setVisible(True)
         else:
             cb.setEnabled(True)
-            cb.setToolTip(t('ui.rules_widget.expert_mode_automatische_restmengen_verbrauchsbu_9da273f6'))
+            cb.setToolTip(
+                t(
+                    "ui.rules_widget.expert_mode_automatische_restmengen_verbrauchsbu_9da273f6"
+                )
+            )
             self.consumption_status.setText(
-                t('ui.rules_widget.verbrauch_restmenge_im_expert_mode_frei_schaltba_258b9c51')
+                t(
+                    "ui.rules_widget.verbrauch_restmenge_im_expert_mode_frei_schaltba_258b9c51"
+                )
             )
             self.consumption_status.setProperty("state", "on")
             self.enable_consumption_btn.setVisible(not cb.isChecked())
@@ -497,7 +608,8 @@ class RulesWidget(QWidget):
         title = max(18, int(22 * scale))
         pad_y = max(5, int(7 * scale))
         pad_x = max(8, int(12 * scale))
-        self.setStyleSheet(f"""
+        self.setStyleSheet(
+            f"""
             QWidget#rulesWidget QLabel,
             QWidget#rulesWidget QCheckBox,
             QWidget#rulesWidget QPushButton,
@@ -552,7 +664,8 @@ class RulesWidget(QWidget):
                 font-size: {max(12, int(13 * scale))}px;
                 padding: {pad_y}px {pad_x}px;
             }}
-        """)
+        """
+        )
         self._apply_table_geometry()
 
     # ------------------------------------------------------------------
@@ -565,7 +678,11 @@ class RulesWidget(QWidget):
             AppSettings.set(session, "cleaning_days_shimmer", str(self.shimmer.value()))
             AppSettings.set(session, "cleaning_days_pigment", str(self.pigment.value()))
             AppSettings.set(session, "cleaning_days_grail", str(self.grail.value()))
-            QMessageBox.information(self, t('ui.rules_widget.gespeichert_fc862b34'), t('ui.rules_widget.reinigungszeiten_gespeichert_6b06c57e'))
+            QMessageBox.information(
+                self,
+                t("ui.rules_widget.gespeichert_fc862b34"),
+                t("ui.rules_widget.reinigungszeiten_gespeichert_6b06c57e"),
+            )
         finally:
             session.close()
 
@@ -574,23 +691,51 @@ class RulesWidget(QWidget):
         try:
             mode = self.mode_combo.currentData() or "easy"
             AppSettings.set(session, "ui_mode", mode)
-            AppSettings.set(session, "rules_enabled", "1" if self.rules_enabled_cb.isChecked() else "0")
-            AppSettings.set(session, "full_auto_mode", "1" if self.full_auto_cb.isChecked() else "0")
-            AppSettings.set(session, "full_auto_can_reject", "1" if self.auto_reject_cb.isChecked() else "0")
-            AppSettings.set(session, "full_auto_can_override", "1" if self.auto_override_cb.isChecked() else "0")
-            AppSettings.set(session, "full_auto_logging", "1" if self.auto_log_cb.isChecked() else "0")
+            AppSettings.set(
+                session,
+                "rules_enabled",
+                "1" if self.rules_enabled_cb.isChecked() else "0",
+            )
+            AppSettings.set(
+                session, "full_auto_mode", "1" if self.full_auto_cb.isChecked() else "0"
+            )
+            AppSettings.set(
+                session,
+                "full_auto_can_reject",
+                "1" if self.auto_reject_cb.isChecked() else "0",
+            )
+            AppSettings.set(
+                session,
+                "full_auto_can_override",
+                "1" if self.auto_override_cb.isChecked() else "0",
+            )
+            AppSettings.set(
+                session,
+                "full_auto_logging",
+                "1" if self.auto_log_cb.isChecked() else "0",
+            )
             if mode == "easy":
                 AppSettings.set(session, "rule_group_consumption_enabled", "0")
                 self.group_checks["consumption"].setChecked(False)
             self._sync_mode_ui()
-            QMessageBox.information(self, t('ui.rules_widget.gespeichert_fc862b34'), t('ui.rules_widget.regelsystem_und_full_auto_mode_gespeichert_673775f0'))
+            QMessageBox.information(
+                self,
+                t("ui.rules_widget.gespeichert_fc862b34"),
+                t(
+                    "ui.rules_widget.regelsystem_und_full_auto_mode_gespeichert_673775f0"
+                ),
+            )
         finally:
             session.close()
 
     def _save_group_settings(self):
         session = get_session()
         try:
-            mode = self.mode_combo.currentData() or AppSettings.get(session, "ui_mode", "easy") or "easy"
+            mode = (
+                self.mode_combo.currentData()
+                or AppSettings.get(session, "ui_mode", "easy")
+                or "easy"
+            )
             AppSettings.set(session, "ui_mode", mode)
             for key, cb in self.group_checks.items():
                 value = "1" if cb.isChecked() else "0"
@@ -600,8 +745,10 @@ class RulesWidget(QWidget):
             self._sync_mode_ui()
             QMessageBox.information(
                 self,
-                t('ui.rules_widget.gespeichert_fc862b34'),
-                t('ui.rules_widget.regelgruppen_gespeichert_anderungen_wirken_sofor_6667fac8'),
+                t("ui.rules_widget.gespeichert_fc862b34"),
+                t(
+                    "ui.rules_widget.regelgruppen_gespeichert_anderungen_wirken_sofor_6667fac8"
+                ),
             )
         finally:
             session.close()
@@ -627,10 +774,10 @@ class RulesWidget(QWidget):
         if row >= 0:
             self.table.selectRow(row)
         menu = QMenu(self)
-        add = menu.addAction(t('ui.rules_widget.regel_81add3ac'))
-        edit = menu.addAction(t('ui.rules_widget.bearbeiten_37991b62'))
-        toggle = menu.addAction(t('ui.rules_widget.aktiv_inaktiv_umschalten_4b8aa7d2'))
-        delete = menu.addAction(t('ui.rules_widget.loschen_78f9fbc1'))
+        add = menu.addAction(t("ui.rules_widget.regel_81add3ac"))
+        edit = menu.addAction(t("ui.rules_widget.bearbeiten_37991b62"))
+        toggle = menu.addAction(t("ui.rules_widget.aktiv_inaktiv_umschalten_4b8aa7d2"))
+        delete = menu.addAction(t("ui.rules_widget.loschen_78f9fbc1"))
         has = self._selected_id() is not None
         for action in (edit, toggle, delete):
             action.setEnabled(has)
@@ -697,16 +844,29 @@ class RulesWidget(QWidget):
             if not rule:
                 return
             if getattr(rule, "is_system", False):
-                if QMessageBox.question(
-                    self,
-                    t('ui.rules_widget.systemregel_deaktivieren_c2ce892d'),
-                    t('ui.rules_widget.confirm_disable_system_rule', rule=rule.name),
-                ) == QMessageBox.StandardButton.Yes:
+                if (
+                    QMessageBox.question(
+                        self,
+                        t("ui.rules_widget.systemregel_deaktivieren_c2ce892d"),
+                        t(
+                            "ui.rules_widget.confirm_disable_system_rule",
+                            rule=rule.name,
+                        ),
+                    )
+                    == QMessageBox.StandardButton.Yes
+                ):
                     rule.is_active = False
                     session.commit()
                     self.refresh()
                 return
-            if QMessageBox.question(self, t('ui.rules_widget.loschen_ceb8d0d6'), t('ui.rules_widget.confirm_delete_rule', rule=rule.name)) == QMessageBox.StandardButton.Yes:
+            if (
+                QMessageBox.question(
+                    self,
+                    t("ui.rules_widget.loschen_ceb8d0d6"),
+                    t("ui.rules_widget.confirm_delete_rule", rule=rule.name),
+                )
+                == QMessageBox.StandardButton.Yes
+            ):
                 session.delete(rule)
                 session.commit()
                 self.refresh()
@@ -725,10 +885,13 @@ class RuleDialog(ResponsiveDialog):
             self._load(rule)
             if getattr(rule, "is_system", False):
                 self.name.setReadOnly(True)
-                self.name.setToolTip(t('ui.rules_widget.systemregel_name_bleibt_stabil_damit_der_seed_be_fe13d56c'))
+                self.name.setToolTip(
+                    t(
+                        "ui.rules_widget.systemregel_name_bleibt_stabil_damit_der_seed_be_fe13d56c"
+                    )
+                )
         self.enable_responsive_layout(
-            780, 700, minimum_width=380, minimum_height=320,
-            scroll=True
+            780, 700, minimum_width=380, minimum_height=320, scroll=True
         )
 
     def _setup(self):
@@ -736,26 +899,49 @@ class RuleDialog(ResponsiveDialog):
         fl = QFormLayout()
         fl.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
         self.name = QLineEdit()
-        self.desc = QTextEdit(); self.desc.setMaximumHeight(90)
-        self.type = QComboBox(); self.type.addItems(["soft", "hard", "preference", "context"])
-        self.group = QComboBox(); [self.group.addItem(_rule_group_label(key), key) for key in GROUP_ORDER]
-        self.auto_action = QComboBox(); self.auto_action.addItems(["allow", "warn", "reject", "require_override"])
-        self.warn = QComboBox(); self.warn.addItems(["info", "warning", "critical", "blocked"])
+        self.desc = QTextEdit()
+        self.desc.setMaximumHeight(90)
+        self.type = QComboBox()
+        self.type.addItems(["soft", "hard", "preference", "context"])
+        self.group = QComboBox()
+        [self.group.addItem(_rule_group_label(key), key) for key in GROUP_ORDER]
+        self.auto_action = QComboBox()
+        self.auto_action.addItems(["allow", "warn", "reject", "require_override"])
+        self.warn = QComboBox()
+        self.warn.addItems(["info", "warning", "critical", "blocked"])
         self.score_delta = QLineEdit()
-        self.score_delta.setPlaceholderText(t('ui.rules_widget.leer_automatisch_nach_warnstufe_z_b_30_oder_15_79e8f4bb'))
+        self.score_delta.setPlaceholderText(
+            t("ui.rules_widget.leer_automatisch_nach_warnstufe_z_b_30_oder_15_79e8f4bb")
+        )
         self.cond = QComboBox()
         for key in CONDITION_KEYS:
             self.cond.addItem(_condition_label(key), key)
         self.template = QComboBox()
-        self.template.addItem(t('ui.rules_widget.vorlage_wahlen_8ad1309e'), None)
-        self.template.addItem(t('ui.rules_widget.vac_shimmer_vermeiden_11c5801a'), t('ui.rules_widget.fill_system_vac_prop_has_shimmer_value_true_b36811ba'))
-        self.template.addItem(t('ui.rules_widget.grail_shimmer_kritisch_27e65410'), t('ui.rules_widget.tag_grail_prop_has_shimmer_value_true_f79f142c'))
-        self.template.addItem(t('ui.rules_widget.ef_braucht_nasse_tinte_d2b18df1'), t('ui.rules_widget.nib_size_ef_wetness_min_4_d66f1287'))
-        self.template.addItem(t('ui.rules_widget.pigment_kurzer_reinigen_38c023a4'), t('ui.rules_widget.prop_is_pigment_value_true_f0ab96b3'))
+        self.template.addItem(t("ui.rules_widget.vorlage_wahlen_8ad1309e"), None)
+        self.template.addItem(
+            t("ui.rules_widget.vac_shimmer_vermeiden_11c5801a"),
+            t("ui.rules_widget.fill_system_vac_prop_has_shimmer_value_true_b36811ba"),
+        )
+        self.template.addItem(
+            t("ui.rules_widget.grail_shimmer_kritisch_27e65410"),
+            t("ui.rules_widget.tag_grail_prop_has_shimmer_value_true_f79f142c"),
+        )
+        self.template.addItem(
+            t("ui.rules_widget.ef_braucht_nasse_tinte_d2b18df1"),
+            t("ui.rules_widget.nib_size_ef_wetness_min_4_d66f1287"),
+        )
+        self.template.addItem(
+            t("ui.rules_widget.pigment_kurzer_reinigen_38c023a4"),
+            t("ui.rules_widget.prop_is_pigment_value_true_f0ab96b3"),
+        )
         self.template.currentIndexChanged.connect(self._apply_template)
         self.data_edit = QTextEdit()
-        self.data_edit.setPlaceholderText(t('ui.rules_widget.parameter_werden_uber_vorlagen_gefullt_fortgesch_3983eaa1'))
-        self.active = QCheckBox(t('ui.rules_widget.aktiv_220e3dbb'))
+        self.data_edit.setPlaceholderText(
+            t(
+                "ui.rules_widget.parameter_werden_uber_vorlagen_gefullt_fortgesch_3983eaa1"
+            )
+        )
+        self.active = QCheckBox(t("ui.rules_widget.aktiv_220e3dbb"))
         self.active.setChecked(True)
         for label, widget in [
             ("Name", self.name),
@@ -773,11 +959,16 @@ class RuleDialog(ResponsiveDialog):
             fl.addRow(label + ":" if label else "", widget)
         root.addLayout(fl)
         help_label = QLabel(
-            t('ui.rules_widget.einfachmodus_vorlage_wahlen_name_warnstufe_prufe_9ee744c1')
+            t(
+                "ui.rules_widget.einfachmodus_vorlage_wahlen_name_warnstufe_prufe_9ee744c1"
+            )
         )
         help_label.setWordWrap(True)
         root.addWidget(help_label)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save
+            | QDialogButtonBox.StandardButton.Cancel
+        )
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)
         root.addWidget(buttons)
@@ -790,22 +981,32 @@ class RuleDialog(ResponsiveDialog):
             if not self.name.text().strip():
                 self.name.setText(text)
             if "Vac" in text:
-                self.cond.setCurrentIndex(max(0, self.cond.findData("fill_system_ink_prop")))
+                self.cond.setCurrentIndex(
+                    max(0, self.cond.findData("fill_system_ink_prop"))
+                )
                 self.group.setCurrentIndex(max(0, self.group.findData("ink_fill")))
             elif "Grail" in text:
-                self.cond.setCurrentIndex(max(0, self.cond.findData("pen_tag_ink_prop")))
+                self.cond.setCurrentIndex(
+                    max(0, self.cond.findData("pen_tag_ink_prop"))
+                )
                 self.group.setCurrentIndex(max(0, self.group.findData("collector")))
             elif "EF" in text:
-                self.cond.setCurrentIndex(max(0, self.cond.findData("nib_size_wetness")))
+                self.cond.setCurrentIndex(
+                    max(0, self.cond.findData("nib_size_wetness"))
+                )
                 self.group.setCurrentIndex(max(0, self.group.findData("nib")))
             elif "Pigment" in text:
-                self.cond.setCurrentIndex(max(0, self.cond.findData("ink_prop_warning")))
+                self.cond.setCurrentIndex(
+                    max(0, self.cond.findData("ink_prop_warning"))
+                )
                 self.group.setCurrentIndex(max(0, self.group.findData("maintenance")))
 
     def _load(self, rule):
         self.name.setText(rule.name or "")
         self.desc.setPlainText(rule.description or "")
-        self.group.setCurrentIndex(max(0, self.group.findData(getattr(rule, "rule_group", "") or "rotation")))
+        self.group.setCurrentIndex(
+            max(0, self.group.findData(getattr(rule, "rule_group", "") or "rotation"))
+        )
         self.type.setCurrentText(rule.rule_type or "soft")
         self.warn.setCurrentText(rule.warn_level or "info")
         delta = getattr(rule, "score_delta", None)
@@ -818,19 +1019,31 @@ class RuleDialog(ResponsiveDialog):
 
     def _save(self):
         if not self.name.text().strip():
-            QMessageBox.warning(self, t('ui.rules_widget.pflichtfeld_b68af979'), t('ui.rules_widget.name_fehlt_4b1aa971'))
+            QMessageBox.warning(
+                self,
+                t("ui.rules_widget.pflichtfeld_b68af979"),
+                t("ui.rules_widget.name_fehlt_4b1aa971"),
+            )
             return
         try:
             json.loads(self.data_edit.toPlainText() or "{}")
         except Exception as exc:
-            QMessageBox.warning(self, t('ui.rules_widget.json_fehler_7c6ccea5'), str(exc))
+            QMessageBox.warning(
+                self, t("ui.rules_widget.json_fehler_7c6ccea5"), str(exc)
+            )
             return
         delta = self.score_delta.text().strip()
         if delta:
             try:
                 int(delta)
             except ValueError:
-                QMessageBox.warning(self, t('ui.rules_widget.score_delta_24083dce'), t('ui.rules_widget.score_delta_muss_eine_ganze_zahl_sein_oder_leer__857a940d'))
+                QMessageBox.warning(
+                    self,
+                    t("ui.rules_widget.score_delta_24083dce"),
+                    t(
+                        "ui.rules_widget.score_delta_muss_eine_ganze_zahl_sein_oder_leer__857a940d"
+                    ),
+                )
                 return
         self.accept()
 

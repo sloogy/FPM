@@ -1,4 +1,5 @@
 """Regression guards for v0.3.00 onboarding rerun and enterprise merge."""
+
 from __future__ import annotations
 
 import json
@@ -98,7 +99,9 @@ def test_main_window_uses_one_shared_wizard_codepath():
 
 def test_wizard_labels_exist_in_all_languages():
     for language in ("de", "en", "fr"):
-        data = json.loads((ROOT / "i18n" / f"{language}.json").read_text(encoding="utf-8"))
+        data = json.loads(
+            (ROOT / "i18n" / f"{language}.json").read_text(encoding="utf-8")
+        )
         triggers = data["tour"]["triggers"]
         assert triggers["wizard_button"].strip()
         assert triggers["wizard_tooltip"].strip()

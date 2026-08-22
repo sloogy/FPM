@@ -9,19 +9,20 @@ Textmuster:
 4. Endungskorrektur nach dem tatsächlich erkannten Format.
 5. Worker-Auslagerung und Temp-Aufräumung (statisch, GUI nicht startbar).
 """
-import sys
+
 import socket
+import sys
 import urllib.error
+from pathlib import Path
 
 import pytest
-from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import logic.media_storage_service as mss  # noqa: E402
-import logic.network_security as network_security  # noqa: E402
-from logic.media_storage_service import (  # noqa: E402
+import logic.media_storage_service as mss
+import logic.network_security as network_security
+from logic.media_storage_service import (
     ALLOWED_DOWNLOAD_SCHEMES,
     DOWNLOAD_TIMEOUT_S,
     detect_image_suffix,
@@ -43,7 +44,6 @@ def _public_dns(monkeypatch):
             (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))
         ],
     )
-
 
 
 def _src(rel: str) -> str:
@@ -73,7 +73,7 @@ class _Resp:
     def read(self, n):
         if self.closed:
             return b""
-        part = self._payload[self._offset:self._offset + n]
+        part = self._payload[self._offset : self._offset + n]
         self._offset += len(part)
         return part
 
@@ -104,7 +104,9 @@ def test_html_error_page_is_rejected_not_saved(tmp_path):
     original = mss._opener
     mss._opener = _fake_opener(HTML)
     try:
-        import_pen_image(tmp_path, "https://example.test/bild.jpg", pen_id=1, brand="B", model="M")
+        import_pen_image(
+            tmp_path, "https://example.test/bild.jpg", pen_id=1, brand="B", model="M"
+        )
     except ValueError as exc:
         assert "bildformat" in str(exc).lower()
     else:
@@ -119,7 +121,13 @@ def test_wrong_extension_is_corrected_to_detected_format(tmp_path):
     original = mss._opener
     mss._opener = _fake_opener(PNG)
     try:
-        out = import_pen_image(tmp_path, "https://example.test/foto.jpg", pen_id=3, brand="Lamy", model="2000")
+        out = import_pen_image(
+            tmp_path,
+            "https://example.test/foto.jpg",
+            pen_id=3,
+            brand="Lamy",
+            model="2000",
+        )
     finally:
         mss._opener = original
     assert out is not None and out.endswith(".png"), out
@@ -130,7 +138,9 @@ def test_jpeg_extension_stays_jpeg(tmp_path):
     original = mss._opener
     mss._opener = _fake_opener(JPG)
     try:
-        out = import_pen_image(tmp_path, "https://example.test/foto.jpeg", pen_id=4, brand="B", model="M")
+        out = import_pen_image(
+            tmp_path, "https://example.test/foto.jpeg", pen_id=4, brand="B", model="M"
+        )
     finally:
         mss._opener = original
     assert out.endswith(".jpeg"), out
@@ -138,7 +148,11 @@ def test_jpeg_extension_stays_jpeg(tmp_path):
 
 # ── 2. Scheme-/Redirect-Schutz ───────────────────────────────────────
 def test_non_http_schemes_are_rejected():
-    for url in ("file:///etc/passwd", "ftp://example.test/x.jpg", "data:image/png;base64,AAAA"):
+    for url in (
+        "file:///etc/passwd",
+        "ftp://example.test/x.jpg",
+        "data:image/png;base64,AAAA",
+    ):
         try:
             download_image_bytes(url)
         except ValueError as exc:
@@ -180,7 +194,9 @@ def test_size_limit_checked_before_writing(tmp_path):
     original = mss._opener
     mss._opener = _fake_opener(PNG[:8] + b"x" * (mss.MAX_MEDIA_BYTES + 8))
     try:
-        import_pen_image(tmp_path, "https://example.test/big.png", pen_id=1, brand="B", model="M")
+        import_pen_image(
+            tmp_path, "https://example.test/big.png", pen_id=1, brand="B", model="M"
+        )
         raise AssertionError("Übergroßer Download muss abgelehnt werden")
     except ValueError:
         pass
@@ -198,9 +214,13 @@ def test_network_error_still_propagates(tmp_path):
     original = mss._opener
     mss._opener = _O()
     try:
-        import_pen_image(tmp_path, "https://example.test/x.png", pen_id=1, brand="B", model="M")
+        import_pen_image(
+            tmp_path, "https://example.test/x.png", pen_id=1, brand="B", model="M"
+        )
     except Exception as exc:
-        assert "unreachable" in str(exc).lower() or isinstance(exc, urllib.error.URLError)
+        assert "unreachable" in str(exc).lower() or isinstance(
+            exc, urllib.error.URLError
+        )
     else:
         raise AssertionError("Netzfehler muss durchschlagen (Aufrufer fängt ab)")
     finally:
@@ -233,7 +253,7 @@ def test_local_paths_bypass_the_downloader(tmp_path):
     """Nicht-URLs dürfen keinen Netzpfad anstoßen (Regressionsschutz)."""
     src = _src("ui/pen_widget.py")
     body = src.split("def _prefetch_remote_image")[1].split("\n    def ")[0]
-    assert "startswith(('http://', 'https://'))" in body
+    assert 'startswith(("http://", "https://"))' in body
     assert "return raw" in body
 
 
@@ -242,5 +262,5 @@ def test_reset_cleans_empty_media_tree_recursively():
     src = _src("database/db.py")
     block = src.split('media_root = _data_dir() / "media"')[1][:900]
     assert "rglob" in block and "is_dir()" in block
-    assert "reverse=True" in block   # tiefste Ordner zuerst
+    assert "reverse=True" in block  # tiefste Ordner zuerst
     assert "folder.rmdir()" in block

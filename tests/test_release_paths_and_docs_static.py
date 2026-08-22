@@ -5,8 +5,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_windows_path_guard_is_wired_into_ci():
     assert (ROOT / "tools/check_windows_paths.py").is_file()
-    for rel in (".github/workflows/release-check.yml", ".github/workflows/windows-release.yml"):
-        assert "python tools/check_windows_paths.py" in (ROOT / rel).read_text(encoding="utf-8")
+    for rel in (
+        ".github/workflows/release-check.yml",
+        ".github/workflows/windows-release.yml",
+    ):
+        assert "python tools/check_windows_paths.py" in (ROOT / rel).read_text(
+            encoding="utf-8"
+        )
 
 
 def test_release_docs_are_consolidated():

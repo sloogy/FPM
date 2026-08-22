@@ -2,6 +2,7 @@
 FountainPen Manager – Einstiegspunkt
 Starte mit:  python main.py
 """
+
 from __future__ import annotations
 
 import logging
@@ -57,9 +58,9 @@ def _missing_package_message(package: str) -> str:
 
 
 try:
-    from PySide6.QtWidgets import QApplication, QMessageBox
-    from PySide6.QtGui import QFont, QGuiApplication
     from PySide6.QtCore import Qt
+    from PySide6.QtGui import QFont, QGuiApplication
+    from PySide6.QtWidgets import QApplication, QMessageBox
 except ModuleNotFoundError as exc:
     print(_missing_package_message(exc.name or "PySide6"), file=sys.stderr)
     raise SystemExit(1) from exc
@@ -71,13 +72,12 @@ except ModuleNotFoundError as exc:
     raise SystemExit(1) from exc
 
 try:
-    from database.db import get_db_path, init_db, close_db
-    from ui.main_window import MainWindow
-    from ui.styles import get_stylesheet
-    from ui.ui_scale import apply_ui_scaling
-    from i18n.translator import load_language_from_settings
-    from i18n.qt_i18n import install_qt_i18n_hooks
     from app_info import APP_NAME, APP_VERSION, ORG_NAME
+    from database.db import close_db, get_db_path, init_db
+    from i18n.qt_i18n import install_qt_i18n_hooks
+    from i18n.translator import load_language_from_settings
+    from ui.main_window import MainWindow
+    from ui.ui_scale import apply_ui_scaling
 except Exception as exc:
     error_id = log_unexpected("Import der App-Module", exc)
     print(

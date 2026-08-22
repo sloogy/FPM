@@ -4,6 +4,7 @@ The app keeps all expert modules available, but the default navigation mode is
 intentionally simple: new users see the daily workflow first and can opt into
 expert tools when they need them.
 """
+
 from __future__ import annotations
 
 from typing import Literal
@@ -54,7 +55,9 @@ def set_app_mode(mode: str) -> Literal["simple", "expert"]:
 
 
 def is_expert_mode(mode: str | None = None) -> bool:
-    return normalize_app_mode(mode if mode is not None else get_app_mode()) == EXPERT_MODE
+    return (
+        normalize_app_mode(mode if mode is not None else get_app_mode()) == EXPERT_MODE
+    )
 
 
 def page_visible(page: int, mode: str | None = None) -> bool:

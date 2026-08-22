@@ -1,4 +1,5 @@
 """Zentrales Designprofil des LifePlanner-Hosts."""
+
 import json
 
 import pytest
@@ -21,14 +22,23 @@ def _fresh_theme():
 # lokale Datei statt der Uebergabe vom Host.
 def _profile(tmp_path, name="Host-Design", modus="dunkel", size=10, **farben):
     path = tmp_path / "theme.json"
-    path.write_text(json.dumps({
-        "schema": "lifeplanner.theme.v1",
-        "name": name,
-        "modus": modus,
-        "schriftgroesse": size,
-        "farben": {"hintergrund_app": "#2e3440", "text": "#d8dee9",
-                   "akzent": "#88c0d0", **farben},
-    }), encoding="utf-8")
+    path.write_text(
+        json.dumps(
+            {
+                "schema": "lifeplanner.theme.v1",
+                "name": name,
+                "modus": modus,
+                "schriftgroesse": size,
+                "farben": {
+                    "hintergrund_app": "#2e3440",
+                    "text": "#d8dee9",
+                    "akzent": "#88c0d0",
+                    **farben,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
     return path
 
 
@@ -70,8 +80,9 @@ def test_a_design_fpm_ships_itself_wins_over_the_host_excerpt(monkeypatch, tmp_p
     """
     from ui.theme_manager import ThemeManager
 
-    monkeypatch.setenv("LIFEPLANNER_THEME_FILE",
-                       str(_profile(tmp_path, name="Nord - Dunkel")))
+    monkeypatch.setenv(
+        "LIFEPLANNER_THEME_FILE", str(_profile(tmp_path, name="Nord - Dunkel"))
+    )
     ThemeManager.reset()
     profile = ThemeManager.instance().current_profile()
     assert profile.name == "Nord - Dunkel"
@@ -98,7 +109,9 @@ def test_broken_or_foreign_files_are_ignored(monkeypatch, tmp_path):
     assert load_host_theme() is None
 
     foreign = tmp_path / "foreign.json"
-    foreign.write_text(json.dumps({"schema": "etwas.anderes", "name": "X"}), encoding="utf-8")
+    foreign.write_text(
+        json.dumps({"schema": "etwas.anderes", "name": "X"}), encoding="utf-8"
+    )
     monkeypatch.setenv("LIFEPLANNER_THEME_FILE", str(foreign))
     assert load_host_theme() is None
 
@@ -144,7 +157,9 @@ def test_semantic_colours_keep_their_meaning():
     from ui.host_theme import PALETTE_ROLES, SEMANTIC_ROLES
 
     for semantic in ("#27ae60", "#e74c3c", "#c0392b", "#f39c12", "#d35400", "#8e44ad"):
-        assert semantic not in PALETTE_ROLES, "Bedeutungsfarbe darf keine Flaechenrolle sein"
+        assert (
+            semantic not in PALETTE_ROLES
+        ), "Bedeutungsfarbe darf keine Flaechenrolle sein"
         assert semantic in SEMANTIC_ROLES
     assert SEMANTIC_ROLES["#e74c3c"] == "gefahr"
     assert SEMANTIC_ROLES["#27ae60"] == "erfolg"
@@ -157,7 +172,9 @@ def test_inline_widget_styles_follow_the_host_profile(monkeypatch, tmp_path):
 
     monkeypatch.setenv("LIFEPLANNER_THEME_FILE", str(_profile(tmp_path)))
     monkeypatch.setattr(ht, "_PATCHED", False)
-    app = QApplication.instance() or QApplication([])
+    # Die Zuweisung haelt die QApplication am Leben - ohne sie kann sie
+    # eingesammelt werden, waehrend der Test noch laeuft.
+    app = QApplication.instance() or QApplication([])  # noqa: F841
     assert ht.install_inline_theme() is True
     button = QPushButton("x")
     button.setStyleSheet("background:#3498db;color:white;")

@@ -7,12 +7,14 @@ anbieten, ohne die normale Inventar-Nutzung zu erzwingen:
 - Farbfamilien-Lückenanalyse
 - Reinigungsprotokoll-Auswertung
 """
+
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from statistics import mean
-from typing import Any, Iterable
+from typing import Any
 
 from logic.color_family_service import normalize_color_family
 
@@ -63,7 +65,16 @@ class CleaningStatsRow:
     status: str
 
 
-WARM_BROWN_HINTS = ("sepia", "warm brown", "warmbraun", "cognac", "caramel", "amber", "honig", "mahogany")
+WARM_BROWN_HINTS = (
+    "sepia",
+    "warm brown",
+    "warmbraun",
+    "cognac",
+    "caramel",
+    "amber",
+    "honig",
+    "mahogany",
+)
 COOL_GREY_HINTS = ("grey", "gray", "grau", "smoke", "graphite", "slate")
 BUSINESS_BLUE_HINTS = ("blue", "blau", "navy", "royal")
 
@@ -119,7 +130,9 @@ def _safe_int(value: Any) -> int | None:
         return None
 
 
-def apply_ink_consumption(remaining_ml: float | None, volume_ml: float | None) -> float | None:
+def apply_ink_consumption(
+    remaining_ml: float | None, volume_ml: float | None
+) -> float | None:
     """Zieht eine reale Befüllmenge vom Tintenrest ab, nie unter 0.
 
     Wichtig: Diese Funktion ist reine Logik. Sie soll beim Befüllen verwendet
@@ -160,16 +173,20 @@ def restock_recommendations(inks: Iterable[Any]) -> list[dict[str, Any]]:
     Enthusiasten-Lab unter ``measure_bottle``.
     """
     actionable = []
-    for row in ink_stock_rows([ink for ink in inks if not bool(getattr(ink, "is_archived", False))]):
+    for row in ink_stock_rows(
+        [ink for ink in inks if not bool(getattr(ink, "is_archived", False))]
+    ):
         if row.status in {"empty", "reorder", "low"}:
-            actionable.append({
-                "id": row.ink_id,
-                "label": row.label,
-                "level": row.status,
-                "pct": row.fill_pct,
-                "remaining_ml": row.remaining_ml,
-                "recommendation": row.recommendation,
-            })
+            actionable.append(
+                {
+                    "id": row.ink_id,
+                    "label": row.label,
+                    "level": row.status,
+                    "pct": row.fill_pct,
+                    "remaining_ml": row.remaining_ml,
+                    "recommendation": row.recommendation,
+                }
+            )
     return actionable
 
 
@@ -181,7 +198,7 @@ def build_sample_grid(samples: Iterable[Any], columns: int = 3) -> list[list[Any
     """
     cols = max(1, int(columns or 1))
     items = list(samples)
-    return [items[i:i + cols] for i in range(0, len(items), cols)]
+    return [items[i : i + cols] for i in range(0, len(items), cols)]
 
 
 def compare_axis_options(samples: Iterable[Any]) -> dict[str, bool]:
@@ -191,7 +208,10 @@ def compare_axis_options(samples: Iterable[Any]) -> dict[str, bool]:
         values["ink"].add(getattr(sample, "ink_id", None))
         values["paper"].add(getattr(sample, "paper_id", None))
         values["pen"].add(getattr(sample, "pen_id", None))
-    return {key: len({v for v in vals if v is not None}) >= 2 for key, vals in values.items()}
+    return {
+        key: len({v for v in vals if v is not None}) >= 2
+        for key, vals in values.items()
+    }
 
 
 def ink_stock_rows(
@@ -210,12 +230,16 @@ def ink_stock_rows(
     for ink in inks:
         remaining = _safe_float(getattr(ink, "remaining_ml", None))
         size = _safe_float(getattr(ink, "bottle_size_ml", None))
-        threshold = _safe_float(getattr(ink, "reorder_threshold_ml", None)) or float(default_threshold_ml)
+        threshold = _safe_float(getattr(ink, "reorder_threshold_ml", None)) or float(
+            default_threshold_ml
+        )
         fill_pct = None
         if remaining is not None and size and size > 0:
             fill_pct = max(0.0, min(100.0, remaining / size * 100.0))
 
-        is_empty = bool(getattr(ink, "is_empty", False)) or (remaining is not None and remaining <= 0)
+        is_empty = bool(getattr(ink, "is_empty", False)) or (
+            remaining is not None and remaining <= 0
+        )
         if is_empty:
             status, recommendation = "empty", "replace_or_archive"
         elif remaining is None:
@@ -227,16 +251,18 @@ def ink_stock_rows(
         else:
             status, recommendation = "ok", "no_action"
 
-        rows.append(InkStockRow(
-            ink_id=getattr(ink, "id", None),
-            label=_ink_label(ink),
-            remaining_ml=remaining,
-            bottle_size_ml=size,
-            fill_pct=fill_pct,
-            status=status,
-            recommendation=recommendation,
-            threshold_ml=threshold,
-        ))
+        rows.append(
+            InkStockRow(
+                ink_id=getattr(ink, "id", None),
+                label=_ink_label(ink),
+                remaining_ml=remaining,
+                bottle_size_ml=size,
+                fill_pct=fill_pct,
+                status=status,
+                recommendation=recommendation,
+                threshold_ml=threshold,
+            )
+        )
     severity = {"empty": 0, "reorder": 1, "low": 2, "unknown": 3, "ok": 4}
     return sorted(rows, key=lambda r: (severity.get(r.status, 9), r.label.lower()))
 
@@ -255,7 +281,9 @@ def color_gap_rows(inks: Iterable[Any]) -> list[ColorGapRow]:
     business_blue = False
 
     for ink in inks:
-        if bool(getattr(ink, "is_archived", False)) or bool(getattr(ink, "is_empty", False)):
+        if bool(getattr(ink, "is_archived", False)) or bool(
+            getattr(ink, "is_empty", False)
+        ):
             continue
         remaining = _safe_float(getattr(ink, "remaining_ml", None))
         if remaining is not None and remaining <= 0:
@@ -263,7 +291,10 @@ def color_gap_rows(inks: Iterable[Any]) -> list[ColorGapRow]:
         family = normalize_color_family(getattr(ink, "color_family", None)) or "other"
         counts[family] = counts.get(family, 0) + 1
         examples.setdefault(family, []).append(_ink_label(ink))
-        hay = " ".join(str(getattr(ink, field, "") or "").lower() for field in ("name", "color_type", "notes", "character_notes"))
+        hay = " ".join(
+            str(getattr(ink, field, "") or "").lower()
+            for field in ("name", "color_type", "notes", "character_notes")
+        )
         if family == "brown" and any(h in hay for h in WARM_BROWN_HINTS):
             warm_brown = True
         if family == "grey" and any(h in hay for h in COOL_GREY_HINTS):
@@ -275,26 +306,42 @@ def color_gap_rows(inks: Iterable[Any]) -> list[ColorGapRow]:
     for family, recommendation in RECOMMENDED_FAMILIES.items():
         count = counts.get(family, 0)
         status = "missing" if count == 0 else ("thin" if count == 1 else "covered")
-        rows.append(ColorGapRow(family, count, status, recommendation, tuple(examples.get(family, [])[:3])))
+        rows.append(
+            ColorGapRow(
+                family,
+                count,
+                status,
+                recommendation,
+                tuple(examples.get(family, [])[:3]),
+            )
+        )
 
     if counts.get("brown", 0) and not warm_brown:
-        rows.append(ColorGapRow("warm_brown", 0, "missing_subtone", "add_warm_brown", ()))
+        rows.append(
+            ColorGapRow("warm_brown", 0, "missing_subtone", "add_warm_brown", ())
+        )
     if counts.get("grey", 0) and not cool_grey:
         rows.append(ColorGapRow("cool_grey", 0, "missing_subtone", "add_cool_grey", ()))
     if counts.get("blue", 0) and not business_blue:
-        rows.append(ColorGapRow("business_blue", 0, "missing_subtone", "add_business_blue", ()))
+        rows.append(
+            ColorGapRow("business_blue", 0, "missing_subtone", "add_business_blue", ())
+        )
 
     order = {"missing": 0, "missing_subtone": 1, "thin": 2, "covered": 3}
     return sorted(rows, key=lambda r: (order.get(r.status, 9), r.family))
 
 
-def nib_history_rows(pens: Iterable[Any], setups: Iterable[Any], *, reference: datetime | None = None) -> list[NibHistoryRow]:
+def nib_history_rows(
+    pens: Iterable[Any], setups: Iterable[Any], *, reference: datetime | None = None
+) -> list[NibHistoryRow]:
     """Baut eine Feder-Tausch-Historie aus PenNibSetup-Einträgen."""
     reference = reference or datetime.now()
     pens_by_id = {getattr(p, "id", None): p for p in pens}
     rows: list[NibHistoryRow] = []
     for setup in setups:
-        pen = getattr(setup, "pen", None) or pens_by_id.get(getattr(setup, "pen_id", None))
+        pen = getattr(setup, "pen", None) or pens_by_id.get(
+            getattr(setup, "pen_id", None)
+        )
         nib = getattr(setup, "nib", None)
         installed = getattr(setup, "installed_date", None)
         removed = getattr(setup, "removed_date", None)
@@ -305,28 +352,41 @@ def nib_history_rows(pens: Iterable[Any], setups: Iterable[Any], *, reference: d
             days = max(0, (end - installed).days)
         notes = " | ".join(
             str(getattr(setup, f, "") or "").strip()
-            for f in ("setup_label", "install_reason", "removal_reason", "compatibility_notes", "feel_notes")
+            for f in (
+                "setup_label",
+                "install_reason",
+                "removal_reason",
+                "compatibility_notes",
+                "feel_notes",
+            )
             if str(getattr(setup, f, "") or "").strip()
         )
-        rows.append(NibHistoryRow(
-            pen_id=getattr(setup, "pen_id", None),
-            pen_label=_pen_label(pen),
-            nib_id=getattr(setup, "nib_id", None),
-            nib_label=_nib_label(nib),
-            installed_date=installed,
-            removed_date=removed,
-            active=active,
-            days_installed=days,
-            notes=notes,
-        ))
+        rows.append(
+            NibHistoryRow(
+                pen_id=getattr(setup, "pen_id", None),
+                pen_label=_pen_label(pen),
+                nib_id=getattr(setup, "nib_id", None),
+                nib_label=_nib_label(nib),
+                installed_date=installed,
+                removed_date=removed,
+                active=active,
+                days_installed=days,
+                notes=notes,
+            )
+        )
+
     def _ts(value: datetime | None) -> float:
         return value.timestamp() if value else 0.0
 
     # Pro Füller zuerst das aktive Setup, danach die jüngsten früheren Setups.
-    return sorted(rows, key=lambda r: (r.pen_label.lower(), not r.active, -_ts(r.installed_date)))
+    return sorted(
+        rows, key=lambda r: (r.pen_label.lower(), not r.active, -_ts(r.installed_date))
+    )
 
 
-def cleaning_stats_rows(cleaning_logs: Iterable[Any], inks: Iterable[Any]) -> list[CleaningStatsRow]:
+def cleaning_stats_rows(
+    cleaning_logs: Iterable[Any], inks: Iterable[Any]
+) -> list[CleaningStatsRow]:
     """Aggregiert Reinigungsaufwand pro Tinte."""
     inks_by_id = {getattr(i, "id", None): i for i in inks}
     grouped: dict[int | None, list[Any]] = {}
@@ -335,25 +395,54 @@ def cleaning_stats_rows(cleaning_logs: Iterable[Any], inks: Iterable[Any]) -> li
 
     rows: list[CleaningStatsRow] = []
     for ink_id, logs in grouped.items():
-        durations = [v for v in (_safe_float(getattr(l, "duration_minutes", None)) for l in logs) if v is not None]
-        difficulties = [v for v in (_safe_int(getattr(l, "difficulty_level", None)) for l in logs) if v is not None]
-        cycles = [v for v in (_safe_int(getattr(l, "flush_cycles", None)) for l in logs) if v is not None]
-        last = max((getattr(l, "cleaned_at", None) for l in logs if getattr(l, "cleaned_at", None)), default=None)
+        durations = [
+            v
+            for v in (
+                _safe_float(getattr(log, "duration_minutes", None)) for log in logs
+            )
+            if v is not None
+        ]
+        difficulties = [
+            v
+            for v in (_safe_int(getattr(log, "difficulty_level", None)) for log in logs)
+            if v is not None
+        ]
+        cycles = [
+            v
+            for v in (_safe_int(getattr(log, "flush_cycles", None)) for log in logs)
+            if v is not None
+        ]
+        last = max(
+            (
+                getattr(log, "cleaned_at", None)
+                for log in logs
+                if getattr(log, "cleaned_at", None)
+            ),
+            default=None,
+        )
         avg_diff = mean(difficulties) if difficulties else None
         avg_cycles = mean(cycles) if cycles else None
-        status = "hard" if (
-            (avg_diff is not None and avg_diff >= 4)
-            or (durations and mean(durations) >= 20)
-            or (avg_cycles is not None and avg_cycles >= 7)
-        ) else "normal"
-        rows.append(CleaningStatsRow(
-            ink_id=ink_id,
-            ink_label=_ink_label(inks_by_id.get(ink_id)) if ink_id else "—",
-            cleanings=len(logs),
-            avg_minutes=mean(durations) if durations else None,
-            avg_difficulty=avg_diff,
-            avg_flush_cycles=avg_cycles,
-            last_cleaned_at=last,
-            status=status,
-        ))
-    return sorted(rows, key=lambda r: (0 if r.status == "hard" else 1, r.ink_label.lower()))
+        status = (
+            "hard"
+            if (
+                (avg_diff is not None and avg_diff >= 4)
+                or (durations and mean(durations) >= 20)
+                or (avg_cycles is not None and avg_cycles >= 7)
+            )
+            else "normal"
+        )
+        rows.append(
+            CleaningStatsRow(
+                ink_id=ink_id,
+                ink_label=_ink_label(inks_by_id.get(ink_id)) if ink_id else "—",
+                cleanings=len(logs),
+                avg_minutes=mean(durations) if durations else None,
+                avg_difficulty=avg_diff,
+                avg_flush_cycles=avg_cycles,
+                last_cleaned_at=last,
+                status=status,
+            )
+        )
+    return sorted(
+        rows, key=lambda r: (0 if r.status == "hard" else 1, r.ink_label.lower())
+    )

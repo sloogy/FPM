@@ -25,10 +25,10 @@ from cryptography.hazmat.primitives.serialization import (
 )
 
 from updater.manifest_signing import (
-    ManifestSignatureError,
     PUBLIC_KEY_ENV,
     PUBLIC_KEY_FILENAME,
     SIGNATURE_SUFFIX,
+    ManifestSignatureError,
     load_trusted_public_key,
     private_key_from_base64,
     public_key_base64,
@@ -59,6 +59,7 @@ MANIFEST = json.dumps({"version": "1.0.8", "assets": {}}).encode("utf-8")
 
 
 # ── Prüfung ─────────────────────────────────────────────────────────────────
+
 
 def test_eine_echte_signatur_wird_angenommen(schluesselpaar):
     privat, oeffentlich = schluesselpaar
@@ -97,6 +98,7 @@ def test_unbrauchbare_signaturen_fallen_durch(schluesselpaar, unbrauchbar):
 
 
 # ── Vertrauensanker ─────────────────────────────────────────────────────────
+
 
 def test_ohne_schluessel_gibt_es_kein_update(monkeypatch, tmp_path):
     """Fail-closed. Ein fehlender Anker darf nicht zu "dann eben ungeprueft"
@@ -141,6 +143,7 @@ def test_ein_beschaedigter_anker_wird_nicht_stillschweigend_uebergangen(
 
 # ── Signieren im Release ────────────────────────────────────────────────────
 
+
 def test_signieren_legt_die_datei_daneben(tmp_path, schluesselpaar):
     privat, oeffentlich = schluesselpaar
     manifest = tmp_path / "latest.json"
@@ -173,6 +176,7 @@ def test_ein_unpassender_privater_schluessel_bricht_den_release_ab(
 
 
 # ── Der Weg durch fetch_manifest ────────────────────────────────────────────
+
 
 def test_fetch_manifest_laedt_und_prueft_die_signatur(monkeypatch, schluesselpaar):
     """Die Verdrahtung: ohne sie nuetzt die beste Pruefung nichts."""

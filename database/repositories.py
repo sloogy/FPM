@@ -9,12 +9,22 @@ Damit werden Datenzugriffe testbar (Fake-Session genügt) und die
 Audit-Kennzahl „UI-Dateien mit direktem Sessionzugriff" sinkt schrittweise;
 das Ratchet-Gate ``tools/db_access_audit.py`` verhindert Rückschritte.
 """
+
 from __future__ import annotations
 
-from typing import Any, List, Optional
+from typing import Any
 
-from database.models import (Expense, Ink, InkLoad, Nib, NibFormat, Paper,
-                             Pen, PenNibSetup, WritingSample)
+from database.models import (
+    Expense,
+    Ink,
+    InkLoad,
+    Nib,
+    NibFormat,
+    Paper,
+    Pen,
+    PenNibSetup,
+    WritingSample,
+)
 
 
 class _BaseRepository:
@@ -26,16 +36,16 @@ class PenRepository(_BaseRepository):
     def count(self) -> int:
         return self.session.query(Pen).count()
 
-    def all(self) -> List[Pen]:
+    def all(self) -> list[Pen]:
         return self.session.query(Pen).all()
 
-    def all_sorted(self) -> List[Pen]:
+    def all_sorted(self) -> list[Pen]:
         return self.session.query(Pen).order_by(Pen.brand, Pen.model).all()
 
-    def active(self) -> List[Pen]:
+    def active(self) -> list[Pen]:
         return self.session.query(Pen).filter_by(is_active=True).all()
 
-    def active_sorted(self) -> List[Pen]:
+    def active_sorted(self) -> list[Pen]:
         return (
             self.session.query(Pen)
             .filter_by(is_active=True)
@@ -47,11 +57,11 @@ class PenRepository(_BaseRepository):
         self,
         brand: str,
         model: str,
-        color: Optional[str],
-        capacity_ml: Optional[float],
+        color: str | None,
+        capacity_ml: float | None,
         *,
         only_active: bool = False,
-    ) -> Optional[Pen]:
+    ) -> Pen | None:
         """Exakte Modellvariante (CSV-Import-Match bzw. Dublettenprüfung)."""
         q = self.session.query(Pen).filter(
             Pen.brand == brand,
@@ -63,7 +73,7 @@ class PenRepository(_BaseRepository):
             q = q.filter(Pen.is_active == True)  # noqa: E712 - SQLA-Ausdruck
         return q.first()
 
-    def get(self, pen_id: int) -> Optional[Pen]:
+    def get(self, pen_id: int) -> Pen | None:
         return self.session.get(Pen, pen_id)
 
 
@@ -71,10 +81,10 @@ class InkRepository(_BaseRepository):
     def count(self) -> int:
         return self.session.query(Ink).count()
 
-    def all_sorted(self) -> List[Ink]:
+    def all_sorted(self) -> list[Ink]:
         return self.session.query(Ink).order_by(Ink.brand, Ink.name).all()
 
-    def usable_sorted(self) -> List[Ink]:
+    def usable_sorted(self) -> list[Ink]:
         """Befüllbare Tinten: weder leer noch archiviert, sortiert."""
         return (
             self.session.query(Ink)
@@ -87,10 +97,10 @@ class InkRepository(_BaseRepository):
         self,
         brand: str,
         name: str,
-        bottle_size_ml: Optional[float],
+        bottle_size_ml: float | None,
         *,
         only_usable: bool = False,
-    ) -> Optional[Ink]:
+    ) -> Ink | None:
         """Exakte Flaschenvariante (Import-Match bzw. Dublettenprüfung)."""
         q = self.session.query(Ink).filter(
             Ink.brand == brand,
@@ -101,26 +111,26 @@ class InkRepository(_BaseRepository):
             q = q.filter(Ink.is_archived == False, Ink.is_empty == False)  # noqa: E712
         return q.first()
 
-    def active(self) -> List[Ink]:
+    def active(self) -> list[Ink]:
         return self.session.query(Ink).filter_by(is_archived=False).all()
 
     def archived_count(self) -> int:
         return self.session.query(Ink).filter_by(is_archived=True).count()
 
-    def get(self, ink_id: int) -> Optional[Ink]:
+    def get(self, ink_id: int) -> Ink | None:
         return self.session.get(Ink, ink_id)
 
 
 class PaperRepository(_BaseRepository):
-    def all(self) -> List[Paper]:
+    def all(self) -> list[Paper]:
         return self.session.query(Paper).all()
 
 
 class ExpenseRepository(_BaseRepository):
-    def all(self) -> List[Expense]:
+    def all(self) -> list[Expense]:
         return self.session.query(Expense).all()
 
-    def for_pen(self, pen_id: int) -> List[Expense]:
+    def for_pen(self, pen_id: int) -> list[Expense]:
         """Buchungshistorie eines Füllers, neueste zuerst (NULL-Daten zuletzt)."""
         return (
             self.session.query(Expense)
@@ -129,7 +139,7 @@ class ExpenseRepository(_BaseRepository):
             .all()
         )
 
-    def find_auto_purchase_for_pen(self, pen_id: int, auto_tag: str) -> Optional[Expense]:
+    def find_auto_purchase_for_pen(self, pen_id: int, auto_tag: str) -> Expense | None:
         return (
             self.session.query(Expense)
             .filter(
@@ -142,7 +152,7 @@ class ExpenseRepository(_BaseRepository):
 
 
 class InkLoadRepository(_BaseRepository):
-    def recent(self, limit: int = 8) -> List[InkLoad]:
+    def recent(self, limit: int = 8) -> list[InkLoad]:
         return (
             self.session.query(InkLoad)
             .order_by(InkLoad.loaded_date.desc())
@@ -152,26 +162,26 @@ class InkLoadRepository(_BaseRepository):
 
 
 class NibRepository(_BaseRepository):
-    def all_sorted(self) -> List[Nib]:
+    def all_sorted(self) -> list[Nib]:
         return (
             self.session.query(Nib)
             .order_by(Nib.manufacturer, Nib.size, Nib.grind)
             .all()
         )
 
-    def by_format(self, format_id: Optional[int]) -> List[Nib]:
+    def by_format(self, format_id: int | None) -> list[Nib]:
         if not format_id:
             return []
         return self.session.query(Nib).filter(Nib.format_id == format_id).all()
 
 
 class NibFormatRepository(_BaseRepository):
-    def all(self) -> List[NibFormat]:
+    def all(self) -> list[NibFormat]:
         return self.session.query(NibFormat).all()
 
 
 class PenNibSetupRepository(_BaseRepository):
-    def for_pen(self, pen_id: int) -> List[PenNibSetup]:
+    def for_pen(self, pen_id: int) -> list[PenNibSetup]:
         return (
             self.session.query(PenNibSetup)
             .filter(PenNibSetup.pen_id == pen_id)
@@ -181,7 +191,7 @@ class PenNibSetupRepository(_BaseRepository):
 
 
 class WritingSampleRepository(_BaseRepository):
-    def for_pen(self, pen_id: int) -> List[WritingSample]:
+    def for_pen(self, pen_id: int) -> list[WritingSample]:
         return (
             self.session.query(WritingSample)
             .filter(WritingSample.pen_id == pen_id)

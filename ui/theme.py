@@ -8,6 +8,7 @@ Literale kannten das Profil nicht. Jetzt fragt jede Funktion das aktive Profil
 Die Namen bleiben die der frueheren Konstanten, damit der Aufrufer sich nicht
 umgewoehnen muss - aus ``btn_primary()`` wird ``btn_primary()``.
 """
+
 from __future__ import annotations
 
 from ui.theme_manager import ThemeManager
@@ -42,7 +43,7 @@ def shade(hex_color: str, factor: float) -> str:
     if len(value) != 6:
         return hex_color
     try:
-        parts = [int(value[i:i + 2], 16) for i in (0, 2, 4)]
+        parts = [int(value[i : i + 2], 16) for i in (0, 2, 4)]
     except ValueError:
         return hex_color
     return "#" + "".join(f"{max(0, min(255, round(c * factor))):02x}" for c in parts)
@@ -72,11 +73,14 @@ def sidebar_panel_hover() -> str:
     return shade(sidebar_panel(), 1.4)
 
 
-def _button(background: str, foreground: str, *, padding: str = "7px 16px",
-            bold: bool = True) -> str:
+def _button(
+    background: str, foreground: str, *, padding: str = "7px 16px", bold: bool = True
+) -> str:
     weight = "font-weight:bold;" if bold else ""
-    return (f"background:{background};color:{foreground};border:none;"
-            f"padding:{padding};border-radius:5px;{weight}")
+    return (
+        f"background:{background};color:{foreground};border:none;"
+        f"padding:{padding};border-radius:5px;{weight}"
+    )
 
 
 # ── Schaltflaechen ───────────────────────────────────────────────────────────
@@ -93,8 +97,11 @@ def btn_danger() -> str:
 
 
 def btn_secondary() -> str:
-    return _button(color("hintergrund_seitenleiste"), color("seitenleiste_text"),
-                   padding="7px 14px")
+    return _button(
+        color("hintergrund_seitenleiste"),
+        color("seitenleiste_text"),
+        padding="7px 14px",
+    )
 
 
 def btn_muted() -> str:
@@ -102,14 +109,18 @@ def btn_muted() -> str:
 
 
 def btn_accent() -> str:
-    return _button(color("bereich_aktivitaet"), color("akzent_text"), padding="7px 14px")
+    return _button(
+        color("bereich_aktivitaet"), color("akzent_text"), padding="7px 14px"
+    )
 
 
 # ── Flaechen und Texte ───────────────────────────────────────────────────────
 def card() -> str:
     """Karte: Flaeche, Rand, Textfarbe - alles aus dem Profil."""
-    return (f"background:{color('karte_hintergrund')};color:{color('text')};"
-            f"border:1px solid {color('karte_rand')};border-radius:8px;")
+    return (
+        f"background:{color('karte_hintergrund')};color:{color('text')};"
+        f"border:1px solid {color('karte_rand')};border-radius:8px;"
+    )
 
 
 def hint_text() -> str:
@@ -133,8 +144,10 @@ def value_text() -> str:
 
 def link_button(role: str = "akzent") -> str:
     """Flache Schaltflaeche mit Rand in der Bedeutungsfarbe."""
-    return (f"background:transparent;color:{color(role)};"
-            f"border:1px solid {color(role)};border-radius:5px;padding:4px 10px;")
+    return (
+        f"background:transparent;color:{color(role)};"
+        f"border:1px solid {color(role)};border-radius:5px;padding:4px 10px;"
+    )
 
 
 # Alte Schreibweise als Grossbuchstaben-Konstante. Sie liefert den Wert des

@@ -26,6 +26,7 @@ Die Menüleiste ersetzt nichts, sie ergänzt. Werkzeugleiste und Seitenleiste
 bleiben, wo sie sind: Ein Nutzer, der FPM kennt, soll nach dem Update nicht
 umlernen müssen.
 """
+
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
@@ -80,15 +81,29 @@ def build_menu_bar(fenster) -> QMenuBar:
 
 def _datei_menu(leiste: QMenuBar, fenster):
     menu = leiste.addMenu(t("menu.file"))
-    _eintrag(menu, fenster, t("menu.settings"),
-             lambda: fenster._navigate(SEITE_EINSTELLUNGEN),
-             tip=t("menu.settings_tip"))
-    _eintrag(menu, fenster, t("menu.open_data_folder"),
-             lambda: _datenordner_oeffnen(fenster),
-             tip=t("menu.open_data_folder_tip"))
+    _eintrag(
+        menu,
+        fenster,
+        t("menu.settings"),
+        lambda: fenster._navigate(SEITE_EINSTELLUNGEN),
+        tip=t("menu.settings_tip"),
+    )
+    _eintrag(
+        menu,
+        fenster,
+        t("menu.open_data_folder"),
+        lambda: _datenordner_oeffnen(fenster),
+        tip=t("menu.open_data_folder_tip"),
+    )
     menu.addSeparator()
-    _eintrag(menu, fenster, t("menu.exit"), fenster.close,
-             kuerzel="Ctrl+Q", tip=t("menu.exit_tip"))
+    _eintrag(
+        menu,
+        fenster,
+        t("menu.exit"),
+        fenster.close,
+        kuerzel="Ctrl+Q",
+        tip=t("menu.exit_tip"),
+    )
     return menu
 
 
@@ -101,7 +116,8 @@ def _ansicht_menu(leiste: QMenuBar, fenster):
     for modul in MODULES.values():
         nummer = modul["page"]
         _eintrag(
-            seiten, fenster,
+            seiten,
+            fenster,
             f"{modul['icon']}  {t(modul['title_key'])}",
             lambda _=False, p=nummer: fenster._navigate(p),
             kuerzel=PAGE_SHORTCUTS.get(nummer, ""),
@@ -113,8 +129,10 @@ def _ansicht_menu(leiste: QMenuBar, fenster):
     gruppe = QActionGroup(fenster)
     gruppe.setExclusive(True)
     fenster._menu_mode_actions = {}
-    for kennung, schluessel in ((SIMPLE_MODE, "menu.mode_simple"),
-                                (EXPERT_MODE, "menu.mode_expert")):
+    for kennung, schluessel in (
+        (SIMPLE_MODE, "menu.mode_simple"),
+        (EXPERT_MODE, "menu.mode_expert"),
+    ):
         aktion = QAction(t(schluessel), fenster)
         aktion.setCheckable(True)
         aktion.triggered.connect(
@@ -147,45 +165,68 @@ def _extras_menu(leiste: QMenuBar, fenster):
     Befehl hier ausgeschrieben, mit Kürzel daneben.
     """
     menu = leiste.addMenu(t("menu.extras"))
-    _eintrag(menu, fenster, t("menu.add_pen"),
-             lambda: fenster._run_page_action(1, "_add"))
-    _eintrag(menu, fenster, t("menu.add_ink"),
-             lambda: fenster._run_page_action(2, "_add"))
+    _eintrag(
+        menu, fenster, t("menu.add_pen"), lambda: fenster._run_page_action(1, "_add")
+    )
+    _eintrag(
+        menu, fenster, t("menu.add_ink"), lambda: fenster._run_page_action(2, "_add")
+    )
     menu.addSeparator()
-    _eintrag(menu, fenster, t("menu.fill"),
-             lambda: fenster._run_page_action(1, "_load_ink"))
-    _eintrag(menu, fenster, t("menu.cleaned"),
-             lambda: fenster._run_page_action(1, "_mark_cleaned"))
-    _eintrag(menu, fenster, t("menu.suggest_rotation"),
-             lambda: fenster._run_page_action(5, "generate_suggestions"))
+    _eintrag(
+        menu, fenster, t("menu.fill"), lambda: fenster._run_page_action(1, "_load_ink")
+    )
+    _eintrag(
+        menu,
+        fenster,
+        t("menu.cleaned"),
+        lambda: fenster._run_page_action(1, "_mark_cleaned"),
+    )
+    _eintrag(
+        menu,
+        fenster,
+        t("menu.suggest_rotation"),
+        lambda: fenster._run_page_action(5, "generate_suggestions"),
+    )
     menu.addSeparator()
-    _eintrag(menu, fenster, t("menu.search"), fenster._shortcut_find,
-             kuerzel="Ctrl+F", tip=t("menu.search_tip"))
+    _eintrag(
+        menu,
+        fenster,
+        t("menu.search"),
+        fenster._shortcut_find,
+        kuerzel="Ctrl+F",
+        tip=t("menu.search_tip"),
+    )
     return menu
 
 
 def _hilfe_menu(leiste: QMenuBar, fenster):
     menu = leiste.addMenu(t("menu.help"))
     # Nachschlagen
-    _eintrag(menu, fenster, t("menu.manual"),
-             lambda: fenster._navigate(SEITE_HILFE),
-             tip=t("menu.manual_tip"))
-    _eintrag(menu, fenster, t("menu.context_help"), fenster._open_context_help,
-             kuerzel="F1", tip=t("menu.context_help_tip"))
+    _eintrag(
+        menu,
+        fenster,
+        t("menu.manual"),
+        lambda: fenster._navigate(SEITE_HILFE),
+        tip=t("menu.manual_tip"),
+    )
+    _eintrag(
+        menu,
+        fenster,
+        t("menu.context_help"),
+        fenster._open_context_help,
+        kuerzel="F1",
+        tip=t("menu.context_help_tip"),
+    )
     menu.addSeparator()
     # Lernen
-    _eintrag(menu, fenster, t("menu.tour"), fenster.start_tour,
-             tip=t("menu.tour_tip"))
-    _eintrag(menu, fenster, t("menu.shortcuts"),
-             lambda: _kuerzel_dialog(fenster))
+    _eintrag(menu, fenster, t("menu.tour"), fenster.start_tour, tip=t("menu.tour_tip"))
+    _eintrag(menu, fenster, t("menu.shortcuts"), lambda: _kuerzel_dialog(fenster))
     menu.addSeparator()
     # Version
-    _eintrag(menu, fenster, t("menu.check_updates"),
-             lambda: _update_dialog(fenster))
+    _eintrag(menu, fenster, t("menu.check_updates"), lambda: _update_dialog(fenster))
     menu.addSeparator()
     # Über steht zuletzt
-    _eintrag(menu, fenster, t("menu.about"),
-             lambda: _ueber_zeigen(fenster))
+    _eintrag(menu, fenster, t("menu.about"), lambda: _ueber_zeigen(fenster))
     return menu
 
 
@@ -229,7 +270,10 @@ def _kuerzel_dialog(fenster) -> None:
     from ui.common import ResponsiveDialog
 
     zeilen = [
-        (t("menu.shortcuts_new"), QKeySequence(QKeySequence.StandardKey.New).toString()),
+        (
+            t("menu.shortcuts_new"),
+            QKeySequence(QKeySequence.StandardKey.New).toString(),
+        ),
         (t("menu.shortcuts_find"), "Ctrl+F"),
         (t("menu.shortcuts_context_help"), "F1"),
         (t("menu.shortcuts_fullscreen"), "F11"),

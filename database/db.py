@@ -7,17 +7,20 @@ v0.2.4 – Änderbarer Datenbankpfad:
 - reinit_db()    schließt die aktuelle Engine und öffnet eine neue DB –
                  kein Neustart nötig.
 """
+
 import json
 import logging
-import sqlite3
 import os
 import re
+import sqlite3
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
+
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import sessionmaker, Session, close_all_sessions
+from sqlalchemy.orm import Session, close_all_sessions, sessionmaker
+
 from database.models import Base
 
 SCHEMA_VERSION = "0.2.88"
@@ -28,6 +31,7 @@ logger = logging.getLogger(__name__)
 
 
 # ── Config ──────────────────────────────────────────────────────────────────
+
 
 def _data_dir() -> Path:
     """Return the user data directory.
@@ -44,7 +48,11 @@ def _data_dir() -> Path:
     if override:
         d = Path(override).expanduser()
     else:
-        marker_dir = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1]
+        marker_dir = (
+            Path(sys.executable).resolve().parent
+            if getattr(sys, "frozen", False)
+            else Path(__file__).resolve().parents[1]
+        )
         marker = marker_dir / "installation.json"
         d = None
         if marker.exists():
@@ -91,8 +99,10 @@ def _beiseitelegen(pfad: Path, grund: Exception) -> None:
         )
         return
     logger.warning(
-        "%s war unlesbar (%s) - beiseitegelegt als %s, es gelten die "
-        "Standardwerte", pfad.name, grund, ziel.name
+        "%s war unlesbar (%s) - beiseitegelegt als %s, es gelten die " "Standardwerte",
+        pfad.name,
+        grund,
+        ziel.name,
     )
     _kaputte_ausduennen(pfad)
 
@@ -156,6 +166,7 @@ def _save_config(cfg: dict) -> None:
 
 # ── Pfad-API ─────────────────────────────────────────────────────────────────
 
+
 def get_data_dir() -> Path:
     """Gibt den aktiven FPM-Datenordner zurück."""
     return _data_dir()
@@ -178,6 +189,7 @@ def set_db_path(new_path: Path) -> None:
 
 
 # ── Initialisierung / Reinitialisierung ──────────────────────────────────────
+
 
 def close_db() -> None:
     """Schließt alle Sessions und Verbindungen kontrolliert.
@@ -256,8 +268,10 @@ def _connect(db_path: Path) -> None:
 
     secure_file(db_path)
     SessionLocal = sessionmaker(
-        autocommit=False, autoflush=False,
-        bind=engine, expire_on_commit=False,
+        autocommit=False,
+        autoflush=False,
+        bind=engine,
+        expire_on_commit=False,
     )
     migrations = (
         ("schema", _migrate_schema),
@@ -281,7 +295,9 @@ def _run_migration(name: str, migration) -> None:
         migration()
     except Exception as exc:
         logger.exception("Datenbankmigration '%s' fehlgeschlagen", name)
-        raise RuntimeError(f"Datenbankmigration '{name}' fehlgeschlagen: {exc}") from exc
+        raise RuntimeError(
+            f"Datenbankmigration '{name}' fehlgeschlagen: {exc}"
+        ) from exc
 
 
 def _database_needs_migration(db_path: Path) -> bool:
@@ -349,7 +365,6 @@ def _validate_database_integrity() -> None:
             )
 
 
-
 def _initialize_theme(is_new_database: bool) -> None:
     """Auslieferungsdesign einer neuen Installation einmalig festhalten.
 
@@ -361,15 +376,21 @@ def _initialize_theme(is_new_database: bool) -> None:
     if not is_new_database or SessionLocal is None:
         return
     from database.models import AppSettings
-    from ui.theme_manager import (INITIAL_DARK_PROFILE, INITIAL_PROFILE,
-                                  SETTING_THEME, SETTING_THEME_DARK,
-                                  SETTING_THEME_LIGHT)
+    from ui.theme_manager import (
+        INITIAL_DARK_PROFILE,
+        INITIAL_PROFILE,
+        SETTING_THEME,
+        SETTING_THEME_DARK,
+        SETTING_THEME_LIGHT,
+    )
 
     session = SessionLocal()
     try:
-        for key, value in ((SETTING_THEME, INITIAL_PROFILE),
-                           (SETTING_THEME_LIGHT, INITIAL_PROFILE),
-                           (SETTING_THEME_DARK, INITIAL_DARK_PROFILE)):
+        for key, value in (
+            (SETTING_THEME, INITIAL_PROFILE),
+            (SETTING_THEME_LIGHT, INITIAL_PROFILE),
+            (SETTING_THEME_DARK, INITIAL_DARK_PROFILE),
+        ):
             if AppSettings.get(session, key) is None:
                 session.add(AppSettings(key=key, value=value))
         session.commit()
@@ -417,6 +438,7 @@ def _apply_initial_config_settings() -> None:
     finally:
         session.close()
 
+
 def get_session() -> Session:
     if SessionLocal is None:
         raise RuntimeError("Datenbank nicht initialisiert – init_db() zuerst aufrufen.")
@@ -425,10 +447,12 @@ def get_session() -> Session:
 
 # ── Seed-Daten ───────────────────────────────────────────────────────────────
 
+
 def _insert_default_rules():
     """Eingebaute Systemregeln einfügen (nur einmalig pro DB)."""
     import json as _json
-    from database.models import Rule, AppSettings
+
+    from database.models import AppSettings, Rule
 
     session = SessionLocal()
     try:
@@ -436,80 +460,119 @@ def _insert_default_rules():
             Rule(
                 name="Shimmer-Tinte in Vac-Füller vermeiden",
                 description="Shimmer-Partikel können den Vac-Mechanismus beschädigen.",
-                rule_type="hard", warn_level="blocked",
+                rule_type="hard",
+                warn_level="blocked",
                 condition_type="fill_system_ink_prop",
-                rule_group="ink_fill", auto_action="reject", score_delta=-90,
-                condition_data=_json.dumps({"fill_system": "vac", "prop": "has_shimmer", "value": True}),
+                rule_group="ink_fill",
+                auto_action="reject",
+                score_delta=-90,
+                condition_data=_json.dumps(
+                    {"fill_system": "vac", "prop": "has_shimmer", "value": True}
+                ),
                 is_system=True,
             ),
             Rule(
                 name="Pigmenttinte in Vac-Füller vermeiden",
                 description="Pigmentierte Tinten können den Vac-Mechanismus verstopfen.",
-                rule_type="hard", warn_level="blocked",
+                rule_type="hard",
+                warn_level="blocked",
                 condition_type="fill_system_ink_prop",
-                rule_group="ink_fill", auto_action="reject", score_delta=-90,
-                condition_data=_json.dumps({"fill_system": "vac", "prop": "is_pigment", "value": True}),
+                rule_group="ink_fill",
+                auto_action="reject",
+                score_delta=-90,
+                condition_data=_json.dumps(
+                    {"fill_system": "vac", "prop": "is_pigment", "value": True}
+                ),
                 is_system=True,
             ),
             Rule(
                 name="Shimmer-Tinte in Eyedropper",
                 description="Shimmer-Tinten können in Eyedropper-Füllern sedimentieren.",
-                rule_type="soft", warn_level="warning",
+                rule_type="soft",
+                warn_level="warning",
                 condition_type="fill_system_ink_prop",
-                rule_group="ink_fill", auto_action="warn", score_delta=-30,
-                condition_data=_json.dumps({"fill_system": "eyedropper", "prop": "has_shimmer", "value": True}),
+                rule_group="ink_fill",
+                auto_action="warn",
+                score_delta=-30,
+                condition_data=_json.dumps(
+                    {"fill_system": "eyedropper", "prop": "has_shimmer", "value": True}
+                ),
                 is_system=True,
             ),
             Rule(
                 name="EF-Feder: nasse Tinte bevorzugen",
                 description="Extra-feine Federn schreiben besser mit nassen Tinten (Nassskala ≥ 3).",
-                rule_type="soft", warn_level="info",
+                rule_type="soft",
+                warn_level="info",
                 condition_type="nib_size_wetness",
-                rule_group="nib", auto_action="warn", score_delta=-18,
+                rule_group="nib",
+                auto_action="warn",
+                score_delta=-18,
                 condition_data=_json.dumps({"nib_size": "EF", "wetness_min": 3}),
                 is_system=True,
             ),
             Rule(
                 name="Wasserfeste Tinte: Reinigungshinweis",
                 description="Wasserfeste Tinten erfordern intensive Reinigung.",
-                rule_type="soft", warn_level="info",
+                rule_type="soft",
+                warn_level="info",
                 condition_type="ink_prop_warning",
-                rule_group="maintenance", auto_action="warn", score_delta=-12,
+                rule_group="maintenance",
+                auto_action="warn",
+                score_delta=-12,
                 condition_data=_json.dumps({"prop": "is_waterproof", "value": True}),
                 is_system=True,
             ),
             Rule(
                 name="Grail-Füller: keine Shimmer-Tinte",
                 description="Grail Pens sollen standardmäßig keine Shimmer-Tinte bekommen.",
-                rule_type="soft", warn_level="critical",
+                rule_type="soft",
+                warn_level="critical",
                 condition_type="pen_tag_ink_prop",
-                rule_group="collector", auto_action="require_override", score_delta=-60,
-                condition_data=_json.dumps({"tag": "grail", "prop": "has_shimmer", "value": True}),
+                rule_group="collector",
+                auto_action="require_override",
+                score_delta=-60,
+                condition_data=_json.dumps(
+                    {"tag": "grail", "prop": "has_shimmer", "value": True}
+                ),
                 is_system=True,
             ),
             Rule(
                 name="Grail-Füller: keine schwer reinigbare Sheen-Tinte",
                 description="Grail Pens bevorzugen sichere, gut reinigbare Tinten.",
-                rule_type="soft", warn_level="warning",
+                rule_type="soft",
+                warn_level="warning",
                 condition_type="pen_tag_sheen_cleaning",
-                rule_group="collector", auto_action="warn", score_delta=-25,
+                rule_group="collector",
+                auto_action="warn",
+                score_delta=-25,
                 condition_data=_json.dumps({"tag": "grail", "cleaning_min": 4}),
                 is_system=True,
             ),
             Rule(
                 name="Stub/Flex: Sheen bevorzugen",
                 description="Breite oder flexible Federn zeigen Sheen/Shading besonders gut.",
-                rule_type="preference", warn_level="info",
+                rule_type="preference",
+                warn_level="info",
                 condition_type="nib_grind_prefers_ink_prop",
-                rule_group="nib", auto_action="allow", score_delta=-8,
-                condition_data=_json.dumps({"grinds": ["stub", "italic", "flex"], "props": ["has_sheen", "has_shading"]}),
+                rule_group="nib",
+                auto_action="allow",
+                score_delta=-8,
+                condition_data=_json.dumps(
+                    {
+                        "grinds": ["stub", "italic", "flex"],
+                        "props": ["has_sheen", "has_shading"],
+                    }
+                ),
                 is_system=True,
             ),
         ]
         # Systemregeln werden nur angelegt, wenn sie fehlen. Bestehende Systemregeln
         # dürfen Nutzer anpassen; diese Anpassungen werden beim Neustart nicht mehr
         # vom Katalog überschrieben.
-        existing_by_name = {r.name: r for r in session.query(Rule).filter_by(is_system=True).all()}
+        existing_by_name = {
+            r.name: r for r in session.query(Rule).filter_by(is_system=True).all()
+        }
         for r in rules:
             existing = existing_by_name.get(r.name)
             if existing:
@@ -521,25 +584,29 @@ def _insert_default_rules():
             else:
                 session.add(r)
 
-        from database.models import AppSettings
         import json as _json2
+
+        from database.models import AppSettings
+
         defaults = {
-            "cleaning_days_normal":  "28",
+            "cleaning_days_normal": "28",
             "cleaning_days_shimmer": "14",
             "cleaning_days_pigment": "10",
-            "cleaning_days_grail":   "21",
+            "cleaning_days_grail": "21",
             # Region & Währung (Schweiz als Standard)
-            "default_currency":            "CHF",
-            "locale_decimal_sep":          ".",
-            "locale_thousands_sep":        "'",
-            "locale_currency_position":    "before",
-            "locale_region":               "CH",
-            "exchange_rates_json": _json2.dumps({
-                "CHF": 1.0,
-                "EUR": 0.95,
-                "USD": 1.08,
-                "GBP": 0.81,
-            }),
+            "default_currency": "CHF",
+            "locale_decimal_sep": ".",
+            "locale_thousands_sep": "'",
+            "locale_currency_position": "before",
+            "locale_region": "CH",
+            "exchange_rates_json": _json2.dumps(
+                {
+                    "CHF": 1.0,
+                    "EUR": 0.95,
+                    "USD": 1.08,
+                    "GBP": 0.81,
+                }
+            ),
             # Expertensystem / Auto Mode
             "rules_enabled": "1",
             "full_auto_mode": "0",
@@ -574,25 +641,230 @@ def _insert_default_rules():
 def _insert_default_inks():
     """Legt die vom Nutzer analysierten Tinten als Startdaten an, ohne Dubletten zu erzeugen."""
     from datetime import datetime
+
     from database.models import Ink
+
     session = SessionLocal()
     try:
         rows = [
-            dict(brand="Diamine", name="Skull & Roses", color_type="Sheen-Monster", color_family="blue", color_hex="#1D2C73", wetness_level=4, has_sheen=True, sheen_level=5, sheen_color="rot", has_shimmer=False, feathering_level=4, shading_level=3, flow_level=4, saturation_level=5, cleaning_effort=4, max_days_in_pen=14, notes="Extrem sheen-lastig, ideal auf Tomoe River"),
-            dict(brand="Diamine", name="Writer’s Blood", color_type="Dunkles Rotbraun", color_family="red", color_hex="#5A1F2B", wetness_level=5, has_sheen=True, sheen_level=2, sheen_color="gold", has_shimmer=False, feathering_level=3, shading_level=1, flow_level=5, saturation_level=5, cleaning_effort=3, notes="Perfekt für trockene EF-Federn"),
-            dict(brand="Diamine", name="Communication Breakdown", color_type="Dusty Magenta/Violett", color_family="purple", color_hex="#7A4A63", wetness_level=3, has_sheen=True, sheen_level=1, has_shimmer=False, feathering_level=2, shading_level=4, flow_level=4, saturation_level=3, cleaning_effort=1, notes="Künstlerische Vintage-Farbe"),
-            dict(brand="Diamine", name="Earl Grey", color_type="Kühles Grau", color_family="grey", color_hex="#6C7075", wetness_level=2, has_sheen=False, sheen_level=0, has_shimmer=False, feathering_level=1, shading_level=4, flow_level=3, saturation_level=3, cleaning_effort=1, notes="Hervorragend für EF und Alltag"),
-            dict(brand="Diamine", name="Aurora Borealis", color_type="Petrol/Türkisgrün", color_family="teal", color_hex="#006D6F", wetness_level=4, has_sheen=True, sheen_level=1, sheen_color="rot", has_shimmer=False, feathering_level=1, shading_level=3, flow_level=5, saturation_level=4, cleaning_effort=1, notes="Einer der besten Allrounder"),
-            dict(brand="Pelikan Edelstein", name="Aventurine", color_type="Dunkelgrün", color_family="green", color_hex="#006B45", wetness_level=3, has_sheen=True, sheen_level=1, has_shimmer=False, feathering_level=1, shading_level=3, flow_level=4, saturation_level=4, cleaning_effort=1, notes="Elegantes Waldgrün"),
-            dict(brand="Pelikan Edelstein", name="Topaz", color_type="Türkisblau", color_family="turquoise", color_hex="#0099A8", wetness_level=3, has_sheen=False, sheen_level=0, has_shimmer=False, feathering_level=1, shading_level=4, flow_level=4, saturation_level=3, cleaning_effort=1, notes="Sehr sauberer Business-Türkis"),
-            dict(brand="Pelikan Edelstein", name="Sapphire", color_type="Royalblau", color_family="blue", color_hex="#1D3F91", wetness_level=3, has_sheen=True, sheen_level=1, sheen_color="rot", has_shimmer=False, feathering_level=1, shading_level=3, flow_level=4, saturation_level=4, cleaning_effort=1, notes="Seriös mit Tiefe"),
-            dict(brand="Pelikan Edelstein", name="Jade", color_type="Smaragdgrün", color_family="green", color_hex="#008B6B", wetness_level=3, has_sheen=False, sheen_level=0, has_shimmer=False, feathering_level=1, shading_level=3, flow_level=4, saturation_level=3, cleaning_effort=1, notes="Kühler als Aventurine"),
-            dict(brand="Caran d’Ache Chromatics", name="Magnetic Blue", color_type="Tiefblau", color_family="blue", color_hex="#003D8F", wetness_level=4, has_sheen=True, sheen_level=1, sheen_color="Gold/Rot", has_shimmer=False, feathering_level=2, shading_level=3, flow_level=5, saturation_level=4, cleaning_effort=3, notes="Sehr luxuriöser Fluss"),
-            dict(brand="Pilot Iroshizuku", name="Asa-gao", color_type="Klarblau", color_family="blue", color_hex="#2E52D1", wetness_level=5, has_sheen=True, sheen_level=1, sheen_color="rot", has_shimmer=False, feathering_level=1, shading_level=3, flow_level=5, saturation_level=4, cleaning_effort=1, notes="Extrem gute Schmierung, ideal für EF"),
-            dict(brand="Graf von Faber-Castell", name="Deep Sea Green", color_type="Petrolgrün", color_family="teal", color_hex="#234C4A", wetness_level=2, has_sheen=False, sheen_level=0, has_shimmer=False, feathering_level=1, shading_level=4, flow_level=3, saturation_level=3, cleaning_effort=1, notes="Edel, weich schattierend, extrem bürotauglich"),
+            dict(
+                brand="Diamine",
+                name="Skull & Roses",
+                color_type="Sheen-Monster",
+                color_family="blue",
+                color_hex="#1D2C73",
+                wetness_level=4,
+                has_sheen=True,
+                sheen_level=5,
+                sheen_color="rot",
+                has_shimmer=False,
+                feathering_level=4,
+                shading_level=3,
+                flow_level=4,
+                saturation_level=5,
+                cleaning_effort=4,
+                max_days_in_pen=14,
+                notes="Extrem sheen-lastig, ideal auf Tomoe River",
+            ),
+            dict(
+                brand="Diamine",
+                name="Writer’s Blood",
+                color_type="Dunkles Rotbraun",
+                color_family="red",
+                color_hex="#5A1F2B",
+                wetness_level=5,
+                has_sheen=True,
+                sheen_level=2,
+                sheen_color="gold",
+                has_shimmer=False,
+                feathering_level=3,
+                shading_level=1,
+                flow_level=5,
+                saturation_level=5,
+                cleaning_effort=3,
+                notes="Perfekt für trockene EF-Federn",
+            ),
+            dict(
+                brand="Diamine",
+                name="Communication Breakdown",
+                color_type="Dusty Magenta/Violett",
+                color_family="purple",
+                color_hex="#7A4A63",
+                wetness_level=3,
+                has_sheen=True,
+                sheen_level=1,
+                has_shimmer=False,
+                feathering_level=2,
+                shading_level=4,
+                flow_level=4,
+                saturation_level=3,
+                cleaning_effort=1,
+                notes="Künstlerische Vintage-Farbe",
+            ),
+            dict(
+                brand="Diamine",
+                name="Earl Grey",
+                color_type="Kühles Grau",
+                color_family="grey",
+                color_hex="#6C7075",
+                wetness_level=2,
+                has_sheen=False,
+                sheen_level=0,
+                has_shimmer=False,
+                feathering_level=1,
+                shading_level=4,
+                flow_level=3,
+                saturation_level=3,
+                cleaning_effort=1,
+                notes="Hervorragend für EF und Alltag",
+            ),
+            dict(
+                brand="Diamine",
+                name="Aurora Borealis",
+                color_type="Petrol/Türkisgrün",
+                color_family="teal",
+                color_hex="#006D6F",
+                wetness_level=4,
+                has_sheen=True,
+                sheen_level=1,
+                sheen_color="rot",
+                has_shimmer=False,
+                feathering_level=1,
+                shading_level=3,
+                flow_level=5,
+                saturation_level=4,
+                cleaning_effort=1,
+                notes="Einer der besten Allrounder",
+            ),
+            dict(
+                brand="Pelikan Edelstein",
+                name="Aventurine",
+                color_type="Dunkelgrün",
+                color_family="green",
+                color_hex="#006B45",
+                wetness_level=3,
+                has_sheen=True,
+                sheen_level=1,
+                has_shimmer=False,
+                feathering_level=1,
+                shading_level=3,
+                flow_level=4,
+                saturation_level=4,
+                cleaning_effort=1,
+                notes="Elegantes Waldgrün",
+            ),
+            dict(
+                brand="Pelikan Edelstein",
+                name="Topaz",
+                color_type="Türkisblau",
+                color_family="turquoise",
+                color_hex="#0099A8",
+                wetness_level=3,
+                has_sheen=False,
+                sheen_level=0,
+                has_shimmer=False,
+                feathering_level=1,
+                shading_level=4,
+                flow_level=4,
+                saturation_level=3,
+                cleaning_effort=1,
+                notes="Sehr sauberer Business-Türkis",
+            ),
+            dict(
+                brand="Pelikan Edelstein",
+                name="Sapphire",
+                color_type="Royalblau",
+                color_family="blue",
+                color_hex="#1D3F91",
+                wetness_level=3,
+                has_sheen=True,
+                sheen_level=1,
+                sheen_color="rot",
+                has_shimmer=False,
+                feathering_level=1,
+                shading_level=3,
+                flow_level=4,
+                saturation_level=4,
+                cleaning_effort=1,
+                notes="Seriös mit Tiefe",
+            ),
+            dict(
+                brand="Pelikan Edelstein",
+                name="Jade",
+                color_type="Smaragdgrün",
+                color_family="green",
+                color_hex="#008B6B",
+                wetness_level=3,
+                has_sheen=False,
+                sheen_level=0,
+                has_shimmer=False,
+                feathering_level=1,
+                shading_level=3,
+                flow_level=4,
+                saturation_level=3,
+                cleaning_effort=1,
+                notes="Kühler als Aventurine",
+            ),
+            dict(
+                brand="Caran d’Ache Chromatics",
+                name="Magnetic Blue",
+                color_type="Tiefblau",
+                color_family="blue",
+                color_hex="#003D8F",
+                wetness_level=4,
+                has_sheen=True,
+                sheen_level=1,
+                sheen_color="Gold/Rot",
+                has_shimmer=False,
+                feathering_level=2,
+                shading_level=3,
+                flow_level=5,
+                saturation_level=4,
+                cleaning_effort=3,
+                notes="Sehr luxuriöser Fluss",
+            ),
+            dict(
+                brand="Pilot Iroshizuku",
+                name="Asa-gao",
+                color_type="Klarblau",
+                color_family="blue",
+                color_hex="#2E52D1",
+                wetness_level=5,
+                has_sheen=True,
+                sheen_level=1,
+                sheen_color="rot",
+                has_shimmer=False,
+                feathering_level=1,
+                shading_level=3,
+                flow_level=5,
+                saturation_level=4,
+                cleaning_effort=1,
+                notes="Extrem gute Schmierung, ideal für EF",
+            ),
+            dict(
+                brand="Graf von Faber-Castell",
+                name="Deep Sea Green",
+                color_type="Petrolgrün",
+                color_family="teal",
+                color_hex="#234C4A",
+                wetness_level=2,
+                has_sheen=False,
+                sheen_level=0,
+                has_shimmer=False,
+                feathering_level=1,
+                shading_level=4,
+                flow_level=3,
+                saturation_level=3,
+                cleaning_effort=1,
+                notes="Edel, weich schattierend, extrem bürotauglich",
+            ),
         ]
         for data in rows:
-            exists = session.query(Ink).filter_by(brand=data["brand"], name=data["name"]).first()
+            exists = (
+                session.query(Ink)
+                .filter_by(brand=data["brand"], name=data["name"])
+                .first()
+            )
             if not exists:
                 session.add(Ink(purchase_date=datetime.now(), **data))
         session.commit()
@@ -601,6 +873,7 @@ def _insert_default_inks():
 
 
 # ── Schema-Migration ──────────────────────────────────────────────────────────
+
 
 def _sqlite_readonly_uri(path: Path) -> str:
     resolved = Path(path).resolve()
@@ -614,12 +887,15 @@ def verify_sqlite_integrity(path: Path, *, full: bool = True) -> None:
     if not path.is_file():
         raise FileNotFoundError(path)
     pragma = "integrity_check" if full else "quick_check"
-    with closing(
-        sqlite3.connect(_sqlite_readonly_uri(path), uri=True)
-    ) as connection:
-        rows = [str(row[0]).strip().lower() for row in connection.execute(f"PRAGMA {pragma}")]
+    with closing(sqlite3.connect(_sqlite_readonly_uri(path), uri=True)) as connection:
+        rows = [
+            str(row[0]).strip().lower()
+            for row in connection.execute(f"PRAGMA {pragma}")
+        ]
     if rows != ["ok"]:
-        raise RuntimeError(f"SQLite-{pragma} fehlgeschlagen: {rows or ['kein Ergebnis']}")
+        raise RuntimeError(
+            f"SQLite-{pragma} fehlgeschlagen: {rows or ['kein Ergebnis']}"
+        )
 
 
 def create_consistent_backup(source: Path, target: Path) -> Path:
@@ -693,167 +969,182 @@ def _alte_migrationsbackups_entfernen(backup_dir: Path) -> None:
         try:
             veraltet.unlink()
         except OSError as exc:
-            logger.debug("Altes Migrationsbackup %s bleibt liegen: %s",
-                         veraltet.name, exc)
+            logger.debug(
+                "Altes Migrationsbackup %s bleibt liegen: %s", veraltet.name, exc
+            )
             break
 
 
 def _migrate_schema():
     """Fügt neue Spalten hinzu ohne bestehende DB zu löschen."""
     from sqlalchemy import text
+
     migrations = [
-        ("pens",      "length_uncapped_mm",       "FLOAT"),
-        ("pens",      "length_posted_mm",         "FLOAT"),
-        ("pens",      "section_diameter_mm",      "FLOAT"),
-        ("pens",      "compatible_nibs",          "TEXT"),
-        ("pens",      "incompatible_nibs",         "TEXT"),
-        ("nibs",      "physical_size",             "VARCHAR(30)"),
-        ("nibs",      "is_proprietary",            "BOOLEAN DEFAULT 0"),
-        ("pens",      "ink_capacity_ml",           "FLOAT"),
-        ("pens",      "popularity_rating",         "INTEGER DEFAULT 3"),
-        ("pens",      "must_include_in_rotation",  "BOOLEAN DEFAULT 0"),
-        ("pens",      "fixed_ink_id",              "INTEGER"),
-        ("pens",      "rotation_role",             "VARCHAR(50) DEFAULT 'writer'"),
-        ("pens",      "rotation_theme",            "VARCHAR(50)"),
-        ("ink_loads", "volume_ml",                 "FLOAT"),
-        ("ink_loads", "is_fixed_pairing",          "BOOLEAN DEFAULT 0"),
-        ("pens",      "availability_status",      "VARCHAR(30) DEFAULT 'available'"),
-        ("pens",      "rotation_blocked",         "BOOLEAN DEFAULT 0"),
-        ("pens",      "blocked_until",            "DATETIME"),
-        ("pens",      "service_start_date",       "DATETIME"),
-        ("pens",      "service_days",             "INTEGER"),
-        ("pens",      "service_cost",             "FLOAT"),
-        ("pens",      "service_currency",         "VARCHAR(3)"),
-        ("pens",      "service_notes",            "TEXT"),
-        ("pens",      "purchase_currency",        "VARCHAR(3)"),
-        ("pens",      "market_currency",          "VARCHAR(3)"),
-        ("pens",      "insurance_currency",       "VARCHAR(3)"),
-        ("nibs",      "material",                 "VARCHAR(50)"),
+        ("pens", "length_uncapped_mm", "FLOAT"),
+        ("pens", "length_posted_mm", "FLOAT"),
+        ("pens", "section_diameter_mm", "FLOAT"),
+        ("pens", "compatible_nibs", "TEXT"),
+        ("pens", "incompatible_nibs", "TEXT"),
+        ("nibs", "physical_size", "VARCHAR(30)"),
+        ("nibs", "is_proprietary", "BOOLEAN DEFAULT 0"),
+        ("pens", "ink_capacity_ml", "FLOAT"),
+        ("pens", "popularity_rating", "INTEGER DEFAULT 3"),
+        ("pens", "must_include_in_rotation", "BOOLEAN DEFAULT 0"),
+        ("pens", "fixed_ink_id", "INTEGER"),
+        ("pens", "rotation_role", "VARCHAR(50) DEFAULT 'writer'"),
+        ("pens", "rotation_theme", "VARCHAR(50)"),
+        ("ink_loads", "volume_ml", "FLOAT"),
+        ("ink_loads", "is_fixed_pairing", "BOOLEAN DEFAULT 0"),
+        ("pens", "availability_status", "VARCHAR(30) DEFAULT 'available'"),
+        ("pens", "rotation_blocked", "BOOLEAN DEFAULT 0"),
+        ("pens", "blocked_until", "DATETIME"),
+        ("pens", "service_start_date", "DATETIME"),
+        ("pens", "service_days", "INTEGER"),
+        ("pens", "service_cost", "FLOAT"),
+        ("pens", "service_currency", "VARCHAR(3)"),
+        ("pens", "service_notes", "TEXT"),
+        ("pens", "purchase_currency", "VARCHAR(3)"),
+        ("pens", "market_currency", "VARCHAR(3)"),
+        ("pens", "insurance_currency", "VARCHAR(3)"),
+        ("nibs", "material", "VARCHAR(50)"),
         # 0.2.35: Trennung Format/Exemplar + zusätzliche Feel-Felder
-        ("nibs",      "format_id",                "INTEGER REFERENCES nib_formats(id)"),
-        ("nibs",      "source",                   "VARCHAR(100)"),
-        ("nibs",      "feed_type",                "VARCHAR(50)"),
-        ("nibs",      "feed_notes",               "TEXT"),
-        ("nibs",      "stiffness_level",          "INTEGER DEFAULT 4"),
-        ("nibs",      "tuning_notes",             "TEXT"),
-        ("nibs",      "label",                    "VARCHAR(120)"),
-        ("nibs",      "feedback_level",           "INTEGER DEFAULT 3"),
-        ("nib_formats", "compatible_with",       "TEXT"),
-        ("nib_formats", "notes",                 "TEXT"),
-        ("pen_nib_setups", "is_active",          "BOOLEAN DEFAULT 1"),
-        ("pen_nib_setups", "installed_date",     "DATETIME"),
-        ("pen_nib_setups", "removed_date",       "DATETIME"),
-        ("pen_nib_setups", "setup_label",        "VARCHAR(150)"),
-        ("pen_nib_setups", "install_reason",     "TEXT"),
-        ("pen_nib_setups", "removal_reason",     "TEXT"),
-        ("pen_nib_setups", "feed_type",          "VARCHAR(80)"),
-        ("pen_nib_setups", "feed_notes",         "TEXT"),
-        ("pen_nib_setups", "flow_level",         "INTEGER DEFAULT 3"),
+        ("nibs", "format_id", "INTEGER REFERENCES nib_formats(id)"),
+        ("nibs", "source", "VARCHAR(100)"),
+        ("nibs", "feed_type", "VARCHAR(50)"),
+        ("nibs", "feed_notes", "TEXT"),
+        ("nibs", "stiffness_level", "INTEGER DEFAULT 4"),
+        ("nibs", "tuning_notes", "TEXT"),
+        ("nibs", "label", "VARCHAR(120)"),
+        ("nibs", "feedback_level", "INTEGER DEFAULT 3"),
+        ("nib_formats", "compatible_with", "TEXT"),
+        ("nib_formats", "notes", "TEXT"),
+        ("pen_nib_setups", "is_active", "BOOLEAN DEFAULT 1"),
+        ("pen_nib_setups", "installed_date", "DATETIME"),
+        ("pen_nib_setups", "removed_date", "DATETIME"),
+        ("pen_nib_setups", "setup_label", "VARCHAR(150)"),
+        ("pen_nib_setups", "install_reason", "TEXT"),
+        ("pen_nib_setups", "removal_reason", "TEXT"),
+        ("pen_nib_setups", "feed_type", "VARCHAR(80)"),
+        ("pen_nib_setups", "feed_notes", "TEXT"),
+        ("pen_nib_setups", "flow_level", "INTEGER DEFAULT 3"),
         ("pen_nib_setups", "wetness_feel_level", "INTEGER DEFAULT 3"),
         ("pen_nib_setups", "stiffness_feel_level", "INTEGER DEFAULT 3"),
-        ("pen_nib_setups", "feedback_level",     "INTEGER DEFAULT 3"),
+        ("pen_nib_setups", "feedback_level", "INTEGER DEFAULT 3"),
         ("pen_nib_setups", "compatibility_notes", "TEXT"),
-        ("pen_nib_setups", "feel_notes",         "TEXT"),
-        ("pen_nib_setups", "created_at",         "DATETIME"),
-        ("pen_nib_setups", "updated_at",         "DATETIME"),
-        ("inks",      "purchase_currency",       "VARCHAR(3)"),
-        ("inks",      "reorder_threshold_ml",     "FLOAT"),
-        ("inks",      "reorder_url",              "VARCHAR(1000)"),
-        ("inks",      "reorder_note",             "TEXT"),
-        ("inks",      "is_empty",                 "BOOLEAN DEFAULT 0"),
-        ("inks",      "is_archived",              "BOOLEAN DEFAULT 0"),
-        ("inks",      "color_type",               "VARCHAR(100)"),
-        ("inks",      "sheen_level",              "INTEGER DEFAULT 0"),
-        ("inks",      "sheen_color",              "VARCHAR(50)"),
-        ("inks",      "feathering_level",         "INTEGER DEFAULT 2"),
-        ("inks",      "shading_level",            "INTEGER DEFAULT 3"),
-        ("inks",      "flow_level",               "INTEGER DEFAULT 3"),
-        ("inks",      "saturation_level",         "INTEGER DEFAULT 3"),
-        ("inks",      "character_notes",          "TEXT"),
-        ("inks",      "usage_tags",               "TEXT"),
-        ("papers",    "purchase_currency",       "VARCHAR(3)"),
-        ("papers",    "image_path",              "VARCHAR(500)"),
-        ("expenses",  "nib_id",                   "INTEGER"),
-        ("expenses",  "paper_id",                 "INTEGER"),
-        ("expenses",  "vendor",                   "VARCHAR(150)"),
-        ("expenses",  "order_number",             "VARCHAR(100)"),
-        ("expenses",  "payment_method",           "VARCHAR(80)"),
-        ("expenses",  "warranty_until",           "DATETIME"),
-        ("rules",     "rule_group",              "VARCHAR(50) DEFAULT 'rotation'"),
-        ("rules",     "score_delta",             "INTEGER"),
-        ("rules",     "auto_action",             "VARCHAR(30) DEFAULT 'warn'"),
-        ("override_logs", "decision_mode",       "VARCHAR(30) DEFAULT 'manual'"),
-        ("override_logs", "action",              "VARCHAR(50)"),
-        ("override_logs", "score_snapshot",      "INTEGER"),
-        ("override_logs", "explanation",         "TEXT"),
-        ("writing_samples", "title",            "VARCHAR(200)"),
-        ("writing_samples", "sample_type",      "VARCHAR(40) DEFAULT 'regular'"),
-        ("writing_samples", "nib_id",           "INTEGER"),
-        ("writing_samples", "written_at",       "DATETIME"),
-        ("writing_samples", "sample_text",      "TEXT"),
-        ("writing_samples", "line_width_mm",    "FLOAT"),
+        ("pen_nib_setups", "feel_notes", "TEXT"),
+        ("pen_nib_setups", "created_at", "DATETIME"),
+        ("pen_nib_setups", "updated_at", "DATETIME"),
+        ("inks", "purchase_currency", "VARCHAR(3)"),
+        ("inks", "reorder_threshold_ml", "FLOAT"),
+        ("inks", "reorder_url", "VARCHAR(1000)"),
+        ("inks", "reorder_note", "TEXT"),
+        ("inks", "is_empty", "BOOLEAN DEFAULT 0"),
+        ("inks", "is_archived", "BOOLEAN DEFAULT 0"),
+        ("inks", "color_type", "VARCHAR(100)"),
+        ("inks", "sheen_level", "INTEGER DEFAULT 0"),
+        ("inks", "sheen_color", "VARCHAR(50)"),
+        ("inks", "feathering_level", "INTEGER DEFAULT 2"),
+        ("inks", "shading_level", "INTEGER DEFAULT 3"),
+        ("inks", "flow_level", "INTEGER DEFAULT 3"),
+        ("inks", "saturation_level", "INTEGER DEFAULT 3"),
+        ("inks", "character_notes", "TEXT"),
+        ("inks", "usage_tags", "TEXT"),
+        ("papers", "purchase_currency", "VARCHAR(3)"),
+        ("papers", "image_path", "VARCHAR(500)"),
+        ("expenses", "nib_id", "INTEGER"),
+        ("expenses", "paper_id", "INTEGER"),
+        ("expenses", "vendor", "VARCHAR(150)"),
+        ("expenses", "order_number", "VARCHAR(100)"),
+        ("expenses", "payment_method", "VARCHAR(80)"),
+        ("expenses", "warranty_until", "DATETIME"),
+        ("rules", "rule_group", "VARCHAR(50) DEFAULT 'rotation'"),
+        ("rules", "score_delta", "INTEGER"),
+        ("rules", "auto_action", "VARCHAR(30) DEFAULT 'warn'"),
+        ("override_logs", "decision_mode", "VARCHAR(30) DEFAULT 'manual'"),
+        ("override_logs", "action", "VARCHAR(50)"),
+        ("override_logs", "score_snapshot", "INTEGER"),
+        ("override_logs", "explanation", "TEXT"),
+        ("writing_samples", "title", "VARCHAR(200)"),
+        ("writing_samples", "sample_type", "VARCHAR(40) DEFAULT 'regular'"),
+        ("writing_samples", "nib_id", "INTEGER"),
+        ("writing_samples", "written_at", "DATETIME"),
+        ("writing_samples", "sample_text", "TEXT"),
+        ("writing_samples", "line_width_mm", "FLOAT"),
         ("writing_samples", "dry_time_seconds", "FLOAT"),
         ("writing_samples", "feathering_level", "INTEGER DEFAULT 1"),
         ("writing_samples", "bleedthrough_level", "INTEGER DEFAULT 1"),
-        ("writing_samples", "shading_level",    "INTEGER DEFAULT 3"),
-        ("writing_samples", "sheen_level",      "INTEGER DEFAULT 0"),
-        ("writing_samples", "flow_level",       "INTEGER DEFAULT 3"),
-        ("writing_samples", "feedback_level",   "INTEGER DEFAULT 3"),
-        ("writing_samples", "overall_rating",   "INTEGER DEFAULT 3"),
-        ("writing_samples", "tags",             "TEXT"),
-        ("writing_samples", "updated_at",       "DATETIME"),
-        ("cleaning_logs", "pen_id",             "INTEGER"),
-        ("cleaning_logs", "ink_id",             "INTEGER"),
-        ("cleaning_logs", "cleaned_at",         "DATETIME"),
-        ("cleaning_logs", "duration_minutes",   "FLOAT"),
-        ("cleaning_logs", "difficulty_level",   "INTEGER DEFAULT 3"),
-        ("cleaning_logs", "flush_cycles",       "INTEGER"),
-        ("cleaning_logs", "cleaner_used",       "VARCHAR(120)"),
-        ("cleaning_logs", "result",             "VARCHAR(50)"),
-        ("cleaning_logs", "notes",              "TEXT"),
-        ("cleaning_logs", "created_at",         "DATETIME"),
-        ("cleaning_logs", "updated_at",         "DATETIME"),
-        ("wishlist_items", "item_type",          "VARCHAR(30) DEFAULT 'pen'"),
-        ("wishlist_items", "title",              "VARCHAR(200)"),
-        ("wishlist_items", "brand",              "VARCHAR(100)"),
-        ("wishlist_items", "model",              "VARCHAR(150)"),
-        ("wishlist_items", "variant",            "VARCHAR(150)"),
-        ("wishlist_items", "status",             "VARCHAR(30) DEFAULT 'wish'"),
-        ("wishlist_items", "priority",           "INTEGER DEFAULT 3"),
-        ("wishlist_items", "desired_price",      "FLOAT"),
-        ("wishlist_items", "expected_price",     "FLOAT"),
-        ("wishlist_items", "actual_price",       "FLOAT"),
-        ("wishlist_items", "currency",           "VARCHAR(3)"),
-        ("wishlist_items", "shipping",           "FLOAT"),
-        ("wishlist_items", "customs",            "FLOAT"),
-        ("wishlist_items", "shop",               "VARCHAR(150)"),
-        ("wishlist_items", "url",                "VARCHAR(1000)"),
-        ("wishlist_items", "reason",             "TEXT"),
-        ("wishlist_items", "notes",              "TEXT"),
-        ("wishlist_items", "article_card_path",  "VARCHAR(1000)"),
-        ("wishlist_items", "bought_date",        "DATETIME"),
+        ("writing_samples", "shading_level", "INTEGER DEFAULT 3"),
+        ("writing_samples", "sheen_level", "INTEGER DEFAULT 0"),
+        ("writing_samples", "flow_level", "INTEGER DEFAULT 3"),
+        ("writing_samples", "feedback_level", "INTEGER DEFAULT 3"),
+        ("writing_samples", "overall_rating", "INTEGER DEFAULT 3"),
+        ("writing_samples", "tags", "TEXT"),
+        ("writing_samples", "updated_at", "DATETIME"),
+        ("cleaning_logs", "pen_id", "INTEGER"),
+        ("cleaning_logs", "ink_id", "INTEGER"),
+        ("cleaning_logs", "cleaned_at", "DATETIME"),
+        ("cleaning_logs", "duration_minutes", "FLOAT"),
+        ("cleaning_logs", "difficulty_level", "INTEGER DEFAULT 3"),
+        ("cleaning_logs", "flush_cycles", "INTEGER"),
+        ("cleaning_logs", "cleaner_used", "VARCHAR(120)"),
+        ("cleaning_logs", "result", "VARCHAR(50)"),
+        ("cleaning_logs", "notes", "TEXT"),
+        ("cleaning_logs", "created_at", "DATETIME"),
+        ("cleaning_logs", "updated_at", "DATETIME"),
+        ("wishlist_items", "item_type", "VARCHAR(30) DEFAULT 'pen'"),
+        ("wishlist_items", "title", "VARCHAR(200)"),
+        ("wishlist_items", "brand", "VARCHAR(100)"),
+        ("wishlist_items", "model", "VARCHAR(150)"),
+        ("wishlist_items", "variant", "VARCHAR(150)"),
+        ("wishlist_items", "status", "VARCHAR(30) DEFAULT 'wish'"),
+        ("wishlist_items", "priority", "INTEGER DEFAULT 3"),
+        ("wishlist_items", "desired_price", "FLOAT"),
+        ("wishlist_items", "expected_price", "FLOAT"),
+        ("wishlist_items", "actual_price", "FLOAT"),
+        ("wishlist_items", "currency", "VARCHAR(3)"),
+        ("wishlist_items", "shipping", "FLOAT"),
+        ("wishlist_items", "customs", "FLOAT"),
+        ("wishlist_items", "shop", "VARCHAR(150)"),
+        ("wishlist_items", "url", "VARCHAR(1000)"),
+        ("wishlist_items", "reason", "TEXT"),
+        ("wishlist_items", "notes", "TEXT"),
+        ("wishlist_items", "article_card_path", "VARCHAR(1000)"),
+        ("wishlist_items", "bought_date", "DATETIME"),
         ("wishlist_items", "created_object_type", "VARCHAR(30)"),
-        ("wishlist_items", "created_object_id",  "INTEGER"),
-        ("wishlist_items", "created_at",         "DATETIME"),
-        ("wishlist_items", "updated_at",         "DATETIME"),
+        ("wishlist_items", "created_object_id", "INTEGER"),
+        ("wishlist_items", "created_at", "DATETIME"),
+        ("wishlist_items", "updated_at", "DATETIME"),
     ]
     with engine.begin() as conn:
         for table, column, coltype in migrations:
-            existing = [row[1] for row in conn.execute(text(f"PRAGMA table_info({table})"))]
+            existing = [
+                row[1] for row in conn.execute(text(f"PRAGMA table_info({table})"))
+            ]
             if column not in existing:
                 conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {coltype}"))
         # schema_version ist bewusst als AppSetting gespeichert, damit spätere
         # Migrationen nachvollziehbar bleiben. Tabelle existiert durch create_all().
-        existing_settings = [row[1] for row in conn.execute(text("PRAGMA table_info(app_settings)"))]
+        existing_settings = [
+            row[1] for row in conn.execute(text("PRAGMA table_info(app_settings)"))
+        ]
         if "key" in existing_settings and "value" in existing_settings:
-            has_version = conn.execute(text("SELECT value FROM app_settings WHERE key='schema_version'")).fetchone()
+            has_version = conn.execute(
+                text("SELECT value FROM app_settings WHERE key='schema_version'")
+            ).fetchone()
             if has_version is None:
-                conn.execute(text("INSERT INTO app_settings(key, value) VALUES ('schema_version', :schema_version)"), {"schema_version": SCHEMA_VERSION})
+                conn.execute(
+                    text(
+                        "INSERT INTO app_settings(key, value) VALUES ('schema_version', :schema_version)"
+                    ),
+                    {"schema_version": SCHEMA_VERSION},
+                )
             else:
-                conn.execute(text("UPDATE app_settings SET value=:schema_version WHERE key='schema_version'"), {"schema_version": SCHEMA_VERSION})
-
-
-
+                conn.execute(
+                    text(
+                        "UPDATE app_settings SET value=:schema_version WHERE key='schema_version'"
+                    ),
+                    {"schema_version": SCHEMA_VERSION},
+                )
 
 
 def _table_columns(conn, table: str) -> set[str]:
@@ -892,37 +1183,88 @@ def _migrate_legacy_writing_samples() -> None:
         if "title" not in cols:
             return
 
-        written_at_update = text(
-            "UPDATE writing_samples "
-            "SET written_at = COALESCE(created_at, :now) "
-            "WHERE written_at IS NULL"
-        ) if "created_at" in cols else text(
-            "UPDATE writing_samples SET written_at = :now WHERE written_at IS NULL"
+        written_at_update = (
+            text(
+                "UPDATE writing_samples "
+                "SET written_at = COALESCE(created_at, :now) "
+                "WHERE written_at IS NULL"
+            )
+            if "created_at" in cols
+            else text(
+                "UPDATE writing_samples SET written_at = :now WHERE written_at IS NULL"
+            )
         )
-        updated_at_update = text(
-            "UPDATE writing_samples "
-            "SET updated_at = COALESCE(created_at, :now) "
-            "WHERE updated_at IS NULL"
-        ) if "created_at" in cols else text(
-            "UPDATE writing_samples SET updated_at = :now WHERE updated_at IS NULL"
+        updated_at_update = (
+            text(
+                "UPDATE writing_samples "
+                "SET updated_at = COALESCE(created_at, :now) "
+                "WHERE updated_at IS NULL"
+            )
+            if "created_at" in cols
+            else text(
+                "UPDATE writing_samples SET updated_at = :now WHERE updated_at IS NULL"
+            )
         )
         updates = [
-            ("sample_type", text("UPDATE writing_samples SET sample_type = 'regular' WHERE sample_type IS NULL")),
+            (
+                "sample_type",
+                text(
+                    "UPDATE writing_samples SET sample_type = 'regular' WHERE sample_type IS NULL"
+                ),
+            ),
             ("written_at", written_at_update),
-            ("feathering_level", text("UPDATE writing_samples SET feathering_level = 1 WHERE feathering_level IS NULL")),
-            ("bleedthrough_level", text("UPDATE writing_samples SET bleedthrough_level = 1 WHERE bleedthrough_level IS NULL")),
-            ("shading_level", text("UPDATE writing_samples SET shading_level = 3 WHERE shading_level IS NULL")),
-            ("sheen_level", text("UPDATE writing_samples SET sheen_level = 0 WHERE sheen_level IS NULL")),
-            ("flow_level", text("UPDATE writing_samples SET flow_level = 3 WHERE flow_level IS NULL")),
-            ("feedback_level", text("UPDATE writing_samples SET feedback_level = 3 WHERE feedback_level IS NULL")),
-            ("overall_rating", text("UPDATE writing_samples SET overall_rating = 3 WHERE overall_rating IS NULL")),
+            (
+                "feathering_level",
+                text(
+                    "UPDATE writing_samples SET feathering_level = 1 WHERE feathering_level IS NULL"
+                ),
+            ),
+            (
+                "bleedthrough_level",
+                text(
+                    "UPDATE writing_samples SET bleedthrough_level = 1 WHERE bleedthrough_level IS NULL"
+                ),
+            ),
+            (
+                "shading_level",
+                text(
+                    "UPDATE writing_samples SET shading_level = 3 WHERE shading_level IS NULL"
+                ),
+            ),
+            (
+                "sheen_level",
+                text(
+                    "UPDATE writing_samples SET sheen_level = 0 WHERE sheen_level IS NULL"
+                ),
+            ),
+            (
+                "flow_level",
+                text(
+                    "UPDATE writing_samples SET flow_level = 3 WHERE flow_level IS NULL"
+                ),
+            ),
+            (
+                "feedback_level",
+                text(
+                    "UPDATE writing_samples SET feedback_level = 3 WHERE feedback_level IS NULL"
+                ),
+            ),
+            (
+                "overall_rating",
+                text(
+                    "UPDATE writing_samples SET overall_rating = 3 WHERE overall_rating IS NULL"
+                ),
+            ),
             ("updated_at", updated_at_update),
         ]
         for column, statement in updates:
             if column in cols:
                 conn.execute(statement, {"now": now})
 
-        rows = conn.execute(text("""
+        rows = (
+            conn.execute(
+                text(
+                    """
             SELECT ws.id,
                    COALESCE(ws.title, '') AS title,
                    COALESCE(ws.notes, '') AS notes,
@@ -933,7 +1275,12 @@ def _migrate_legacy_writing_samples() -> None:
             LEFT JOIN pens p ON p.id = ws.pen_id
             LEFT JOIN inks i ON i.id = ws.ink_id
             LEFT JOIN papers pa ON pa.id = ws.paper_id
-        """)).mappings().all()
+        """
+                )
+            )
+            .mappings()
+            .all()
+        )
         has_nib_desc = "nib_desc" in cols
         for row in rows:
             parts: list[str] = []
@@ -943,9 +1290,13 @@ def _migrate_legacy_writing_samples() -> None:
             for part in (pen, ink, paper):
                 if part:
                     parts.append(part)
-            title = (row["title"] or "").strip() or (" · ".join(parts) if parts else f"Schreibprobe #{row['id']}")
+            title = (row["title"] or "").strip() or (
+                " · ".join(parts) if parts else f"Schreibprobe #{row['id']}"
+            )
             conn.execute(
-                text("UPDATE writing_samples SET title=:title WHERE id=:id AND (title IS NULL OR TRIM(title)='')"),
+                text(
+                    "UPDATE writing_samples SET title=:title WHERE id=:id AND (title IS NULL OR TRIM(title)='')"
+                ),
                 {"title": title, "id": row["id"]},
             )
             if has_nib_desc:
@@ -956,8 +1307,13 @@ def _migrate_legacy_writing_samples() -> None:
                 nib_desc = (nib_desc or "").strip()
                 notes = (row["notes"] or "").strip()
                 if nib_desc and "Legacy-Feder:" not in notes:
-                    merged = (notes + "\n\n" if notes else "") + f"Legacy-Feder: {nib_desc}"
-                    conn.execute(text("UPDATE writing_samples SET notes=:notes WHERE id=:id"), {"notes": merged, "id": row["id"]})
+                    merged = (
+                        notes + "\n\n" if notes else ""
+                    ) + f"Legacy-Feder: {nib_desc}"
+                    conn.execute(
+                        text("UPDATE writing_samples SET notes=:notes WHERE id=:id"),
+                        {"notes": merged, "id": row["id"]},
+                    )
 
 
 def _migrate_legacy_nib_change_events() -> None:
@@ -972,28 +1328,51 @@ def _migrate_legacy_nib_change_events() -> None:
         return
     now = datetime.now().isoformat(sep=" ", timespec="seconds")
     with engine.begin() as conn:
-        if not _table_exists(conn, "nib_change_events") or not _table_exists(conn, "pen_nib_setups"):
+        if not _table_exists(conn, "nib_change_events") or not _table_exists(
+            conn, "pen_nib_setups"
+        ):
             return
-        events = conn.execute(text("""
+        events = (
+            conn.execute(
+                text(
+                    """
             SELECT id, pen_id, nib_id, nib_label, changed_date, reason
             FROM nib_change_events
             WHERE pen_id IS NOT NULL AND nib_id IS NOT NULL
             ORDER BY pen_id, changed_date, id
-        """)).mappings().all()
+        """
+                )
+            )
+            .mappings()
+            .all()
+        )
         by_pen: dict[int, list[dict]] = {}
         for event in events:
             by_pen.setdefault(int(event["pen_id"]), []).append(dict(event))
         for pen_id, rows in by_pen.items():
             for idx, event in enumerate(rows):
                 installed = event.get("changed_date") or now
-                removed = rows[idx + 1].get("changed_date") if idx + 1 < len(rows) else None
-                exists = conn.execute(text("""
+                removed = (
+                    rows[idx + 1].get("changed_date") if idx + 1 < len(rows) else None
+                )
+                exists = conn.execute(
+                    text(
+                        """
                     SELECT id FROM pen_nib_setups
                     WHERE pen_id=:pen_id AND nib_id=:nib_id AND COALESCE(installed_date, '') = COALESCE(:installed, '')
-                """), {"pen_id": pen_id, "nib_id": event["nib_id"], "installed": installed}).fetchone()
+                """
+                    ),
+                    {
+                        "pen_id": pen_id,
+                        "nib_id": event["nib_id"],
+                        "installed": installed,
+                    },
+                ).fetchone()
                 if exists:
                     continue
-                conn.execute(text("""
+                conn.execute(
+                    text(
+                        """
                     INSERT INTO pen_nib_setups(
                         pen_id, nib_id, is_active, installed_date, removed_date,
                         setup_label, install_reason, removal_reason,
@@ -1005,18 +1384,25 @@ def _migrate_legacy_nib_change_events() -> None:
                         3, 3, 3, 3,
                         :feel_notes, :now, :now
                     )
-                """), {
-                    "pen_id": pen_id,
-                    "nib_id": event["nib_id"],
-                    "is_active": 1 if removed is None else 0,
-                    "installed": installed,
-                    "removed": removed,
-                    "label": event.get("nib_label") or None,
-                    "reason": event.get("reason") or "Aus alter Federhistorie migriert.",
-                    "removal_reason": "Durch späteren Federwechsel ersetzt." if removed else None,
-                    "feel_notes": "Aus v0.2.59 nib_change_events in pen_nib_setups übernommen.",
-                    "now": now,
-                })
+                """
+                    ),
+                    {
+                        "pen_id": pen_id,
+                        "nib_id": event["nib_id"],
+                        "is_active": 1 if removed is None else 0,
+                        "installed": installed,
+                        "removed": removed,
+                        "label": event.get("nib_label") or None,
+                        "reason": event.get("reason")
+                        or "Aus alter Federhistorie migriert.",
+                        "removal_reason": (
+                            "Durch späteren Federwechsel ersetzt." if removed else None
+                        ),
+                        "feel_notes": "Aus v0.2.59 nib_change_events in pen_nib_setups übernommen.",
+                        "now": now,
+                    },
+                )
+
 
 def _migrate_nib_formats() -> None:
     """Stellt sicher, dass jede bestehende Nib einem NibFormat zugeordnet ist.
@@ -1028,6 +1414,7 @@ def _migrate_nib_formats() -> None:
     - Idempotent: läuft bei jedem Start, ändert aber nichts, wenn alles passt.
     """
     from database.models import Nib, NibFormat
+
     if SessionLocal is None:
         return
     session = SessionLocal()
@@ -1038,9 +1425,11 @@ def _migrate_nib_formats() -> None:
         # Format-Cache: (mfr_lower, phys_lower, prop) -> NibFormat
         cache: dict[tuple, NibFormat] = {}
         for fmt in session.query(NibFormat).all():
-            key = ((fmt.manufacturer or "").strip().lower(),
-                   (fmt.physical_size or "").strip().lower(),
-                   bool(fmt.is_proprietary))
+            key = (
+                (fmt.manufacturer or "").strip().lower(),
+                (fmt.physical_size or "").strip().lower(),
+                bool(fmt.is_proprietary),
+            )
             cache[key] = fmt
         changed = False
         for nib in nibs:
@@ -1058,7 +1447,8 @@ def _migrate_nib_formats() -> None:
                             physical_size=phys or None,
                             is_proprietary=prop,
                         )
-                        session.add(fmt); session.flush()
+                        session.add(fmt)
+                        session.flush()
                         cache[key] = fmt
                     nib.format_id = fmt.id
                     changed = True
@@ -1081,6 +1471,7 @@ def _migrate_pen_nib_setups() -> None:
     erzeugt. Das alte Pen.nib_id bleibt als Backward-Compatible Cache erhalten.
     """
     from database.models import Pen, PenNibSetup
+
     if SessionLocal is None:
         return
     session = SessionLocal()
@@ -1104,8 +1495,12 @@ def _migrate_pen_nib_setups() -> None:
                 feed_notes=getattr(nib, "feed_notes", None) if nib else None,
                 flow_level=3,
                 wetness_feel_level=3,
-                stiffness_feel_level=int(getattr(nib, "stiffness_level", 3) or 3) if nib else 3,
-                feedback_level=int(getattr(nib, "feedback_level", 3) or 3) if nib else 3,
+                stiffness_feel_level=(
+                    int(getattr(nib, "stiffness_level", 3) or 3) if nib else 3
+                ),
+                feedback_level=(
+                    int(getattr(nib, "feedback_level", 3) or 3) if nib else 3
+                ),
                 feel_notes="Automatisch aus vorhandener Füller-Feder-Zuweisung migriert.",
             )
             session.add(setup)
@@ -1118,10 +1513,8 @@ def _migrate_pen_nib_setups() -> None:
         session.close()
 
 
-
-
-
 # ── Reset-Funktionen ─────────────────────────────────────────────────────────
+
 
 def reset_inkloads(keep_history: bool = True) -> int:
     """
@@ -1130,7 +1523,9 @@ def reset_inkloads(keep_history: bool = True) -> int:
     Gibt Anzahl betroffener Einträge zurück.
     """
     from datetime import datetime
+
     from database.models import InkLoad
+
     session = SessionLocal()
     try:
         now = datetime.now()
@@ -1154,6 +1549,7 @@ def reset_ink_levels() -> int:
     Gibt Anzahl betroffener Tinten zurück.
     """
     from database.models import Ink
+
     session = SessionLocal()
     try:
         inks = session.query(Ink).all()
@@ -1175,6 +1571,7 @@ def reset_pen_status() -> int:
     Gibt Anzahl betroffener Füller zurück.
     """
     from database.models import Pen
+
     session = SessionLocal()
     try:
         pens = session.query(Pen).all()
@@ -1199,7 +1596,20 @@ def factory_reset_userdata() -> None:
     Systemregeln und AppSettings bleiben erhalten.
     NICHT rückgängig machbar – Backup vorher erstellen!
     """
-    from database.models import InkLoad, Expense, OverrideLog, Pen, Ink, Nib, NibFormat, PenNibSetup, Paper, WishlistItem, WritingSample
+    from database.models import (
+        Expense,
+        Ink,
+        InkLoad,
+        Nib,
+        NibFormat,
+        OverrideLog,
+        Paper,
+        Pen,
+        PenNibSetup,
+        WishlistItem,
+        WritingSample,
+    )
+
     session = SessionLocal()
     try:
         session.query(OverrideLog).delete()

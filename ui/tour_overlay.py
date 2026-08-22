@@ -9,21 +9,28 @@ Robust: arbeitet ausschließlich mit normalem Alpha-Blending (4 Rechtecke
 um das Target malen), kein `CompositionMode_Clear` – läuft so auf Linux
 und Windows gleich.
 """
+
 from __future__ import annotations
 
-from ui.ui_scale import scale_px
-from ui import theme
-from i18n.translator import t
-
-from PySide6.QtCore import Qt, Signal, QRect, QEvent
-from PySide6.QtGui import QPainter, QColor, QPen, QKeySequence, QShortcut
+from PySide6.QtCore import QEvent, QRect, Qt, Signal
+from PySide6.QtGui import QColor, QKeySequence, QPainter, QPen, QShortcut
 from PySide6.QtWidgets import (
-    QWidget, QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
 )
+
+from i18n.translator import t
+from ui import theme
+from ui.ui_scale import scale_px
 
 
 class TourBubble(QFrame):
     """Erklär-Karte mit Titel, Text und Nav-Buttons."""
+
     next_clicked = Signal()
     back_clicked = Signal()
     skip_clicked = Signal()
@@ -69,23 +76,34 @@ class TourBubble(QFrame):
         nav.addWidget(self._next_btn)
         lay.addLayout(nav)
 
-    def update_content(self, title: str, body: str,
-                       show_back: bool, is_last: bool,
-                       next_label: str | None = None,
-                       skip_label: str | None = None) -> None:
+    def update_content(
+        self,
+        title: str,
+        body: str,
+        show_back: bool,
+        is_last: bool,
+        next_label: str | None = None,
+        skip_label: str | None = None,
+    ) -> None:
         self._title_lbl.setText(title)
         self._body_lbl.setText(body)
         self._back_btn.setVisible(show_back)
-        self._next_btn.setText(next_label or (t("tour.buttons.done") if is_last else t("tour.buttons.next")))
+        self._next_btn.setText(
+            next_label
+            or (t("tour.buttons.done") if is_last else t("tour.buttons.next"))
+        )
         if skip_label is not None:
             self._skip_btn.setText(skip_label)
         else:
-            self._skip_btn.setText(t("tour.buttons.finish_abort") if is_last else t("tour.buttons.abort"))
+            self._skip_btn.setText(
+                t("tour.buttons.finish_abort") if is_last else t("tour.buttons.abort")
+            )
         self.adjustSize()
 
 
 class SpotlightOverlay(QWidget):
     """Vollflächiges Tour-Overlay über dem Hauptfenster."""
+
     next_clicked = Signal()
     back_clicked = Signal()
     skip_clicked = Signal()
@@ -131,7 +149,10 @@ class SpotlightOverlay(QWidget):
         self.hide()
 
     def eventFilter(self, obj, event):
-        if obj is self.parentWidget() and event.type() in (QEvent.Type.Resize, QEvent.Type.Show):
+        if obj is self.parentWidget() and event.type() in (
+            QEvent.Type.Resize,
+            QEvent.Type.Show,
+        ):
             self.resize(obj.size())
             self._position_bubble()
             self._position_abort_button()
@@ -139,19 +160,27 @@ class SpotlightOverlay(QWidget):
         return super().eventFilter(obj, event)
 
     # ── öffentliche API ─────────────────────────────────────────────────
-    def show_step(self, *, title: str, body: str,
-                  target_rect: QRect | None,
-                  show_back: bool, is_last: bool,
-                  pass_through: bool = False,
-                  next_label: str | None = None,
-                  skip_label: str | None = None) -> None:
+    def show_step(
+        self,
+        *,
+        title: str,
+        body: str,
+        target_rect: QRect | None,
+        show_back: bool,
+        is_last: bool,
+        pass_through: bool = False,
+        next_label: str | None = None,
+        skip_label: str | None = None,
+    ) -> None:
         self._target_rect = target_rect
         self._pass_through = pass_through
         # Maus-Events bei interaktiven Schritten durchlassen (außer auf der Bubble);
         # die Bubble bekommt Klicks trotzdem, weil sie ein eigenes Kind-Widget ist
         # und Qt das Hit-Testing pro Widget macht.
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, pass_through)
-        self.bubble.update_content(title, body, show_back, is_last, next_label, skip_label)
+        self.bubble.update_content(
+            title, body, show_back, is_last, next_label, skip_label
+        )
         if self.parentWidget() is not None:
             self.resize(self.parentWidget().size())
         self.raise_()
@@ -204,8 +233,9 @@ class SpotlightOverlay(QWidget):
             return
 
         # Padding um das Target legen
-        halo = tr.adjusted(-self.HALO_PADDING, -self.HALO_PADDING,
-                           self.HALO_PADDING, self.HALO_PADDING)
+        halo = tr.adjusted(
+            -self.HALO_PADDING, -self.HALO_PADDING, self.HALO_PADDING, self.HALO_PADDING
+        )
         halo = halo.intersected(self.rect())
 
         # 4 Rechtecke außenherum abdunkeln – einfacher und plattform-stabil
@@ -215,14 +245,21 @@ class SpotlightOverlay(QWidget):
             p.fillRect(0, 0, w, halo.top(), self._dim_color())
         # Unten
         if halo.bottom() < h:
-            p.fillRect(0, halo.bottom() + 1, w, h - halo.bottom() - 1, self._dim_color())
+            p.fillRect(
+                0, halo.bottom() + 1, w, h - halo.bottom() - 1, self._dim_color()
+            )
         # Links
         if halo.left() > 0:
             p.fillRect(0, halo.top(), halo.left(), halo.height(), self._dim_color())
         # Rechts
         if halo.right() < w:
-            p.fillRect(halo.right() + 1, halo.top(),
-                       w - halo.right() - 1, halo.height(), self._dim_color())
+            p.fillRect(
+                halo.right() + 1,
+                halo.top(),
+                w - halo.right() - 1,
+                halo.height(),
+                self._dim_color(),
+            )
 
         # Rahmen um das Target
         pen = QPen(self._halo_color(), self.HALO_WIDTH)

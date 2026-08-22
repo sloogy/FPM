@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import logging
-logger = logging.getLogger(__name__)
-
 import os
 import shutil
 import stat
@@ -17,20 +15,22 @@ from updater.common import (
     backup_current_zip,
     current_exe_filename,
     enable_utf8_console,
-    stable_exe_filename,
-    update_target_exe_filename,
     find_staged_root,
     installation_marker_path,
     is_windows,
     read_check_result,
+    stable_exe_filename,
     staging_dir_for,
+    update_target_exe_filename,
     updates_dir,
 )
 
+logger = logging.getLogger(__name__)
+
 
 EXCLUDE = (
-    "data",        # DB, Settings, Backups
-    "updates",     # update cache/backups behalten
+    "data",  # DB, Settings, Backups
+    "updates",  # update cache/backups behalten
     ".git",
     "__pycache__",
 )
@@ -40,6 +40,7 @@ def read_marker(staging: Path) -> dict:
     marker = staging / "_update_marker.json"
     if marker.exists():
         import json
+
         return json.loads(marker.read_text(encoding="utf-8"))
     return {}
 
@@ -134,11 +135,13 @@ def _staged_target_binary(src_root: Path) -> Path | None:
     Zielnamen. Damit können alte versionierte Portable-Builds sauber auf
     ``FountainPenManager.exe``/``FountainPenManager`` migriert werden.
     """
-    for target_name in dict.fromkeys((
-        update_target_exe_filename(),
-        current_exe_filename(),
-        stable_exe_filename(),
-    )):
+    for target_name in dict.fromkeys(
+        (
+            update_target_exe_filename(),
+            current_exe_filename(),
+            stable_exe_filename(),
+        )
+    ):
         candidate = src_root / target_name
         if candidate.is_file():
             return candidate
@@ -162,7 +165,9 @@ def _restart_after_update(src_root: Path) -> None:
     In Tests oder explizit deaktiviertem Modus wird nicht neu gestartet, damit
     CI-Läufe nicht hängen bleiben.
     """
-    if os.environ.get("FPM_UPDATER_NO_RESTART") or os.environ.get("PYTEST_CURRENT_TEST"):
+    if os.environ.get("FPM_UPDATER_NO_RESTART") or os.environ.get(
+        "PYTEST_CURRENT_TEST"
+    ):
         return
     try:
         if getattr(sys, "frozen", False):
@@ -170,7 +175,11 @@ def _restart_after_update(src_root: Path) -> None:
             if exe.exists():
                 subprocess.Popen([str(exe)], cwd=str(app_dir()), close_fds=True)
         else:
-            subprocess.Popen([sys.executable, str(app_dir() / "main.py")], cwd=str(app_dir()), close_fds=True)
+            subprocess.Popen(
+                [sys.executable, str(app_dir() / "main.py")],
+                cwd=str(app_dir()),
+                close_fds=True,
+            )
     except Exception as e:
         logger.warning("App-Neustart nach Update fehlgeschlagen: %s", e)
 
@@ -287,16 +296,13 @@ pause
 exit /b 1
 """
     return (
-        template
-        .replace("__LOG__", log)
+        template.replace("__LOG__", log)
         .replace("__SRC__", src)
         .replace("__DST__", dst)
         .replace("__EXE__", exe)
         .replace("__LAUNCHEXE__", launch)
         .replace("__LAUNCHPATH__", launch_path)
     )
-
-
 
 
 def _read_installation_marker() -> dict:
@@ -322,7 +328,7 @@ def _windows_cmd_quote(value: str) -> str:
         .replace("|", "^|")
         .replace("<", "^<")
         .replace(">", "^>")
-        .replace('\"', '\\\"')
+        .replace('"', '\\"')
     )
 
 
@@ -340,7 +346,7 @@ def _build_windows_installer_helper_batch(
     im Update-Modus gestartet und der bisherige Datenordner explizit uebergeben.
     """
     data = str(data_dir) if data_dir is not None else ""
-    template = r'''@echo off
+    template = r"""@echo off
 setlocal enableextensions
 chcp 65001 >nul 2>&1
 title FountainPenManager Installer-Update
@@ -391,11 +397,10 @@ echo   Details siehe: "%LOGFILE%"
 echo.
 pause
 exit /b %RC%
-'''
+"""
     launch_path = str(app_root / stable_exe_filename())
     return (
-        template
-        .replace("__LOG__", _windows_cmd_quote(str(log_path)))
+        template.replace("__LOG__", _windows_cmd_quote(str(log_path)))
         .replace("__SETUP__", _windows_cmd_quote(str(setup)))
         .replace("__APPDIR__", _windows_cmd_quote(str(app_root)))
         .replace("__DATADIR__", _windows_cmd_quote(data))
@@ -440,7 +445,9 @@ def _apply_via_windows_installer(src_root: Path, marker: dict) -> int:
     print(f"⟲ Starte Windows-Installer-Update: {setup.name}")
     print("   Die App schließt sich jetzt. Danach startet das Setup im Update-Modus.")
 
-    CREATE_NEW_PROCESS_GROUP = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+    CREATE_NEW_PROCESS_GROUP = getattr(
+        subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200
+    )
     CREATE_NEW_CONSOLE = getattr(subprocess, "CREATE_NEW_CONSOLE", 0x00000010)
     creationflags = CREATE_NEW_PROCESS_GROUP | CREATE_NEW_CONSOLE
     try:
@@ -455,6 +462,7 @@ def _apply_via_windows_installer(src_root: Path, marker: dict) -> int:
         print(f"❌ Windows-Installer-Helfer konnte nicht gestartet werden: {e}")
         return 12
     return 0
+
 
 def _apply_via_windows_helper(src_root: Path) -> int:
     """Windows-Pfad: Backup erstellen, Helfer-Batch schreiben und starten.
@@ -479,19 +487,25 @@ def _apply_via_windows_helper(src_root: Path) -> int:
 
     log_path = upd / "update_apply.log"
     batch_path = upd / "apply_update.bat"
-    batch_text = _build_windows_helper_batch(src_root, dst_dir, target_exe, launch_exe, log_path)
+    batch_text = _build_windows_helper_batch(
+        src_root, dst_dir, target_exe, launch_exe, log_path
+    )
 
     # Batch als UTF-8 schreiben (chcp 65001 im Skript setzt passende Codepage).
     batch_path.write_text(batch_text, encoding="utf-8")
 
     print("⟲ Starte externen Update-Helfer (Windows)...")
     print("   Es öffnet sich ein eigenes Konsolenfenster, das den Fortschritt zeigt.")
-    print("   Die App schließt sich jetzt; danach werden die Dateien ersetzt und die App neu gestartet.")
+    print(
+        "   Die App schließt sich jetzt; danach werden die Dateien ersetzt und die App neu gestartet."
+    )
 
     # Eigenes Konsolenfenster, damit der Nutzer unter Windows sieht, was passiert.
     # Wichtig: DETACHED_PROCESS NICHT mit CREATE_NEW_CONSOLE kombinieren; diese
     # Kombination ist unter Windows fehleranfällig und kann das Fenster verhindern.
-    CREATE_NEW_PROCESS_GROUP = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+    CREATE_NEW_PROCESS_GROUP = getattr(
+        subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200
+    )
     CREATE_NEW_CONSOLE = getattr(subprocess, "CREATE_NEW_CONSOLE", 0x00000010)
     creationflags = CREATE_NEW_PROCESS_GROUP | CREATE_NEW_CONSOLE
 
@@ -514,7 +528,9 @@ def main() -> int:
     enable_utf8_console()
     v = target_staged_version()
     if not v:
-        print("❌ Kein vorbereitetes Update gefunden. Erst ausführen: python -m updater.check_update")
+        print(
+            "❌ Kein vorbereitetes Update gefunden. Erst ausführen: python -m updater.check_update"
+        )
         return 2
 
     staging_dir = staging_dir_for(v)
@@ -565,7 +581,11 @@ def main() -> int:
         for item in src_root.iterdir():
             if item.name in EXCLUDE or item.name == target_binary.name:
                 continue
-            if item.is_file() and item.suffix.lower() in {".exe", ""} and item.name.startswith("FountainPenManager"):
+            if (
+                item.is_file()
+                and item.suffix.lower() in {".exe", ""}
+                and item.name.startswith("FountainPenManager")
+            ):
                 # andere Plattform-Binaries überspringen
                 continue
             try:

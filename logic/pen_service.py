@@ -5,9 +5,10 @@ und den Füller-Dialogen in Qt-freie, session-injizierbare Funktionen.
 Dialog-Fragen (QMessageBox) bleiben im Widget; hier lebt nur Daten- und
 Entscheidungslogik – damit verhaltenstestbar (``test_pen_ink_services_0302``).
 """
+
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Tuple
+from typing import Any
 
 from database.models import Expense, NibFormat, Pen
 from database.repositories import (
@@ -31,7 +32,10 @@ def normalize_text(value: Any) -> str:
 
 # ── Schreibproben-Vergleich ────────────────────────────────────────────────
 
-def collect_sample_comparison_context(session: Any, pen_id: int) -> Tuple[list, dict, dict, dict]:
+
+def collect_sample_comparison_context(
+    session: Any, pen_id: int
+) -> tuple[list, dict, dict, dict]:
     """Alle Proben eines Füllers plus Lookup-Maps für den Vergleichsdialog."""
     samples = WritingSampleRepository(session).for_pen(pen_id)
     pens = {p.id: p for p in PenRepository(session).all()}
@@ -42,21 +46,30 @@ def collect_sample_comparison_context(session: Any, pen_id: int) -> Tuple[list, 
 
 # ── Varianten-/Dublettensuche ──────────────────────────────────────────────
 
-def find_pen_variant(session: Any, brand: str, model: str,
-                     color: Optional[str], capacity_ml: Optional[float]) -> Optional[Pen]:
+
+def find_pen_variant(
+    session: Any,
+    brand: str,
+    model: str,
+    color: str | None,
+    capacity_ml: float | None,
+) -> Pen | None:
     """CSV-Import-Match: exakte Modellvariante unabhängig vom Aktivstatus."""
     return PenRepository(session).find_variant(brand, model, color, capacity_ml)
 
 
-def find_active_pen_duplicate(session: Any, data: Dict[str, Any]) -> Optional[Pen]:
+def find_active_pen_duplicate(session: Any, data: dict[str, Any]) -> Pen | None:
     """Aktive Dublette für den Kopieren-/Anlegen-Fluss (gleiche Variante)."""
     return PenRepository(session).find_variant(
-        data.get("brand"), data.get("model"), data.get("color"),
-        data.get("ink_capacity_ml"), only_active=True,
+        data.get("brand"),
+        data.get("model"),
+        data.get("color"),
+        data.get("ink_capacity_ml"),
+        only_active=True,
     )
 
 
-def single_active_pen_id(session: Any) -> Optional[int]:
+def single_active_pen_id(session: Any) -> int | None:
     """Genau ein aktiver Füller → dessen ID, sonst None (Auswahl nötig)."""
     active = PenRepository(session).active()
     return active[0].id if len(active) == 1 else None
@@ -64,9 +77,13 @@ def single_active_pen_id(session: Any) -> Optional[int]:
 
 # ── Feder-Format & ähnliche Federn (Nib-Anlage aus dem Füllerdialog) ───────
 
-def find_or_create_nib_format(session: Any, manufacturer: Optional[str],
-                              physical_size: Optional[str],
-                              is_proprietary: bool) -> Optional[int]:
+
+def find_or_create_nib_format(
+    session: Any,
+    manufacturer: str | None,
+    physical_size: str | None,
+    is_proprietary: bool,
+) -> int | None:
     """Bestehendes NibFormat (normalisiert verglichen) nutzen oder anlegen.
 
     Rückgabe: format_id oder None, wenn weder Hersteller noch Größe angegeben.
@@ -77,9 +94,11 @@ def find_or_create_nib_format(session: Any, manufacturer: Optional[str],
     norm_mfr = normalize_text(manufacturer)
     norm_phys = normalize_text(physical_size)
     for fmt in NibFormatRepository(session).all():
-        if (normalize_text(fmt.manufacturer) == norm_mfr
-                and normalize_text(fmt.physical_size) == norm_phys
-                and bool(fmt.is_proprietary) == bool(is_proprietary)):
+        if (
+            normalize_text(fmt.manufacturer) == norm_mfr
+            and normalize_text(fmt.physical_size) == norm_phys
+            and bool(fmt.is_proprietary) == bool(is_proprietary)
+        ):
             return fmt.id
     fmt = NibFormat(
         manufacturer=(manufacturer or "Unbekannt").strip(),
@@ -91,15 +110,16 @@ def find_or_create_nib_format(session: Any, manufacturer: Optional[str],
     return fmt.id
 
 
-def find_similar_nib(session: Any, format_id: Optional[int],
-                     nib_data: Dict[str, Any]):
+def find_similar_nib(session: Any, format_id: int | None, nib_data: dict[str, Any]):
     """Erste Feder gleichen Formats mit identischen Kernmerkmalen, sonst None."""
     for existing in NibRepository(session).by_format(format_id):
         same = (
             normalize_text(existing.size) == normalize_text(nib_data.get("size"))
-            and normalize_text(existing.material) == normalize_text(nib_data.get("material"))
+            and normalize_text(existing.material)
+            == normalize_text(nib_data.get("material"))
             and normalize_text(existing.grind) == normalize_text(nib_data.get("grind"))
-            and normalize_text(existing.source) == normalize_text(nib_data.get("source"))
+            and normalize_text(existing.source)
+            == normalize_text(nib_data.get("source"))
             and bool(existing.is_proprietary) == bool(nib_data.get("is_proprietary"))
         )
         if same:
@@ -108,6 +128,7 @@ def find_similar_nib(session: Any, format_id: Optional[int],
 
 
 # ── Kaufpreis-Spiegelung in den Ausgaben-Tracker ───────────────────────────
+
 
 def sync_purchase_expense_for_pen(session: Any, pen: Pen) -> None:
     """Füller-Kaufpreis als genau einen Auto-Eintrag im Tracker spiegeln.
@@ -127,12 +148,18 @@ def sync_purchase_expense_for_pen(session: Any, pen: Pen) -> None:
         return
     if not exp:
         exp = Expense(
-            item_type="pen", pen_id=pen.id, shipping=0.0, customs=0.0,
-            currency=getattr(pen, "purchase_currency", None) or LocaleService.instance().currency,
+            item_type="pen",
+            pen_id=pen.id,
+            shipping=0.0,
+            customs=0.0,
+            currency=getattr(pen, "purchase_currency", None)
+            or LocaleService.instance().currency,
             notes=auto_tag,
         )
         session.add(exp)
     exp.amount = price
-    exp.currency = getattr(pen, "purchase_currency", None) or LocaleService.instance().currency
+    exp.currency = (
+        getattr(pen, "purchase_currency", None) or LocaleService.instance().currency
+    )
     exp.purchase_date = pen.purchase_date
     exp.description = f"Kauf: {pen.brand} {pen.model}"

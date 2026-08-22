@@ -5,6 +5,7 @@ however, has an explicit app locale in its settings. This module keeps numeric
 input and money affixes aligned with that app locale so Linux/Windows host
 settings cannot silently change commas into points or vice versa.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -12,8 +13,8 @@ from collections.abc import Iterable
 from PySide6.QtWidgets import QComboBox
 
 from i18n.translator import (
-    LocaleService,
     SUPPORTED_CURRENCIES,
+    LocaleService,
     normalize_currency_code,
 )
 from ui.localized_inputs import LocalizedDoubleSpinBox
@@ -56,7 +57,9 @@ def set_combo_currency(combo: QComboBox, currency: str | None) -> None:
         refresh()
 
 
-def set_money_affix(spinbox: LocalizedDoubleSpinBox, currency: str | None = None) -> None:
+def set_money_affix(
+    spinbox: LocalizedDoubleSpinBox, currency: str | None = None
+) -> None:
     """Apply the currency code as prefix/suffix according to app region."""
     service = LocaleService.instance()
     code = normalize_currency_code(currency, service.currency)
@@ -73,6 +76,7 @@ def set_money_affix(spinbox: LocalizedDoubleSpinBox, currency: str | None = None
 
 def bind_currency_combo(combo: QComboBox, *spinboxes: LocalizedDoubleSpinBox) -> None:
     """Keep one or more money spinboxes synchronized with a currency combo."""
+
     def refresh(*_args) -> None:
         code = current_currency(combo)
         for spinbox in spinboxes:

@@ -12,7 +12,6 @@ import argparse
 import re
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -92,7 +91,11 @@ def check_platform(platform_name: str) -> list[str]:
 
 
 def check(platform_name: str) -> int:
-    targets = PLATFORMS if platform_name == "all" else {platform_name: PLATFORMS[platform_name]}
+    targets = (
+        PLATFORMS
+        if platform_name == "all"
+        else {platform_name: PLATFORMS[platform_name]}
+    )
     errors: list[str] = []
     for name in targets:
         errors.extend(check_platform(name))
@@ -107,7 +110,9 @@ def check(platform_name: str) -> int:
 def generate_one(platform_name: str) -> int:
     uv = shutil.which("uv")
     if not uv:
-        print("dependency lock: 'uv' fehlt. Installiere uv oder nutze den GitHub-Workflow.")
+        print(
+            "dependency lock: 'uv' fehlt. Installiere uv oder nutze den GitHub-Workflow."
+        )
         return 2
     target = PLATFORMS[platform_name]
     command = [
@@ -134,7 +139,9 @@ def generate_one(platform_name: str) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--platform", choices=["linux", "windows", "all"], default="all")
+    parser.add_argument(
+        "--platform", choices=["linux", "windows", "all"], default="all"
+    )
     args = parser.parse_args()
     if args.check:
         return check(args.platform)

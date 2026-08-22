@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
 """Fail if tracked paths are invalid or hazardous on Windows."""
 from __future__ import annotations
+
 import os
 import subprocess
 from pathlib import Path, PurePosixPath
 
 INVALID_CHARS = set('<>:"\\|?*')
-RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+RESERVED = {
+    "CON",
+    "PRN",
+    "AUX",
+    "NUL",
+    *(f"COM{i}" for i in range(1, 10)),
+    *(f"LPT{i}" for i in range(1, 10)),
+}
 
 
 def tracked_paths() -> list[str]:
@@ -14,11 +22,7 @@ def tracked_paths() -> list[str]:
         out = subprocess.check_output(
             ["git", "ls-files", "-z"], stderr=subprocess.DEVNULL
         )
-        return [
-            x.decode("utf-8", "surrogateescape")
-            for x in out.split(b"\0")
-            if x
-        ]
+        return [x.decode("utf-8", "surrogateescape") for x in out.split(b"\0") if x]
     except (FileNotFoundError, subprocess.CalledProcessError):
         root = Path(__file__).resolve().parents[1]
         ignored = {

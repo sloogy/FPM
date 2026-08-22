@@ -53,7 +53,7 @@ def test_ein_symlink_wird_abgewiesen(tmp_path):
     quelle = tmp_path / "link.zip"
     with zipfile.ZipFile(quelle, "w") as z:
         eintrag = zipfile.ZipInfo("link")
-        eintrag.external_attr = (0o120777 << 16)
+        eintrag.external_attr = 0o120777 << 16
         z.writestr(eintrag, "/etc/passwd")
     with pytest.raises(ValueError):
         safe_extract_zip(quelle, tmp_path / "ziel")

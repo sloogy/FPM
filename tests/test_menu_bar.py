@@ -5,6 +5,7 @@ Suite, und dort gibt es Datei / Ansicht / Extras / Hilfe. Diese Tests halten
 fest, was daran verbindlich ist - nicht die Beschriftungen, sondern der
 Aufbau und die Richtlinien, nach denen er entsteht.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -67,8 +68,11 @@ def test_auslassungspunkte_nur_wo_ein_dialog_folgt(fenster):
     """Richtlinie 3 und 4: ``…`` steht nur vor Befehlen mit Rueckfrage, und
     nie als drei einzelne Punkte."""
     mit_dialog = {
-        t("menu.add_pen"), t("menu.add_ink"), t("menu.fill"),
-        t("menu.shortcuts"), t("menu.check_updates"),
+        t("menu.add_pen"),
+        t("menu.add_ink"),
+        t("menu.fill"),
+        t("menu.shortcuts"),
+        t("menu.check_updates"),
     }
     for menu in _menues(fenster).values():
         for aktion in menu.actions():
@@ -113,8 +117,13 @@ def test_die_extras_zeigen_dieselben_schnellaktionen_wie_die_werkzeugleiste(fens
     Zwei verschiedene Sammlungen waeren zwei Wahrheiten."""
     extras = _menues(fenster)[t("menu.extras")]
     texte = {a.text() for a in extras.actions() if a.text()}
-    for schluessel in ("menu.add_pen", "menu.add_ink", "menu.fill",
-                       "menu.cleaned", "menu.suggest_rotation"):
+    for schluessel in (
+        "menu.add_pen",
+        "menu.add_ink",
+        "menu.fill",
+        "menu.cleaned",
+        "menu.suggest_rotation",
+    ):
         assert t(schluessel) in texte
 
 
@@ -141,14 +150,28 @@ def test_zugriffstasten_sind_in_jeder_sprache_eindeutig():
         "leiste": ["file", "view", "extras", "help"],
         "file": ["settings", "open_data_folder", "exit"],
         "view": ["pages", "mode", "fullscreen"],
-        "extras": ["add_pen", "add_ink", "fill", "cleaned",
-                   "suggest_rotation", "search"],
-        "help": ["manual", "context_help", "tour", "shortcuts",
-                 "check_updates", "about"],
+        "extras": [
+            "add_pen",
+            "add_ink",
+            "fill",
+            "cleaned",
+            "suggest_rotation",
+            "search",
+        ],
+        "help": [
+            "manual",
+            "context_help",
+            "tour",
+            "shortcuts",
+            "check_updates",
+            "about",
+        ],
     }
     wurzel = Path(__file__).resolve().parents[1] / "i18n"
     for sprache in ("de", "en", "fr"):
-        menu = json.loads((wurzel / f"{sprache}.json").read_text(encoding="utf-8"))["menu"]
+        menu = json.loads((wurzel / f"{sprache}.json").read_text(encoding="utf-8"))[
+            "menu"
+        ]
         for name, schluessel in gruppen.items():
             fehlend = [k for k in schluessel if "&" not in menu[k]]
             assert not fehlend, f"{sprache}/{name} ohne Zugriffstaste: {fehlend}"
@@ -168,7 +191,7 @@ def test_das_menue_waechst_mit_der_profilschrift():
 
     def polster(css: str) -> str:
         i = css.index("QMenuBar::item {")
-        return css[i:css.index("}", i)]
+        return css[i : css.index("}", i)]
 
     assert polster(klein) != polster(gross)
     assert "border-radius" in polster(klein)

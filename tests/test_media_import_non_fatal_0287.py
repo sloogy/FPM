@@ -14,13 +14,14 @@ Hier wird zweierlei geprüft:
 2. **Statisch:** Die Aufrufer fangen ab, behalten den Rohpfad und warnen erst
    nach erfolgreichem Commit.
 """
+
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from logic.media_storage_service import (  # noqa: E402
+from logic.media_storage_service import (
     MAX_MEDIA_BYTES,
     import_media_asset,
     import_pen_image,
@@ -44,6 +45,7 @@ def _method_body(src: str, signature: str) -> str:
 # ── 1. Der Service wirft wirklich (Fix ist kein Phantom) ─────────────
 def test_oversized_download_raises(tmp_path, monkeypatch):
     import logic.media_storage_service as mss
+
     monkeypatch.setattr(mss, "validate_public_http_url", lambda *_: None)
 
     class _Resp:
@@ -63,9 +65,13 @@ def test_oversized_download_raises(tmp_path, monkeypatch):
             # gültiger PNG-Header + Überlänge -> Magic ok, Größe schlägt zu
             return (b"\x89PNG\r\n\x1a\n" + b"x" * (MAX_MEDIA_BYTES + 8))[:n]
 
-    monkeypatch.setattr(mss, "_opener", type("O", (), {"open": lambda s, r, timeout=None: _Resp()})())
+    monkeypatch.setattr(
+        mss, "_opener", type("O", (), {"open": lambda s, r, timeout=None: _Resp()})()
+    )
     try:
-        import_pen_image(tmp_path, "https://example.test/big.jpg", pen_id=1, brand="B", model="M")
+        import_pen_image(
+            tmp_path, "https://example.test/big.jpg", pen_id=1, brand="B", model="M"
+        )
     except ValueError as exc:
         assert "gro" in str(exc).lower()
     else:
@@ -74,6 +80,7 @@ def test_oversized_download_raises(tmp_path, monkeypatch):
 
 def test_empty_download_raises(tmp_path, monkeypatch):
     import logic.media_storage_service as mss
+
     monkeypatch.setattr(mss, "validate_public_http_url", lambda *_: None)
 
     class _Resp:
@@ -92,9 +99,13 @@ def test_empty_download_raises(tmp_path, monkeypatch):
         def read(self, n):
             return b""
 
-    monkeypatch.setattr(mss, "_opener", type("O", (), {"open": lambda s, r, timeout=None: _Resp()})())
+    monkeypatch.setattr(
+        mss, "_opener", type("O", (), {"open": lambda s, r, timeout=None: _Resp()})()
+    )
     try:
-        import_pen_image(tmp_path, "https://example.test/empty.jpg", pen_id=1, brand="B", model="M")
+        import_pen_image(
+            tmp_path, "https://example.test/empty.jpg", pen_id=1, brand="B", model="M"
+        )
     except ValueError:
         pass
     else:
@@ -103,6 +114,7 @@ def test_empty_download_raises(tmp_path, monkeypatch):
 
 def test_network_error_propagates(tmp_path, monkeypatch):
     import logic.media_storage_service as mss
+
     monkeypatch.setattr(mss, "validate_public_http_url", lambda *_: None)
 
     class _O:
@@ -111,7 +123,9 @@ def test_network_error_propagates(tmp_path, monkeypatch):
 
     monkeypatch.setattr(mss, "_opener", _O())
     try:
-        import_pen_image(tmp_path, "https://example.test/x.jpg", pen_id=1, brand="B", model="M")
+        import_pen_image(
+            tmp_path, "https://example.test/x.jpg", pen_id=1, brand="B", model="M"
+        )
     except OSError:
         pass
     else:
@@ -121,8 +135,12 @@ def test_network_error_propagates(tmp_path, monkeypatch):
 def test_missing_local_file_is_not_fatal_and_keeps_raw_path(tmp_path):
     """Nicht existierende lokale Pfade bleiben erhalten statt zu werfen."""
     result = import_media_asset(
-        tmp_path, "/nicht/vorhanden/bild.jpg",
-        pen_id=1, brand="B", model="M", kind="images",
+        tmp_path,
+        "/nicht/vorhanden/bild.jpg",
+        pen_id=1,
+        brand="B",
+        model="M",
+        kind="images",
     )
     assert result is not None and result.copied is False
     assert str(result.target).endswith("bild.jpg")
@@ -157,12 +175,18 @@ def test_pen_widget_media_import_is_non_fatal():
     assert "_warn_media_import_failed" in src
     # Warnung erst NACH dem Commit
     # Genau die drei Methoden, die Bilder importieren – und nur diese.
-    importing = ("def _add(self):", "def _edit_pen_by_id(self, pen_id: int):", "def _copy_pen(self):")
+    importing = (
+        "def _add(self):",
+        "def _edit_pen_by_id(self, pen_id: int):",
+        "def _copy_pen(self):",
+    )
     for sig in importing:
         body = _method_body(src, sig)
         assert "_store_pen_image_if_needed(pen)" in body, sig
         assert "_warn_media_import_failed()" in body, sig
-        assert body.index("session.commit()") < body.index("_warn_media_import_failed()"), sig
+        assert body.index("session.commit()") < body.index(
+            "_warn_media_import_failed()"
+        ), sig
     # Keine Warn-Aufrufe in Methoden ohne Import (Rauschen vermeiden).
     warn_count = src.count("self._warn_media_import_failed()")
     assert warn_count == len(importing), warn_count
@@ -176,7 +200,9 @@ def test_writing_samples_media_import_is_non_fatal():
     for sig in ("def _add(self) -> None:", "def _edit(self) -> None:"):
         body = _method_body(src, sig)
         assert "_warn_media_import_failed()" in body, sig
-        assert body.index("session.commit()") < body.index("_warn_media_import_failed()")
+        assert body.index("session.commit()") < body.index(
+            "_warn_media_import_failed()"
+        )
 
 
 def test_pen_widget_add_rolls_back_on_error():

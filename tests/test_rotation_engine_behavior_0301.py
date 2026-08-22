@@ -6,17 +6,18 @@ Rollenheuristik sowie der Sicherheitsfilter von ``_apply_randomness``
 (harte Blocker fliegen auch im Zufallsmodus raus, feste Paarungen 💍
 bleiben – Override-Prinzip; 0 %/100 %-Mischung des Scores).
 """
+
 from __future__ import annotations
 
 import pytest
+
+from logic import rotation_engine as rot_mod
+from logic.rotation_engine import RotationEngine
 
 # Importiert zuerst tests.conftest: aktiviert in der Sandbox den
 # SQLAlchemy-Stub, bevor database/logic geladen werden (in der echten
 # CI mit installiertem SQLAlchemy ist der Stub inaktiv, Import harmlos).
 from tests.conftest import FakeInk as _StubHook  # noqa: F401
-
-from logic import rotation_engine as rot_mod
-from logic.rotation_engine import RotationEngine
 
 
 class FakeInk:
@@ -33,6 +34,7 @@ def engine():
 
 
 # ── Reine Helfer ───────────────────────────────────────────────────────────
+
 
 def test_split_csv_normalizes_and_deduplicates():
     assert rot_mod._split_csv(" Blau, grün ,BLAU,,") == {"blau", "grün"}
@@ -51,7 +53,7 @@ def test_ink_last_used_bonus_is_monotonic(engine):
     days = [0, 13, 14, 29, 30, 89, 90, 179, 180, 998, 999]
     boni = [engine._ink_last_used_bonus(d) for d in days]
     assert boni == sorted(boni), "Bonus muss mit Standzeit monoton wachsen"
-    assert engine._ink_last_used_bonus(999) == 90   # nie benutzt = Maximum
+    assert engine._ink_last_used_bonus(999) == 90  # nie benutzt = Maximum
     assert engine._ink_last_used_bonus(0) == 0
 
 
@@ -60,10 +62,16 @@ def test_infer_pen_role_priority():
         def __init__(self, **kw):
             for k, v in kw.items():
                 setattr(self, k, v)
+
     # 1) explizite Nicht-Writer-Rolle schlägt alles
-    assert rot_mod._infer_pen_role(P(rotation_role="collector", tags="problem")) == "collector"
+    assert (
+        rot_mod._infer_pen_role(P(rotation_role="collector", tags="problem"))
+        == "collector"
+    )
     # explizites "writer" darf von Tags übersteuert werden
-    assert rot_mod._infer_pen_role(P(rotation_role="writer", tags="problem")) == "problem"
+    assert (
+        rot_mod._infer_pen_role(P(rotation_role="writer", tags="problem")) == "problem"
+    )
     # 2) Tags (als CSV-String pen.tags, nicht tags_list)
     assert rot_mod._infer_pen_role(P(tags="grail")) == "collector"
     assert rot_mod._infer_pen_role(P(tags="vintage")) == "vintage"
@@ -75,26 +83,38 @@ def test_infer_pen_role_priority():
 
 # ── Farbfamilien-Penalty ───────────────────────────────────────────────────
 
+
 def test_color_family_penalty_active_vs_new(engine):
     active = {"blue"}
-    malus, reason = engine._color_family_penalty(FakeInk(color_family="blue"), active, False)
+    malus, reason = engine._color_family_penalty(
+        FakeInk(color_family="blue"), active, False
+    )
     assert malus == -18 and reason
-    bonus, reason2 = engine._color_family_penalty(FakeInk(color_family="red"), active, False)
+    bonus, reason2 = engine._color_family_penalty(
+        FakeInk(color_family="red"), active, False
+    )
     assert bonus == 14 and reason2
 
 
 def test_color_family_penalty_fixed_pairing_is_exempt(engine):
-    malus, reason = engine._color_family_penalty(FakeInk(color_family="blue"), {"blue"}, True)
+    malus, reason = engine._color_family_penalty(
+        FakeInk(color_family="blue"), {"blue"}, True
+    )
     assert (malus, reason) == (0, "")
 
 
 def test_color_family_penalty_without_family_is_neutral(engine):
-    assert engine._color_family_penalty(FakeInk(color_family=None), {"blue"}, False) == (0, "")
+    assert engine._color_family_penalty(
+        FakeInk(color_family=None), {"blue"}, False
+    ) == (0, "")
 
 
 # ── Randomness: Sicherheitsfilter & Mischung ───────────────────────────────
 
-def _combo(score=100, *, is_fixed=False, has_blocked=False, auto_action="allow", name="c"):
+
+def _combo(
+    score=100, *, is_fixed=False, has_blocked=False, auto_action="allow", name="c"
+):
     return {
         "score": score,
         "is_fixed": is_fixed,
@@ -148,16 +168,25 @@ def test_apply_randomness_does_not_mutate_input(engine):
 def test_rotation_randomness_percent_clamps_and_parses(engine, monkeypatch):
     values = {}
     monkeypatch.setattr(
-        rot_mod.AppSettings, "get",
+        rot_mod.AppSettings,
+        "get",
         staticmethod(lambda session, key, default=None: values.get(key, default)),
     )
-    for raw, expected in [("0", 0), ("100", 100), ("250", 100), ("-5", 0),
-                          ("37,5", 37), ("kaputt", 0), (None, 0)]:
+    for raw, expected in [
+        ("0", 0),
+        ("100", 100),
+        ("250", 100),
+        ("-5", 0),
+        ("37,5", 37),
+        ("kaputt", 0),
+        (None, 0),
+    ]:
         values["rotation_randomness_percent"] = raw
         assert engine._rotation_randomness_percent(object()) == expected
 
 
 # ── Kontext: aktive Tinten/Familien (Fake-Session) ─────────────────────────
+
 
 class _Load:
     def __init__(self, ink):
@@ -168,7 +197,8 @@ class _Load:
 class _Pen:
     def __init__(self, pen_id, ink=None, fixed=None, blocked=False):
         self.id = pen_id
-        self.brand = "B"; self.model = f"M{pen_id}"
+        self.brand = "B"
+        self.model = f"M{pen_id}"
         self.is_active = True
         self.rotation_blocked = blocked
         self.availability_status = "available"
@@ -178,11 +208,20 @@ class _Pen:
 
 
 class _Q:
-    def __init__(self, items): self._items = items
+    def __init__(self, items):
+        self._items = items
+
     def filter_by(self, **kw):
-        return _Q([i for i in self._items
-                   if all(getattr(i, k, None) == v for k, v in kw.items())])
-    def all(self): return list(self._items)
+        return _Q(
+            [
+                i
+                for i in self._items
+                if all(getattr(i, k, None) == v for k, v in kw.items())
+            ]
+        )
+
+    def all(self):
+        return list(self._items)
 
 
 class _Session:
@@ -195,8 +234,12 @@ class _Session:
             if load is not None and getattr(load, "ink", None) is not None:
                 reg[getattr(load.ink, "id", None)] = load.ink
         self._inks = reg
-    def query(self, model): return _Q(self._pens)
-    def get(self, model, oid): return self._inks.get(oid)
+
+    def query(self, model):
+        return _Q(self._pens)
+
+    def get(self, model, oid):
+        return self._inks.get(oid)
 
 
 def test_active_rotation_context_collects_inks_and_families(engine):

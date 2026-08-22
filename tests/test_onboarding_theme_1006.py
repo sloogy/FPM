@@ -1,4 +1,5 @@
 """Regression fuer v1.0.6: Einfuehrung muss dem aktiven Theme folgen."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -11,8 +12,13 @@ def test_tour_bubble_hat_keine_eigenen_farb_styles_mehr():
     # Bubble/Buttons werden ueber ui/styles.py und damit aus Theme-Rollen gestylt.
     assert ".setStyleSheet(" not in source
     for object_name in (
-        "tourBubble", "tourTitle", "tourBody", "tourSkipButton",
-        "tourBackButton", "tourNextButton", "tourAbortButton",
+        "tourBubble",
+        "tourTitle",
+        "tourBody",
+        "tourSkipButton",
+        "tourBackButton",
+        "tourNextButton",
+        "tourAbortButton",
     ):
         assert object_name in source
 
@@ -29,9 +35,14 @@ def test_legacy_onboarding_verwendet_nur_theme_qss():
     source = (ROOT / "ui" / "onboarding_wizard.py").read_text(encoding="utf-8")
     assert ".setStyleSheet(" not in source
     for object_name in (
-        "onboardingProgress", "onboardingStepLabel", "onboardingTitle",
-        "onboardingBody", "onboardingActionButton", "onboardingSkipButton",
-        "onboardingBackButton", "onboardingNextButton",
+        "onboardingProgress",
+        "onboardingStepLabel",
+        "onboardingTitle",
+        "onboardingBody",
+        "onboardingActionButton",
+        "onboardingSkipButton",
+        "onboardingBackButton",
+        "onboardingNextButton",
     ):
         assert object_name in source
 
@@ -39,11 +50,17 @@ def test_legacy_onboarding_verwendet_nur_theme_qss():
 def test_global_stylesheet_deckt_tour_und_onboarding_ab():
     source = (ROOT / "ui" / "styles.py").read_text(encoding="utf-8")
     for selector in (
-        "QFrame#tourBubble", "QLabel#tourTitle", "QLabel#tourBody",
-        "QPushButton#tourSkipButton", "QPushButton#tourBackButton",
-        "QPushButton#tourNextButton", "QPushButton#tourAbortButton",
-        "QProgressBar#onboardingProgress", "QLabel#onboardingTitle",
-        "QLabel#onboardingBody", "QPushButton#onboardingActionButton",
+        "QFrame#tourBubble",
+        "QLabel#tourTitle",
+        "QLabel#tourBody",
+        "QPushButton#tourSkipButton",
+        "QPushButton#tourBackButton",
+        "QPushButton#tourNextButton",
+        "QPushButton#tourAbortButton",
+        "QProgressBar#onboardingProgress",
+        "QLabel#onboardingTitle",
+        "QLabel#onboardingBody",
+        "QPushButton#onboardingActionButton",
         "QPushButton#onboardingNextButton",
     ):
         assert selector in source

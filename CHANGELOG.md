@@ -1,5 +1,51 @@
 # Changelog
 
+## Unveröffentlicht
+
+### Sicherheit
+
+- **Der Ausnahmen-Ratchet sah `contextlib.suppress` nicht.** Er zählt stumme
+  Schlucker (`except Exception: pass`) und deckelt sie — kannte aber nur
+  `except`-Handler. Dieselbe Stelle als `with contextlib.suppress(...)`
+  geschrieben verschwand spurlos aus der Zählung. Genau dazu rät ruffs
+  SIM105, die mit dem vollen Regelsatz ins Haus gekommen wäre. Der Ratchet
+  zählt `suppress` jetzt mit, SIM105 bleibt begründet aus. Im FreizeitManager
+  kam dabei ein stummer Schlucker zum Vorschein, den niemand sehen konnte.
+
+### Stabilität
+
+- **Vier Stellen brauchten Python 3.12, zugesagt sind 3.11.**
+  `f"…{t("schlüssel")}…"` — dasselbe Anführungszeichen innerhalb eines
+  f-Strings — ist erst ab 3.12 gültige Syntax. Auf 3.11 hätte FPM mit einem
+  SyntaxError abgebrochen, nicht mit einer Fehlermeldung. Die CI baut mit
+  3.12 und sah es darum nie; die neue `ruff.toml` mit
+  `target-version = "py311"` meldet es sofort.
+- **Acht Tests prüften unbeabsichtigt die Formatierung mit.** Sie suchen
+  Codezeilen wortgleich im Quelltext; ein Zeilenumbruch machte sie rot,
+  obwohl die geprüfte Aussage weiter galt. Sie prüfen jetzt den Wert oder die
+  kürzeste tragende Zeichenkette. Dasselbe traf drei Invarianten des
+  Killcritic-Audits.
+- **Eine tote Federgrößen-Ermittlung in der Rotations-Engine.**
+  `pen_nib_size` wurde für die Wartungsbewertung ermittelt und nie
+  verwendet — vorbereitet und nie eingebaut.
+
+### Ordnung
+
+- **Das Lint-Gate prüfte nur `E9,F63,F7,F82`** — Syntaxfehler und unbekannte
+  Namen. FPM hat jetzt dieselbe `ruff.toml`-Grundlage wie die anderen drei
+  Programme der Suite; die Auswahl steht dort, kein Aufrufer übersteuert sie
+  mit eigenem `--select`. Rund 550 Funde bereinigt.
+- **black kommt nach FPM.** Bisher gab es das nur im BudgetManager, auf
+  dieselbe Version gepinnt (25.1.0), mit demselben Wrapper
+  `tools/gepinnte_werkzeuge.py`, der lokal die gepinnte Fassung fährt statt
+  der zuletzt installierten. Damit verschwanden nebenbei 114 Einzeiler der
+  Form `if x: return`.
+- **Vier Module hatten ihren Docstring verloren** — `app_info.py` und die
+  drei Updater-Module, aus dem BudgetManager mitkopiert. Ein automatisierter
+  Einfügelauf hatte `from __future__ import annotations` davorgeschoben;
+  damit war `__doc__` `None` und der Text stand wirkungslos da. In acht
+  weiteren Dateien stand der Logger mitten im Importblock.
+
 ## 1.2.5 — 22. August 2026
 
 Inhaltlich 1.2.4: Der Tag v1.2.4 war gesetzt, bevor der Bau gruen war - der

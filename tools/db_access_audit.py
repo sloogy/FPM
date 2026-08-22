@@ -24,9 +24,9 @@ TOTAL_UI_QUERY_LIMIT = 49  # v0.3.02: PenWidget/Dialoge + InkWidget query-frei
 # Dateien, die bereits vollständig query-frei sind und es bleiben müssen:
 QUERY_FREE_UI_FILES = (
     "dashboard_widget.py",
-    "pen_widget.py",      # v0.3.02: Repository-/Service-Schicht
-    "pen_dialogs.py",     # v0.3.02: ausgelagerte Füller-Dialoge
-    "ink_widget.py",      # v0.3.02
+    "pen_widget.py",  # v0.3.02: Repository-/Service-Schicht
+    "pen_dialogs.py",  # v0.3.02: ausgelagerte Füller-Dialoge
+    "ink_widget.py",  # v0.3.02
 )
 
 
@@ -45,10 +45,14 @@ def main() -> int:
     for name in QUERY_FREE_UI_FILES:
         if per_file.get(name):
             ok = False
-            print(f"db access audit: {name} enthält wieder {per_file[name]} direkte Queries (muss 0 bleiben)")
+            print(
+                f"db access audit: {name} enthält wieder {per_file[name]} direkte Queries (muss 0 bleiben)"
+            )
     if total > TOTAL_UI_QUERY_LIMIT:
         ok = False
-        print(f"db access audit: {total} direkte UI-Queries (Ratchet-Obergrenze: {TOTAL_UI_QUERY_LIMIT})")
+        print(
+            f"db access audit: {total} direkte UI-Queries (Ratchet-Obergrenze: {TOTAL_UI_QUERY_LIMIT})"
+        )
         for name, n in sorted(per_file.items(), key=lambda x: -x[1]):
             print(f"  - {name}: {n}")
     if ok:

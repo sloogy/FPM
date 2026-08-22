@@ -4,9 +4,10 @@ Prueft das GitHub-Manifest, laedt das passende Asset herunter und startet den
 externen Apply-Prozess. Fuer Installer-Installationen wird das Setup-Asset
 bevorzugt, fuer Portable-Builds das portable ZIP.
 """
-from __future__ import annotations
-import logging
 
+from __future__ import annotations
+
+import logging
 import sys
 from pathlib import Path
 
@@ -26,8 +27,8 @@ from PySide6.QtWidgets import (
 
 from app_info import APP_VERSION, app_version_label
 from i18n.translator import t
-from updater.common import clear_check_result, read_check_result
 from ui.common import ResponsiveDialog
+from updater.common import clear_check_result, read_check_result
 
 GITHUB_RELEASES_URL = "https://github.com/sloogy/FPM/releases"
 
@@ -47,7 +48,9 @@ class UpdateDialog(ResponsiveDialog):
         super().__init__(parent)
         self.setWindowTitle(t("update.title"))
         self.setMinimumSize(640, 440)
-        self.setWindowFlags(self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint)
+        self.setWindowFlags(
+            self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint
+        )
 
         self._proc: QProcess | None = None
         self._available = False
@@ -92,7 +95,9 @@ class UpdateDialog(ResponsiveDialog):
         btn_row.addWidget(self.btn_recheck)
 
         self.btn_github = QPushButton(t("update.btn_releases"))
-        self.btn_github.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(GITHUB_RELEASES_URL)))
+        self.btn_github.clicked.connect(
+            lambda: QDesktopServices.openUrl(QUrl(GITHUB_RELEASES_URL))
+        )
         btn_row.addWidget(self.btn_github)
 
         btn_row.addStretch(1)
@@ -111,8 +116,7 @@ class UpdateDialog(ResponsiveDialog):
         self._append(t("update.hint_github_placeholder"))
         QTimer.singleShot(0, self._check)
         self.enable_responsive_layout(
-            720, 580, minimum_width=360, minimum_height=300,
-            scroll=True
+            720, 580, minimum_width=360, minimum_height=300, scroll=True
         )
 
     def _append(self, text: str) -> None:
@@ -121,7 +125,9 @@ class UpdateDialog(ResponsiveDialog):
 
     def _toggle_details(self, on: bool) -> None:
         self.log.setVisible(on)
-        self.btn_details.setText(t("update.hide_details") if on else t("update.show_details"))
+        self.btn_details.setText(
+            t("update.hide_details") if on else t("update.show_details")
+        )
 
     def _set_busy(self, busy: bool) -> None:
         self._busy = busy
@@ -171,7 +177,9 @@ class UpdateDialog(ResponsiveDialog):
             self.lbl_status.setText(t("update.status_error", error=res.get("error")))
         elif res:
             self._available = False
-            self.lbl_status.setText(t("update.status_uptodate", version=res.get("current") or APP_VERSION))
+            self.lbl_status.setText(
+                t("update.status_uptodate", version=res.get("current") or APP_VERSION)
+            )
         else:
             self._available = False
             self.lbl_status.setText(t("update.status_check_failed", code=exit_code))
@@ -179,7 +187,12 @@ class UpdateDialog(ResponsiveDialog):
     def _apply(self) -> None:
         if not self._available:
             return
-        if QMessageBox.question(self, t("update.confirm_apply_title"), t("update.confirm_apply_text")) != QMessageBox.StandardButton.Yes:
+        if (
+            QMessageBox.question(
+                self, t("update.confirm_apply_title"), t("update.confirm_apply_text")
+            )
+            != QMessageBox.StandardButton.Yes
+        ):
             return
 
         cmd = _entrypoint_cmd("updater.apply_update")
@@ -189,11 +202,17 @@ class UpdateDialog(ResponsiveDialog):
             if getattr(sys, "frozen", False):
                 started = QProcess.startDetached(cmd[0], cmd[1:])
             else:
-                started = QProcess.startDetached(cmd[0], cmd[1:], str(Path(__file__).resolve().parents[1]))
+                started = QProcess.startDetached(
+                    cmd[0], cmd[1:], str(Path(__file__).resolve().parents[1])
+                )
             if not started:
                 raise RuntimeError("QProcess.startDetached returned False")
         except Exception as exc:
-            QMessageBox.critical(self, t("update.error_title"), t("update.apply_start_failed", error=str(exc)))
+            QMessageBox.critical(
+                self,
+                t("update.error_title"),
+                t("update.apply_start_failed", error=str(exc)),
+            )
             return
 
         self.lbl_status.setText(t("update.status_applying"))

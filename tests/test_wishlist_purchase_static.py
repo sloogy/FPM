@@ -4,6 +4,7 @@ These tests are intentionally source-level because the CI/runtime used for the
 logic tests does not install PySide6/SQLAlchemy. They guard the exact regression
 that bought wishlist pens must become active collection pens and refresh the Pen UI.
 """
+
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]

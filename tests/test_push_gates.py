@@ -8,6 +8,7 @@ aufgefallen - bis zu zehn Arbeitsrunden spaeter.
 
 Alle vier Programme der Suite fuehren diesen Test unter demselben Namen.
 """
+
 from __future__ import annotations
 
 from pathlib import Path

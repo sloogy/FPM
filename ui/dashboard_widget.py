@@ -7,21 +7,32 @@ FIX v0.2.3:
 - Sammlungswert-Berechnung dokumentiert: Tinten werden mit Kaufpreis gewertet,
   da kein Marktwert für Tinten vorhanden ist.
 """
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QLabel,
-    QTableWidget, QTableWidgetItem, QHeaderView,
-    QGroupBox, QScrollArea, QMenu, QApplication, QPushButton,
-    QGridLayout, QSizePolicy, QFrame,
-)
-from PySide6.QtCore import Qt, Signal, QTimer
+
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QKeyEvent, QMouseEvent
+from PySide6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QGridLayout,
+    QGroupBox,
+    QHeaderView,
+    QLabel,
+    QMenu,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
 
 from database.db import get_session
 from i18n.translator import LocaleService, format_money, t
+from logic.budget_export_service import load_budgetmanager_savings_goals
+from logic.collection_health_service import build_collection_health
 from logic.event_bus import AppEventBus
 from logic.rule_engine import RuleEngine
-from logic.collection_health_service import build_collection_health
-from logic.budget_export_service import load_budgetmanager_savings_goals
 
 
 # ---------------------------------------------------------------------------
@@ -95,7 +106,8 @@ class DashboardTile(QFrame):
     def _apply_style(self) -> None:
         border = self.accent if self._selected else "#d5dce6"
         background = "#eff6ff" if self._selected else "#ffffff"
-        self.setStyleSheet(f"""
+        self.setStyleSheet(
+            f"""
             QFrame#dashboardTile {{
                 background: {background};
                 border: 2px solid {border};
@@ -136,7 +148,8 @@ class DashboardTile(QFrame):
                 color: white;
                 background: {self.accent};
             }}
-        """)
+        """
+        )
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
@@ -200,7 +213,9 @@ class DashboardWidget(QWidget):
 
         content = QWidget()
         content.setObjectName("dashboardScrollContent")
-        content.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        content.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
         self._scroll.setWidget(content)
 
         outer = QVBoxLayout(content)
@@ -208,7 +223,7 @@ class DashboardWidget(QWidget):
         outer.setSpacing(12)
         self._content_layout = outer
 
-        title = QLabel(t('ui.dashboard_widget.dashboard_25b5cd12'))
+        title = QLabel(t("ui.dashboard_widget.dashboard_25b5cd12"))
         title.setObjectName("page_title")
         outer.addWidget(title)
 
@@ -242,7 +257,9 @@ class DashboardWidget(QWidget):
         ):
             btn = QPushButton(t(label_key))
             btn.setObjectName("dashboardPrimaryAction")
-            btn.clicked.connect(lambda checked=False, p=page, m=method: self.action_requested.emit(p, m))
+            btn.clicked.connect(
+                lambda checked=False, p=page, m=method: self.action_requested.emit(p, m)
+            )
             btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             self._quick_buttons.append(btn)
         quick_layout.addLayout(self._quick_buttons_layout)
@@ -298,14 +315,18 @@ class DashboardWidget(QWidget):
         self.bm_goals_table = QTableWidget()
         self._prepare_table(self.bm_goals_table)
         self.bm_goals_table.setColumnCount(5)
-        self.bm_goals_table.setHorizontalHeaderLabels([
-            t("budget_goals.headers.goal"),
-            t("budget_goals.headers.progress"),
-            t("budget_goals.headers.current_target"),
-            t("budget_goals.headers.remaining"),
-            t("budget_goals.headers.deadline_status"),
-        ])
-        self.bm_goals_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.bm_goals_table.setHorizontalHeaderLabels(
+            [
+                t("budget_goals.headers.goal"),
+                t("budget_goals.headers.progress"),
+                t("budget_goals.headers.current_target"),
+                t("budget_goals.headers.remaining"),
+                t("budget_goals.headers.deadline_status"),
+            ]
+        )
+        self.bm_goals_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.Stretch
+        )
         self.bm_goals_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.bm_goals_table.setAlternatingRowColors(True)
         bm_goals_layout.addWidget(self.bm_goals_table)
@@ -313,20 +334,26 @@ class DashboardWidget(QWidget):
         self._register_detail("budget", self.bm_goals_group, self.bm_goals_table, 6)
 
         self._timer_group = QGroupBox(
-            t('ui.dashboard_widget.ink_safety_timer_tinten_mit_langer_standzeit_d2a1f605')
+            t(
+                "ui.dashboard_widget.ink_safety_timer_tinten_mit_langer_standzeit_d2a1f605"
+            )
         )
         timer_layout = QVBoxLayout(self._timer_group)
         self.timer_table = QTableWidget()
         self._prepare_table(self.timer_table)
         self.timer_table.setColumnCount(5)
-        self.timer_table.setHorizontalHeaderLabels([
-            t('ui.dashboard_widget.fuller_f8544bb5'),
-            t('ui.dashboard_widget.tinte_67575656'),
-            t('ui.dashboard_widget.eingefullt_tage_84b9bdb1'),
-            t('ui.dashboard_widget.max_tage_fd6d6777'),
-            t('ui.dashboard_widget.status_b9296686'),
-        ])
-        self.timer_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.timer_table.setHorizontalHeaderLabels(
+            [
+                t("ui.dashboard_widget.fuller_f8544bb5"),
+                t("ui.dashboard_widget.tinte_67575656"),
+                t("ui.dashboard_widget.eingefullt_tage_84b9bdb1"),
+                t("ui.dashboard_widget.max_tage_fd6d6777"),
+                t("ui.dashboard_widget.status_b9296686"),
+            ]
+        )
+        self.timer_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.Stretch
+        )
         self.timer_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.timer_table.setAlternatingRowColors(True)
         self.timer_table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -337,28 +364,38 @@ class DashboardWidget(QWidget):
         outer.addWidget(self._timer_group)
         self._register_detail("rotation", self._timer_group, self.timer_table, 5)
 
-        self._lock_group = QGroupBox(t('ui.dashboard_widget.service_sperren_e9cbcd0b'))
+        self._lock_group = QGroupBox(t("ui.dashboard_widget.service_sperren_e9cbcd0b"))
         lock_layout = QVBoxLayout(self._lock_group)
-        lock_hint = QLabel(t('ui.dashboard_widget.zeigt_fuller_im_service_manuelle_sperren_und_kri_affc2843'))
+        lock_hint = QLabel(
+            t(
+                "ui.dashboard_widget.zeigt_fuller_im_service_manuelle_sperren_und_kri_affc2843"
+            )
+        )
         lock_hint.setWordWrap(True)
         lock_hint.setStyleSheet("color:#5f6f72; border:none; padding:2px;")
         lock_layout.addWidget(lock_hint)
         self.service_table = QTableWidget()
         self._prepare_table(self.service_table)
         self.service_table.setColumnCount(5)
-        self.service_table.setHorizontalHeaderLabels([
-            t('ui.dashboard_widget.fuller_f8544bb5'),
-            t('ui.dashboard_widget.status_b9296686'),
-            t('ui.dashboard_widget.grund_f6662f1d'),
-            t('ui.dashboard_widget.bis_tage_a2f3c21a'),
-            t('ui.dashboard_widget.aktion_4256e9e9'),
-        ])
-        self.service_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.service_table.setHorizontalHeaderLabels(
+            [
+                t("ui.dashboard_widget.fuller_f8544bb5"),
+                t("ui.dashboard_widget.status_b9296686"),
+                t("ui.dashboard_widget.grund_f6662f1d"),
+                t("ui.dashboard_widget.bis_tage_a2f3c21a"),
+                t("ui.dashboard_widget.aktion_4256e9e9"),
+            ]
+        )
+        self.service_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.Stretch
+        )
         self.service_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.service_table.setAlternatingRowColors(True)
         self.service_table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.service_table.customContextMenuRequested.connect(
-            lambda pos: self._table_menu(self.service_table, pos, pen_col=0, ink_col=None)
+            lambda pos: self._table_menu(
+                self.service_table, pos, pen_col=0, ink_col=None
+            )
         )
         lock_layout.addWidget(self.service_table)
         outer.addWidget(self._lock_group)
@@ -373,36 +410,48 @@ class DashboardWidget(QWidget):
         self.health_table = QTableWidget()
         self._prepare_table(self.health_table)
         self.health_table.setColumnCount(5)
-        self.health_table.setHorizontalHeaderLabels([
-            t("collector_health.headers.area"),
-            t("collector_health.headers.severity"),
-            t("collector_health.headers.item"),
-            t("collector_health.headers.issue"),
-            t("collector_health.headers.action"),
-        ])
-        self.health_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.health_table.setHorizontalHeaderLabels(
+            [
+                t("collector_health.headers.area"),
+                t("collector_health.headers.severity"),
+                t("collector_health.headers.item"),
+                t("collector_health.headers.issue"),
+                t("collector_health.headers.action"),
+            ]
+        )
+        self.health_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.Stretch
+        )
         self.health_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.health_table.setAlternatingRowColors(True)
         self.health_table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.health_table.customContextMenuRequested.connect(
-            lambda pos: self._table_menu(self.health_table, pos, pen_col=None, ink_col=None)
+            lambda pos: self._table_menu(
+                self.health_table, pos, pen_col=None, ink_col=None
+            )
         )
         health_layout.addWidget(self.health_table)
         outer.addWidget(self._health_group)
         self._register_detail("collection", self._health_group, self.health_table, 11)
 
-        self._activity_group = QGroupBox(t('ui.dashboard_widget.letzte_einfullungen_60912e9a'))
+        self._activity_group = QGroupBox(
+            t("ui.dashboard_widget.letzte_einfullungen_60912e9a")
+        )
         act_layout = QVBoxLayout(self._activity_group)
         self.activity_table = QTableWidget()
         self._prepare_table(self.activity_table)
         self.activity_table.setColumnCount(4)
-        self.activity_table.setHorizontalHeaderLabels([
-            t('ui.dashboard_widget.fuller_f8544bb5'),
-            t('ui.dashboard_widget.tinte_67575656'),
-            t('ui.dashboard_widget.eingefullt_am_3cf01df9'),
-            t('ui.dashboard_widget.gereinigt_am_a37d0d93'),
-        ])
-        self.activity_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.activity_table.setHorizontalHeaderLabels(
+            [
+                t("ui.dashboard_widget.fuller_f8544bb5"),
+                t("ui.dashboard_widget.tinte_67575656"),
+                t("ui.dashboard_widget.eingefullt_am_3cf01df9"),
+                t("ui.dashboard_widget.gereinigt_am_a37d0d93"),
+            ]
+        )
+        self.activity_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.Stretch
+        )
         self.activity_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.activity_table.setAlternatingRowColors(True)
         self.activity_table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -425,7 +474,6 @@ class DashboardWidget(QWidget):
 
         self._sync_detail_visibility()
         self._apply_responsive_layout(900)
-
 
     def _prepare_table(self, table: QTableWidget) -> None:
         """Bereitet eine Tabelle für die jeweils einzige geöffnete Detailfläche vor."""
@@ -464,7 +512,9 @@ class DashboardWidget(QWidget):
             group = self._detail_groups[self._expanded_detail]
             table = self._detail_tables[self._expanded_detail]
             table.setFocus(Qt.FocusReason.OtherFocusReason)
-            QTimer.singleShot(0, lambda target=group: self._scroll.ensureWidgetVisible(target, 0, 24))
+            QTimer.singleShot(
+                0, lambda target=group: self._scroll.ensureWidgetVisible(target, 0, 24)
+            )
 
     def _sync_detail_visibility(self) -> None:
         if self._expanded_detail:
@@ -495,7 +545,9 @@ class DashboardWidget(QWidget):
         self._clear_grid(self._tiles_grid)
         visible_tiles = [tile for tile in self._tiles if not tile.isHidden()]
         for index, tile in enumerate(visible_tiles):
-            self._tiles_grid.addWidget(tile, index // tile_columns, index % tile_columns)
+            self._tiles_grid.addWidget(
+                tile, index // tile_columns, index % tile_columns
+            )
         for column in range(tile_columns):
             self._tiles_grid.setColumnStretch(column, 1)
 
@@ -508,7 +560,11 @@ class DashboardWidget(QWidget):
             self._quick_buttons_layout.setColumnStretch(column, 1)
 
     def _sync_responsive_layout(self) -> None:
-        viewport_width = self._scroll.viewport().width() if hasattr(self, "_scroll") else self.width()
+        viewport_width = (
+            self._scroll.viewport().width()
+            if hasattr(self, "_scroll")
+            else self.width()
+        )
         self._apply_responsive_layout(max(320, viewport_width - 36))
 
     def resizeEvent(self, event):
@@ -532,20 +588,30 @@ class DashboardWidget(QWidget):
         row = item.row() if item is not None else -1
         menu = QMenu(self)
 
-        act_pen = menu.addAction(t("dashboard.context.jump_to_pen")) if pen_col is not None else None
-        act_ink = menu.addAction(t("dashboard.context.jump_to_ink")) if ink_col is not None else None
+        act_pen = (
+            menu.addAction(t("dashboard.context.jump_to_pen"))
+            if pen_col is not None
+            else None
+        )
+        act_ink = (
+            menu.addAction(t("dashboard.context.jump_to_ink"))
+            if ink_col is not None
+            else None
+        )
         if act_pen or act_ink:
             menu.addSeparator()
-        act_copy = menu.addAction(t("dashboard.context.copy_details")) if row >= 0 else None
+        act_copy = (
+            menu.addAction(t("dashboard.context.copy_details")) if row >= 0 else None
+        )
         act_refresh = menu.addAction(t("dashboard.context.refresh"))
 
         chosen = menu.exec(table.viewport().mapToGlobal(pos))
         if chosen is None:
             return
         if chosen is act_pen:
-            self.navigate_to.emit(1)      # Füller-Seite
+            self.navigate_to.emit(1)  # Füller-Seite
         elif chosen is act_ink:
-            self.navigate_to.emit(2)      # Tinten-Seite
+            self.navigate_to.emit(2)  # Tinten-Seite
         elif chosen is act_copy and row >= 0:
             cells = []
             for col in range(table.columnCount()):
@@ -568,13 +634,16 @@ class DashboardWidget(QWidget):
         Aufrufe mehr; der Service arbeitet über die Repository-Schicht.
         """
         from logic.dashboard_service import collect_dashboard_data
+
         session = get_session()
         try:
             lc = LocaleService.instance()
             rule_engine = RuleEngine()
             data = collect_dashboard_data(
                 session,
-                max_days_for=lambda pen, ink: rule_engine.max_days_for(pen, ink, session),
+                max_days_for=lambda pen, ink: rule_engine.max_days_for(
+                    pen, ink, session
+                ),
                 convert=lc.convert_to_default,
                 default_currency=lc.currency,
                 budget_goals_loader=load_budgetmanager_savings_goals,
@@ -591,7 +660,9 @@ class DashboardWidget(QWidget):
         self._render_activity(data)
 
         self._sync_detail_visibility()
-        viewport_width = self._scroll.viewport().width() if self._scroll else self.width()
+        viewport_width = (
+            self._scroll.viewport().width() if self._scroll else self.width()
+        )
         self._apply_responsive_layout(max(320, viewport_width - 36))
         self._all_clear.setVisible(data.all_clear)
 
@@ -624,16 +695,28 @@ class DashboardWidget(QWidget):
                 self.bm_goals_table.setItem(row, col, item)
         if goals:
             self._tile_budget.set_summary(
-                t("dashboard.tiles.budget.primary", count=len(goals), complete=data.budget_completed),
+                t(
+                    "dashboard.tiles.budget.primary",
+                    count=len(goals),
+                    complete=data.budget_completed,
+                ),
                 t("dashboard.tiles.budget.detail", remaining=data.budget_remaining_str),
             )
 
     def _render_timer(self, data) -> None:
         self._timer_group.setTitle(
-            t('dashboard.timer_title_counts', overdue=data.timer_overdue, soon=data.timer_due_soon)
+            t(
+                "dashboard.timer_title_counts",
+                overdue=data.timer_overdue,
+                soon=data.timer_due_soon,
+            )
         )
         self._tile_rotation.set_summary(
-            t("dashboard.tiles.rotation.primary", active=data.active_loads_count, overdue=data.timer_overdue),
+            t(
+                "dashboard.tiles.rotation.primary",
+                active=data.active_loads_count,
+                overdue=data.timer_overdue,
+            ),
             t("dashboard.tiles.rotation.detail", soon=data.timer_due_soon),
         )
         rows = data.timer_rows
@@ -647,7 +730,9 @@ class DashboardWidget(QWidget):
                 days_item.setFont(QFont("", -1, QFont.Weight.Bold))
             self.timer_table.setItem(row, 2, days_item)
             self.timer_table.setItem(row, 3, QTableWidgetItem(str(entry["max"])))
-            status = t("common.overdue_bang") if entry["overdue"] else "🟢 " + t("common.ok")
+            status = (
+                t("common.overdue_bang") if entry["overdue"] else "🟢 " + t("common.ok")
+            )
             status_item = QTableWidgetItem(status)
             if entry["overdue"]:
                 status_item.setForeground(QColor("#e74c3c"))
@@ -655,19 +740,31 @@ class DashboardWidget(QWidget):
 
     def _render_service(self, data) -> None:
         rows = data.service_rows
-        self._lock_group.setTitle(t('dashboard.lock_title_counts', count=len(rows)))
+        self._lock_group.setTitle(t("dashboard.lock_title_counts", count=len(rows)))
         self._tile_service.set_summary(
             t("dashboard.tiles.service.primary", count=len(rows)),
-            t("dashboard.tiles.service.detail", critical=data.service_critical, blocked=data.service_blocked),
+            t(
+                "dashboard.tiles.service.detail",
+                critical=data.service_critical,
+                blocked=data.service_blocked,
+            ),
         )
         self.service_table.setRowCount(len(rows))
         for row, entry in enumerate(rows):
-            values = [entry["pen"], entry["status"], entry["reason"], entry["until"], entry["action"]]
+            values = [
+                entry["pen"],
+                entry["status"],
+                entry["reason"],
+                entry["until"],
+                entry["action"],
+            ]
             for col, value in enumerate(values):
                 item = QTableWidgetItem(value or "—")
                 severity = entry.get("severity")
                 if severity in ("critical", "blocked"):
-                    item.setForeground(QColor("#e74c3c" if severity == "critical" else "#8e44ad"))
+                    item.setForeground(
+                        QColor("#e74c3c" if severity == "critical" else "#8e44ad")
+                    )
                     if col in (0, 1):
                         item.setFont(QFont("", -1, QFont.Weight.Bold))
                 elif severity == "warning":
@@ -678,9 +775,17 @@ class DashboardWidget(QWidget):
         rows = data.health_rows
         self.health_table.setRowCount(len(rows))
         severity_icon = {"critical": "🔴", "warning": "🟠", "info": "🔵"}
-        severity_color = {"critical": "#e74c3c", "warning": "#d35400", "info": "#2563eb"}
+        severity_color = {
+            "critical": "#e74c3c",
+            "warning": "#d35400",
+            "info": "#2563eb",
+        }
         self._tile_collection.set_summary(
-            t("dashboard.tiles.collection.primary", pens=data.pens_total, inks=data.inks_total),
+            t(
+                "dashboard.tiles.collection.primary",
+                pens=data.pens_total,
+                inks=data.inks_total,
+            ),
             t(
                 "dashboard.tiles.collection.detail",
                 value=data.value_str,
@@ -697,22 +802,33 @@ class DashboardWidget(QWidget):
         if data.has_mixed_currencies:
             lc = LocaleService.instance()
             collection_tip += "\n" + t(
-                'ui.dashboard_widget.value_mixed_tooltip',
+                "ui.dashboard_widget.value_mixed_tooltip",
                 currency=lc.currency,
-                currencies=', '.join(sorted(data.currencies_used)),
-                extra=t('ui.dashboard_widget.value_missing_currency_hint', count=data.missing_currency) if data.missing_currency else "",
+                currencies=", ".join(sorted(data.currencies_used)),
+                extra=(
+                    t(
+                        "ui.dashboard_widget.value_missing_currency_hint",
+                        count=data.missing_currency,
+                    )
+                    if data.missing_currency
+                    else ""
+                ),
             )
         self._tile_collection.setToolTip(collection_tip)
         for row, entry in enumerate(rows):
             area = t(f"collector_health.area.{entry.area}")
             severity = f"{severity_icon.get(entry.severity, '•')} {t(f'collector_health.severity.{entry.severity}')}"
             issue = t(f"collector_health.issue.{entry.code}", detail=entry.detail)
-            action = t(f"collector_health.action.{entry.action}") if entry.action else "—"
+            action = (
+                t(f"collector_health.action.{entry.action}") if entry.action else "—"
+            )
             values = [area, severity, entry.entity, issue, action]
             for col, value in enumerate(values):
                 item = QTableWidgetItem(value or "—")
                 if col == 1:
-                    item.setForeground(QColor(severity_color.get(entry.severity, "#2c3e50")))
+                    item.setForeground(
+                        QColor(severity_color.get(entry.severity, "#2c3e50"))
+                    )
                     if entry.severity in ("critical", "warning"):
                         item.setFont(QFont("", -1, QFont.Weight.Bold))
                 self.health_table.setItem(row, col, item)

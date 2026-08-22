@@ -8,5 +8,9 @@ pytest-cov>=6.0,<8.0
 # geaendert hat - und weil der Lint-Lauf ueber Releases entscheidet, faellt
 # damit auch das Release aus. Anheben ist ein bewusster Commit.
 ruff==0.16.3
+# black aus demselben Grund exakt gepinnt - und auf dieselbe Version wie
+# im BudgetManager, damit eine Datei, die in beiden Projekten steht,
+# nicht in jedem anders formatiert wird.
+black==25.1.0
 bandit>=1.8,<2.0
 cryptography>=43.0,<47.0

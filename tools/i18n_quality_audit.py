@@ -28,9 +28,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 UI_FILES = sorted((ROOT / "ui").glob("*.py"))
 
+
 # ── helpers ──────────────────────────────────────────────────────
 def load(lang: str) -> dict:
     return json.loads((ROOT / "i18n" / f"{lang}.json").read_text())
+
 
 # Terms that are legitimately identical across DE / EN / FR
 NEUTRAL = re.compile(
@@ -59,14 +61,33 @@ GERMAN_LEAK = re.compile(
 )
 
 VISIBLE_METHODS = {
-    "setWindowTitle", "setText", "setTitle", "setPlaceholderText", "setToolTip",
-    "addRow", "addItem", "addTab", "addAction",
-    "setHorizontalHeaderLabels", "setVerticalHeaderLabels",
-    "information", "warning", "critical", "question", "getText", "getItem",
+    "setWindowTitle",
+    "setText",
+    "setTitle",
+    "setPlaceholderText",
+    "setToolTip",
+    "addRow",
+    "addItem",
+    "addTab",
+    "addAction",
+    "setHorizontalHeaderLabels",
+    "setVerticalHeaderLabels",
+    "information",
+    "warning",
+    "critical",
+    "question",
+    "getText",
+    "getItem",
 }
 VISIBLE_CONSTRUCTORS = {
-    "QLabel", "QPushButton", "QGroupBox", "QRadioButton", "QCheckBox",
-    "QAction", "QTableWidgetItem", "QListWidgetItem",
+    "QLabel",
+    "QPushButton",
+    "QGroupBox",
+    "QRadioButton",
+    "QCheckBox",
+    "QAction",
+    "QTableWidgetItem",
+    "QListWidgetItem",
 }
 DE_WORD = re.compile(
     r"[äöüÄÖÜß]|(?<!\w)("
@@ -80,15 +101,16 @@ DE_WORD = re.compile(
 
 # Values legitimately identical across all three languages
 KNOWN_IDENTICAL_OK = {
-    "🏠  Dashboard",   # Dashboard is an international term
-    "⬆ Import",        # tech verb, universally understood
-    "⬇ Export",        # tech verb
-    "🧾  Wishlist",    # anglicism in widespread use
+    "🏠  Dashboard",  # Dashboard is an international term
+    "⬆ Import",  # tech verb, universally understood
+    "⬇ Export",  # tech verb
+    "🧾  Wishlist",  # anglicism in widespread use
     "Full Auto",
     "Easy Mode",
     "Expert Mode",
     "Auto Mode",
 }
+
 
 # ── check 1 + 2: JSON translation quality ────────────────────────
 def check_json_quality(de: dict, en: dict, fr: dict) -> list[str]:
@@ -108,7 +130,11 @@ def check_json_quality(de: dict, en: dict, fr: dict) -> list[str]:
             key = f"ui.{sec}.{k}"
 
             for lang, val in (("EN", ev), ("FR", fv)):
-                if val == dv and not NEUTRAL.match(dv.strip()) and dv not in KNOWN_IDENTICAL_OK:
+                if (
+                    val == dv
+                    and not NEUTRAL.match(dv.strip())
+                    and dv not in KNOWN_IDENTICAL_OK
+                ):
                     errors.append(
                         f"UNTRANSLATED  [{lang}] {key}\n"
                         f"              DE = {dv[:70]!r}"
@@ -141,9 +167,12 @@ class TernaryLiteralVisitor(ast.NodeVisitor):
             return bool(DE_WORD.search(node.value))
         if isinstance(node, ast.JoinedStr):  # f-string
             for v in node.values:
-                if isinstance(v, ast.Constant) and isinstance(v.value, str):
-                    if DE_WORD.search(v.value):
-                        return True
+                if (
+                    isinstance(v, ast.Constant)
+                    and isinstance(v.value, str)
+                    and DE_WORD.search(v.value)
+                ):
+                    return True
         return False
 
     def _check_call_arg(self, node: ast.expr, lineno: int, context: str):
@@ -171,9 +200,8 @@ class TernaryLiteralVisitor(ast.NodeVisitor):
         if name in VISIBLE_METHODS:
             for arg in node.args:
                 self._check_call_arg(arg, node.lineno, name)
-        elif name in VISIBLE_CONSTRUCTORS:
-            if node.args:
-                self._check_call_arg(node.args[0], node.lineno, name)
+        elif name in VISIBLE_CONSTRUCTORS and node.args:
+            self._check_call_arg(node.args[0], node.lineno, name)
 
         self.generic_visit(node)
 
@@ -196,7 +224,7 @@ def check_ternary_literals(files: list[Path]) -> list[str]:
 def main() -> int:
     de, en, fr = load("de"), load("en"), load("fr")
 
-    json_errors   = check_json_quality(de, en, fr)
+    json_errors = check_json_quality(de, en, fr)
     ternary_errors = check_ternary_literals(UI_FILES)
 
     all_errors = json_errors + ternary_errors
@@ -207,8 +235,7 @@ def main() -> int:
         return 1
     else:
         print(
-            f"i18n quality audit: OK  "
-            f"(0 untranslated, 0 leakage, 0 ternary literals)"
+            "i18n quality audit: OK  " "(0 untranslated, 0 leakage, 0 ternary literals)"
         )
         return 0
 

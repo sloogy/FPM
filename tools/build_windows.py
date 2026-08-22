@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app_info import APP_NAME, APP_VERSION  # noqa: E402
+from app_info import APP_NAME, APP_VERSION
 
 APP_EXE = "FountainPenManager.exe"
 DIST_DIR = ROOT / "dist" / "FountainPenManager"
@@ -68,9 +68,13 @@ def build_pyinstaller() -> None:
 def write_portable_launchers(portable: Path) -> None:
     data_dir = portable / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
-    (data_dir / ".keep").write_text("Portable user data lives here.\n", encoding="utf-8")
+    (data_dir / ".keep").write_text(
+        "Portable user data lives here.\n", encoding="utf-8"
+    )
     (data_dir / "backups").mkdir(exist_ok=True)
-    (data_dir / "backups" / ".keep").write_text("Portable backups live here.\n", encoding="utf-8")
+    (data_dir / "backups" / ".keep").write_text(
+        "Portable backups live here.\n", encoding="utf-8"
+    )
     (portable / "VERSION.txt").write_text(APP_VERSION + "\n", encoding="utf-8")
     (portable / "README_PORTABLE.txt").write_text(
         f"{APP_NAME} portable Windows build v{APP_VERSION}\n\n"
@@ -84,13 +88,13 @@ def write_portable_launchers(portable: Path) -> None:
     (portable / "start-windows.cmd").write_text(
         "@echo off\r\n"
         "setlocal EnableExtensions\r\n"
-        "set \"DIR=%~dp0\"\r\n"
-        "set \"FPM_DATA_DIR=%DIR%data\"\r\n"
-        "if not exist \"%FPM_DATA_DIR%\" mkdir \"%FPM_DATA_DIR%\"\r\n"
-        "set \"QT_ENABLE_HIGHDPI_SCALING=1\"\r\n"
-        "set \"QT_AUTO_SCREEN_SCALE_FACTOR=1\"\r\n"
-        "set \"QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough\"\r\n"
-        f"start \"FountainPen Manager\" \"%DIR%{APP_EXE}\" %*\r\n",
+        'set "DIR=%~dp0"\r\n'
+        'set "FPM_DATA_DIR=%DIR%data"\r\n'
+        'if not exist "%FPM_DATA_DIR%" mkdir "%FPM_DATA_DIR%"\r\n'
+        'set "QT_ENABLE_HIGHDPI_SCALING=1"\r\n'
+        'set "QT_AUTO_SCREEN_SCALE_FACTOR=1"\r\n'
+        'set "QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough"\r\n'
+        f'start "FountainPen Manager" "%DIR%{APP_EXE}" %*\r\n',
         encoding="utf-8",
         newline="",
     )
@@ -117,8 +121,8 @@ def find_iscc() -> str | None:
     if found:
         return found
     candidates = [
-        Path(os.environ.get("ProgramFiles(x86)", "")) / "Inno Setup 6" / "ISCC.exe",
-        Path(os.environ.get("ProgramFiles", "")) / "Inno Setup 6" / "ISCC.exe",
+        Path(os.environ.get("PROGRAMFILES(X86)", "")) / "Inno Setup 6" / "ISCC.exe",
+        Path(os.environ.get("PROGRAMFILES", "")) / "Inno Setup 6" / "ISCC.exe",
     ]
     for candidate in candidates:
         if candidate.exists():
@@ -164,12 +168,17 @@ def sha256(path: Path) -> str:
 
 
 def _asset(base_url: str, path: Path, kind: str) -> dict[str, str]:
-    return {"type": kind, "url": f"{base_url.rstrip('/')}/{path.name}", "sha256": sha256(path)}
+    return {
+        "type": kind,
+        "url": f"{base_url.rstrip('/')}/{path.name}",
+        "sha256": sha256(path),
+    }
 
 
 def write_manifests(base_url: str) -> None:
     assets = sorted(
-        p for p in RELEASE_DIR.iterdir()
+        p
+        for p in RELEASE_DIR.iterdir()
         if p.is_file() and p.name not in {"SHA256SUMS.txt", "latest.json"}
     )
     (RELEASE_DIR / "SHA256SUMS.txt").write_text(
@@ -188,7 +197,9 @@ def write_manifests(base_url: str) -> None:
     if installer.exists():
         manifest_assets["windows_installer"] = _asset(base_url, installer, "installer")
     if installer_zip.exists():
-        manifest_assets["windows_installer_zip"] = _asset(base_url, installer_zip, "installer-zip")
+        manifest_assets["windows_installer_zip"] = _asset(
+            base_url, installer_zip, "installer-zip"
+        )
 
     manifest = {
         "app": APP_NAME,
@@ -197,7 +208,9 @@ def write_manifests(base_url: str) -> None:
         "release_tag": f"v{APP_VERSION}",
         "assets": manifest_assets,
     }
-    (RELEASE_DIR / "latest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (RELEASE_DIR / "latest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
 
 def validate_release() -> None:
@@ -227,10 +240,22 @@ def validate_release() -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--clean", action="store_true", help="Remove build/dist/release before building")
-    parser.add_argument("--skip-installer", action="store_true", help="Do not run Inno Setup")
-    parser.add_argument("--skip-installer-if-missing", action="store_true", help="Build portable ZIP even when ISCC.exe is unavailable")
-    parser.add_argument("--base-url", default=DEFAULT_BASE_URL, help="Release download base URL for latest.json")
+    parser.add_argument(
+        "--clean", action="store_true", help="Remove build/dist/release before building"
+    )
+    parser.add_argument(
+        "--skip-installer", action="store_true", help="Do not run Inno Setup"
+    )
+    parser.add_argument(
+        "--skip-installer-if-missing",
+        action="store_true",
+        help="Build portable ZIP even when ISCC.exe is unavailable",
+    )
+    parser.add_argument(
+        "--base-url",
+        default=DEFAULT_BASE_URL,
+        help="Release download base URL for latest.json",
+    )
     args = parser.parse_args(argv)
 
     if args.clean:

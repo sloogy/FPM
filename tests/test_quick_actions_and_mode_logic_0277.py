@@ -4,6 +4,7 @@ Ergänzt die statischen 0.2.76-Tests um ausführbare Logik-Checks (headless,
 ``logic.app_mode`` ist dank Lazy-Imports ohne DB/Qt importierbar) und sichert
 den Fix der stummen Befüllen-/Reinigen-Schnellaktionen ab.
 """
+
 import json
 from pathlib import Path
 
@@ -17,6 +18,7 @@ def _read(rel: str) -> str:
 # ── Modus-Logik funktional (nicht nur statisch) ───────────────────
 def test_fallback_page_routes_hidden_pages_to_dashboard():
     from logic.app_mode import fallback_page
+
     # Versteckte Expertenseiten fallen im Simple Mode aufs Dashboard zurück …
     for hidden in (3, 4, 6, 7, 8, 11, 12, 13):
         assert fallback_page(hidden, "simple") == 0, hidden
@@ -30,6 +32,7 @@ def test_fallback_page_routes_hidden_pages_to_dashboard():
 
 def test_page_visible_matches_simple_pages_set():
     from logic.app_mode import SIMPLE_PAGES, page_visible
+
     for page in range(14):
         assert page_visible(page, "simple") == (page in SIMPLE_PAGES), page
         assert page_visible(page, "expert") is True, page
@@ -37,14 +40,17 @@ def test_page_visible_matches_simple_pages_set():
 
 def test_normalize_app_mode_is_defensive():
     from logic.app_mode import normalize_app_mode
+
     assert normalize_app_mode(None) == "simple"
     assert normalize_app_mode("  EXPERT ") == "expert"
     assert normalize_app_mode("banana") == "simple"
 
 
 def test_simple_and_expert_pages_partition_all_modules():
-    from logic.app_mode import SIMPLE_PAGES, EXPERT_ONLY_PAGES
     import ast
+
+    from logic.app_mode import EXPERT_ONLY_PAGES, SIMPLE_PAGES
+
     # ui.navigation importiert Qt – hier ohne PySide6 per AST auswerten.
     tree = ast.parse(_read("ui/navigation.py"))
     modules = grouped_simple = None
@@ -62,7 +68,7 @@ def test_simple_and_expert_pages_partition_all_modules():
                 grouped_simple = ast.literal_eval(node.value)
     assert modules and grouped_simple, "MODULES/GROUPED_ORDER_SIMPLE nicht gefunden"
     all_pages = {int(m["page"]) for m in modules.values()}
-    assert SIMPLE_PAGES | EXPERT_ONLY_PAGES == all_pages
+    assert all_pages == SIMPLE_PAGES | EXPERT_ONLY_PAGES
     assert not (SIMPLE_PAGES & EXPERT_ONLY_PAGES)
     simple_nav_pages = {
         int(modules[mid]["page"]) for _g, mids in grouped_simple for mid in mids

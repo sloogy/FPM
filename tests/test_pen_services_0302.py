@@ -6,13 +6,14 @@ Dublettensuche, Einzel-Aktiv-Auswahl, NibFormat-Wiederverwendung vs.
 Kaufpreis-Spiegelung in den Ausgaben-Tracker (anlegen/aktualisieren/
 entfernen). Fake-Session mit add/flush/delete und Id-Vergabe.
 """
-from __future__ import annotations
 
-# Aktiviert in der Sandbox den SQLAlchemy-Stub, bevor database/logic laden.
-from tests.conftest import FakeInk as _StubHook  # noqa: F401
+from __future__ import annotations
 
 from database import repositories as repos
 from logic import pen_service as ps
+
+# Aktiviert in der Sandbox den SQLAlchemy-Stub, bevor database/logic laden.
+from tests.conftest import FakeInk as _StubHook  # noqa: F401
 
 
 class Obj:
@@ -26,8 +27,13 @@ class FakeQuery:
         self._items = list(items)
 
     def filter_by(self, **kw):
-        return FakeQuery([i for i in self._items
-                          if all(getattr(i, k, None) == v for k, v in kw.items())])
+        return FakeQuery(
+            [
+                i
+                for i in self._items
+                if all(getattr(i, k, None) == v for k, v in kw.items())
+            ]
+        )
 
     def filter(self, *conds):
         # Der SQLAlchemy-Stub liefert für Spaltenvergleiche keine echten
@@ -61,8 +67,11 @@ class FakeSession:
         self.deleted = []
 
     def _bucket(self, obj_or_model):
-        name = (obj_or_model if isinstance(obj_or_model, str)
-                else type(obj_or_model).__name__)
+        name = (
+            obj_or_model
+            if isinstance(obj_or_model, str)
+            else type(obj_or_model).__name__
+        )
         return self._data.setdefault(name, [])
 
     def query(self, model):
@@ -96,14 +105,23 @@ class FakeSession:
 
 
 def _pen(i, **kw):
-    base = dict(id=i, brand="B", model=f"P{i}", color=None, ink_capacity_ml=None,
-                is_active=True, purchase_price=None, purchase_currency=None,
-                purchase_date=None)
+    base = dict(
+        id=i,
+        brand="B",
+        model=f"P{i}",
+        color=None,
+        ink_capacity_ml=None,
+        is_active=True,
+        purchase_price=None,
+        purchase_currency=None,
+        purchase_date=None,
+    )
     base.update(kw)
     return Obj(**base)
 
 
 # ── normalize_text ─────────────────────────────────────────────────────────
+
 
 def test_normalize_text_trims_and_lowers():
     assert ps.normalize_text("  Bock ") == "bock"
@@ -113,6 +131,7 @@ def test_normalize_text_trims_and_lowers():
 
 
 # ── single_active_pen_id ───────────────────────────────────────────────────
+
 
 def test_single_active_pen_id_only_with_exactly_one():
     one = FakeSession({"Pen": [_pen(1), _pen(2, is_active=False)]})
@@ -124,6 +143,7 @@ def test_single_active_pen_id_only_with_exactly_one():
 
 
 # ── NibFormat: wiederverwenden vs. anlegen ─────────────────────────────────
+
 
 def test_find_or_create_nib_format_reuses_normalized_match():
     fmt = Obj(id=7, manufacturer="Bock", physical_size="#6", is_proprietary=False)
@@ -158,30 +178,58 @@ def test_find_or_create_nib_format_none_without_any_input():
 
 # ── Ähnliche Feder ─────────────────────────────────────────────────────────
 
+
 def _nib(i, **kw):
-    base = dict(id=i, format_id=7, size="M", material="Steel", grind=None,
-                source=None, is_proprietary=False)
+    base = dict(
+        id=i,
+        format_id=7,
+        size="M",
+        material="Steel",
+        grind=None,
+        source=None,
+        is_proprietary=False,
+    )
     base.update(kw)
     return Obj(**base)
 
 
 def test_find_similar_nib_matches_normalized_core_fields():
     session = FakeSession({"Nib": [_nib(1, size=" m ", material="steel")]})
-    hit = ps.find_similar_nib(session, 7, {"size": "M", "material": "Steel",
-                                           "grind": None, "source": None,
-                                           "is_proprietary": False})
+    hit = ps.find_similar_nib(
+        session,
+        7,
+        {
+            "size": "M",
+            "material": "Steel",
+            "grind": None,
+            "source": None,
+            "is_proprietary": False,
+        },
+    )
     assert hit is not None and hit.id == 1
 
 
 def test_find_similar_nib_respects_differences_and_missing_format():
     session = FakeSession({"Nib": [_nib(1)]})
-    assert ps.find_similar_nib(session, 7, {"size": "B", "material": "Steel",
-                                            "grind": None, "source": None,
-                                            "is_proprietary": False}) is None
+    assert (
+        ps.find_similar_nib(
+            session,
+            7,
+            {
+                "size": "B",
+                "material": "Steel",
+                "grind": None,
+                "source": None,
+                "is_proprietary": False,
+            },
+        )
+        is None
+    )
     assert ps.find_similar_nib(session, None, {"size": "M"}) is None
 
 
 # ── Kaufpreis-Spiegelung ───────────────────────────────────────────────────
+
 
 class _LocaleStub:
     currency = "CHF"
@@ -193,8 +241,14 @@ class _LocaleStub:
 
 def test_sync_purchase_expense_creates_updates_and_removes(monkeypatch):
     monkeypatch.setattr(ps, "LocaleService", _LocaleStub)
-    pen = _pen(5, brand="Pilot", model="C823", purchase_price=250.0,
-               purchase_currency="EUR", purchase_date="2026-01-01")
+    pen = _pen(
+        5,
+        brand="Pilot",
+        model="C823",
+        purchase_price=250.0,
+        purchase_currency="EUR",
+        purchase_date="2026-01-01",
+    )
     session = FakeSession({"Expense": []})
 
     ps.sync_purchase_expense_for_pen(session, pen)
@@ -225,14 +279,23 @@ def test_sync_purchase_expense_ignores_unsaved_pen(monkeypatch):
 
 # ── Neue Repositories (Fake-Delegation) ────────────────────────────────────
 
+
 def test_new_repositories_delegate_and_sort_inputs():
     nibs = [_nib(2), _nib(1)]
-    setups = [Obj(id=1, pen_id=9, installed_date="2026-01-01"),
-              Obj(id=2, pen_id=9, installed_date="2026-02-01")]
+    setups = [
+        Obj(id=1, pen_id=9, installed_date="2026-01-01"),
+        Obj(id=2, pen_id=9, installed_date="2026-02-01"),
+    ]
     samples = [Obj(id=1, pen_id=9, written_at="2026-01-01")]
-    session = FakeSession({"Nib": nibs, "NibFormat": [Obj(id=7)],
-                           "PenNibSetup": setups, "WritingSample": samples,
-                           "Ink": [FakeInkLike(1), FakeInkLike(2, is_empty=True)]})
+    session = FakeSession(
+        {
+            "Nib": nibs,
+            "NibFormat": [Obj(id=7)],
+            "PenNibSetup": setups,
+            "WritingSample": samples,
+            "Ink": [FakeInkLike(1), FakeInkLike(2, is_empty=True)],
+        }
+    )
     assert len(repos.NibRepository(session).all_sorted()) == 2
     assert repos.NibRepository(session).by_format(None) == []
     assert len(repos.NibFormatRepository(session).all()) == 1

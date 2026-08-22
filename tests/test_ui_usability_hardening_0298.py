@@ -1,4 +1,5 @@
 """Runtime and static guards for the v0.2.98 UI/usability hardening."""
+
 from __future__ import annotations
 
 import os
@@ -44,13 +45,17 @@ def test_responsive_dialog_is_scrollable_and_screen_bounded(qapp):
         assert dialog.minimumWidth() <= dialog.maximumWidth()
         assert dialog.minimumHeight() <= dialog.maximumHeight()
         assert dialog._responsive_scroll is not None
-        assert dialog._responsive_scroll.verticalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAsNeeded
+        assert (
+            dialog._responsive_scroll.verticalScrollBarPolicy()
+            == Qt.ScrollBarPolicy.ScrollBarAsNeeded
+        )
     finally:
         dialog.close()
 
 
 def test_settings_switch_to_compact_navigation_on_narrow_width(qapp, tmp_path):
     from database.db import init_db
+
     init_db(tmp_path / "settings.db")
     widget = SettingsWidget()
     widget.show()
@@ -82,11 +87,20 @@ def test_responsive_button_grid_reflows(qapp):
     try:
         panel.resize(360, 300)
         qapp.processEvents()
-        assert panel._grid.getItemPosition(panel._grid.indexOf(buttons[1]))[:2] == (1, 0)
+        assert panel._grid.getItemPosition(panel._grid.indexOf(buttons[1]))[:2] == (
+            1,
+            0,
+        )
         panel.resize(900, 300)
         qapp.processEvents()
-        assert panel._grid.getItemPosition(panel._grid.indexOf(buttons[1]))[:2] == (0, 1)
-        assert panel._grid.getItemPosition(panel._grid.indexOf(buttons[2]))[:2] == (0, 2)
+        assert panel._grid.getItemPosition(panel._grid.indexOf(buttons[1]))[:2] == (
+            0,
+            1,
+        )
+        assert panel._grid.getItemPosition(panel._grid.indexOf(buttons[2]))[:2] == (
+            0,
+            2,
+        )
     finally:
         panel.close()
 
@@ -99,8 +113,14 @@ def test_dashboard_tiles_have_visible_open_button(qapp):
     widget.show()
     qapp.processEvents()
     try:
-        assert all(tile.open_button.isVisible() for tile in widget._tiles if not tile.isHidden())
-        assert all("dashboard.tiles." not in tile.open_button.text() for tile in widget._tiles)
+        assert all(
+            tile.open_button.isVisible()
+            for tile in widget._tiles
+            if not tile.isHidden()
+        )
+        assert all(
+            "dashboard.tiles." not in tile.open_button.text() for tile in widget._tiles
+        )
         # Nach dem ersten echten Layoutlauf darf das Dashboard nicht im
         # fälschlichen Einspaltenmodus hängen bleiben.
         second = widget._quick_buttons[1]
@@ -117,8 +137,10 @@ def test_dashboard_tiles_have_visible_open_button(qapp):
 
 def test_secondary_text_palette_meets_normal_text_contrast_target():
     def luminance(hex_color: str) -> float:
-        values = [int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-        linear = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in values]
+        values = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [
+            v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in values
+        ]
         return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
 
     fg = luminance("#5f6f72")
@@ -130,16 +152,26 @@ def test_secondary_text_palette_meets_normal_text_contrast_target():
     # longer as explicit normal-text colors in production UI code.
     for path in Path("ui").glob("*.py"):
         text = path.read_text(encoding="utf-8")
-        assert not re.search(r"(?<!-)color\s*:\s*#(?:7f8c8d|95a5a6)\b", text, re.I), path
+        assert not re.search(
+            r"(?<!-)color\s*:\s*#(?:7f8c8d|95a5a6)\b", text, re.I
+        ), path
 
 
 def test_large_dialogs_use_central_responsive_base():
     required = {
-        "ui/pen_dialogs.py": ["PenDialog", "SizeCompareDialog", "ServiceBlockDialog", "LoadInkDialog"],
+        "ui/pen_dialogs.py": [
+            "PenDialog",
+            "SizeCompareDialog",
+            "ServiceBlockDialog",
+            "LoadInkDialog",
+        ],
         "ui/ink_widget.py": ["InkDialog"],
         "ui/nib_widget.py": ["NibDialog"],
         "ui/paper_widget.py": ["PaperDialog"],
-        "ui/writing_samples_widget.py": ["WritingSampleDialog", "WritingSampleComparisonDialog"],
+        "ui/writing_samples_widget.py": [
+            "WritingSampleDialog",
+            "WritingSampleComparisonDialog",
+        ],
         "ui/rules_widget.py": ["RuleDialog"],
         "ui/update_dialog.py": ["UpdateDialog"],
     }

@@ -32,11 +32,15 @@ Design-Entscheidungen
   Signals – das ist korrekt, da sie beim ersten Öffnen sowieso refresh()
   aufrufen.
 """
+
 from __future__ import annotations
 
 try:
     from PySide6.QtCore import QObject, Signal
-except ModuleNotFoundError:  # pragma: no cover - used in headless CI/source audits without Qt
+except (
+    ModuleNotFoundError
+):  # pragma: no cover - used in headless CI/source audits without Qt
+
     class QObject:  # minimal fallback: enough for logic/service tests without UI
         pass
 
@@ -81,20 +85,20 @@ class AppEventBus(QObject):
     """Singleton-Signal-Bus. Immer über ``instance()`` ansprechen."""
 
     # Entity-spezifische Signals
-    pens_changed     = Signal()
-    inks_changed     = Signal()
-    nibs_changed     = Signal()
-    papers_changed   = Signal()
+    pens_changed = Signal()
+    inks_changed = Signal()
+    nibs_changed = Signal()
+    papers_changed = Signal()
     expenses_changed = Signal()
-    samples_changed  = Signal()
+    samples_changed = Signal()
 
     # Bequemlichkeits-Signal wenn mehrere Entities betroffen sind
-    all_changed      = Signal()
+    all_changed = Signal()
 
     _instance: AppEventBus | None = None
 
     @classmethod
-    def instance(cls) -> "AppEventBus":
+    def instance(cls) -> AppEventBus:
         """Gibt die Singleton-Instanz zurück. Thread-safe durch Qt-Mechanismus."""
         if cls._instance is None:
             cls._instance = cls()

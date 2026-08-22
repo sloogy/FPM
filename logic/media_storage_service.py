@@ -5,19 +5,20 @@ DB speichert nur den Pfad. Neue Imports werden pro Füller sortiert, damit beim
 Backup/Umzug alles an einem Ort liegt und Schreibproben später eindeutig zum
 Füller zurückverfolgbar sind.
 """
+
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime
-from pathlib import Path
 import re
 import shutil
+import threading
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
-import unicodedata
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
 from typing import Literal
-import threading
 
 from logic.network_security import (
     SafePublicRedirectHandler,
@@ -26,9 +27,18 @@ from logic.network_security import (
     validate_public_http_url,
 )
 
-SUPPORTED_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
+SUPPORTED_IMAGE_SUFFIXES = {
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".bmp",
+    ".gif",
+    ".tif",
+    ".tiff",
+}
 MAX_MEDIA_BYTES = 15 * 1024 * 1024
-DOWNLOAD_TIMEOUT_S = 8            # v0.2.88: war 15 s; blockiert die UI kürzer
+DOWNLOAD_TIMEOUT_S = 8  # v0.2.88: war 15 s; blockiert die UI kürzer
 ALLOWED_DOWNLOAD_SCHEMES = ("http", "https")
 
 # v0.2.88: Magic-Bytes je Bildformat. Eine HTML-Fehlerseite, die unter ".jpg"
@@ -137,7 +147,9 @@ class ImageDownloadOperation:
             raise ValueError("Leere Bilddatei erhalten.")
         suffix = detect_image_suffix(data)
         if suffix is None:
-            raise ValueError("Die heruntergeladene Datei ist kein bekanntes Bildformat.")
+            raise ValueError(
+                "Die heruntergeladene Datei ist kein bekanntes Bildformat."
+            )
         return data, suffix
 
 
@@ -168,12 +180,21 @@ def media_root(data_dir: Path) -> Path:
 
 
 def pen_folder_name(pen_id: int | None, brand: str | None, model: str | None) -> str:
-    label = "_".join(part for part in (safe_slug(brand, fallback="pen", max_len=35), safe_slug(model, fallback="model", max_len=45)) if part)
+    label = "_".join(
+        part
+        for part in (
+            safe_slug(brand, fallback="pen", max_len=35),
+            safe_slug(model, fallback="model", max_len=45),
+        )
+        if part
+    )
     prefix = f"{int(pen_id):04d}" if pen_id else "unassigned"
     return f"{prefix}_{label}" if label else prefix
 
 
-def pen_media_dir(data_dir: Path, pen_id: int | None, brand: str | None, model: str | None) -> Path:
+def pen_media_dir(
+    data_dir: Path, pen_id: int | None, brand: str | None, model: str | None
+) -> Path:
     return media_root(data_dir) / "pens" / pen_folder_name(pen_id, brand, model)
 
 
@@ -189,7 +210,9 @@ def pen_media_subdir(
     return folder
 
 
-def ensure_pen_media_tree(data_dir: Path, pen_id: int | None, brand: str | None, model: str | None) -> Path:
+def ensure_pen_media_tree(
+    data_dir: Path, pen_id: int | None, brand: str | None, model: str | None
+) -> Path:
     base = pen_media_dir(data_dir, pen_id, brand, model)
     for kind in ("images", "writing_samples", "documents"):
         (base / kind).mkdir(parents=True, exist_ok=True)
@@ -233,7 +256,9 @@ def _suffix_from_source(source: str, *, default: str = ".jpg") -> str:
     return suffix if suffix in SUPPORTED_IMAGE_SUFFIXES else default
 
 
-def download_image_bytes(url: str, *, timeout_s: int = DOWNLOAD_TIMEOUT_S) -> tuple[bytes, str]:
+def download_image_bytes(
+    url: str, *, timeout_s: int = DOWNLOAD_TIMEOUT_S
+) -> tuple[bytes, str]:
     """Load an image through the active, centrally SSRF-protected path."""
     return ImageDownloadOperation(url, timeout_s=timeout_s).download()
 
@@ -285,9 +310,13 @@ def import_media_asset(
 
     src = Path(raw).expanduser()
     if not src.exists() or not src.is_file():
-        return MediaImportResult(source=raw, target=src, copied=False, already_managed=False)
+        return MediaImportResult(
+            source=raw, target=src, copied=False, already_managed=False
+        )
     if is_managed_media_path(src, data_dir):
-        return MediaImportResult(source=raw, target=src, copied=False, already_managed=True)
+        return MediaImportResult(
+            source=raw, target=src, copied=False, already_managed=True
+        )
 
     suffix = src.suffix.lower()
     if suffix not in SUPPORTED_IMAGE_SUFFIXES:

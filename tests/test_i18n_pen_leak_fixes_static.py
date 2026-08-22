@@ -3,6 +3,7 @@
 Diese Strings rutschten am Wiring-Audit vorbei, weil sie an Variablen zugewiesen
 bzw. in f-Strings eingebettet waren. Der Test hält sie dauerhaft fern.
 """
+
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +32,7 @@ def test_pen_widget_has_no_hardcoded_german_status():
 
 def test_new_pen_keys_present_in_all_languages():
     import json
+
     keys = [
         "ui.pen_widget.until_suffix",
         "ui.pen_widget.rotation_blocked",

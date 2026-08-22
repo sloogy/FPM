@@ -1,4 +1,5 @@
 """Durchsuchbare In-App-Hilfe mit direktem Zugriff auf das Handbuch."""
+
 from __future__ import annotations
 
 import re
@@ -92,7 +93,9 @@ class HelpWidget(QWidget):
         root.addWidget(title)
 
         hint = QLabel(
-            t("ui.help_widget.diese_hilfe_erklart_die_wichtigsten_entscheidung_3ce2e6c9")
+            t(
+                "ui.help_widget.diese_hilfe_erklart_die_wichtigsten_entscheidung_3ce2e6c9"
+            )
         )
         hint.setWordWrap(True)
         hint.setStyleSheet("color:#5f6f72; padding:4px;")
@@ -128,9 +131,7 @@ class HelpWidget(QWidget):
         tour_layout.setContentsMargins(16, 12, 16, 12)
         tour_text = QLabel(t("tour.triggers.help_text"))
         tour_text.setWordWrap(True)
-        tour_text.setStyleSheet(
-            "border:none; background:transparent; color:#2c3e50;"
-        )
+        tour_text.setStyleSheet("border:none; background:transparent; color:#2c3e50;")
         tour_layout.addWidget(tour_text, 1)
         tour_button = QPushButton(t("tour.triggers.start_button"))
         tour_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -219,7 +220,9 @@ class HelpWidget(QWidget):
         return list(dict.fromkeys(candidates))
 
     def _open_manual(self) -> None:
-        manual = next((path for path in self._manual_candidates() if path.is_file()), None)
+        manual = next(
+            (path for path in self._manual_candidates() if path.is_file()), None
+        )
         if manual is None:
             QMessageBox.warning(
                 self,
@@ -246,13 +249,18 @@ class HelpWidget(QWidget):
     def _add_data_entry_tab(self) -> None:
         page, layout = _scroll_page()
         layout.addWidget(
-            _card(t("help.data_entry.workflow_title"), t("help.data_entry.workflow_body"))
+            _card(
+                t("help.data_entry.workflow_title"), t("help.data_entry.workflow_body")
+            )
         )
         layout.addWidget(
             _card(t("help.data_entry.units_title"), t("help.data_entry.units_body"))
         )
         layout.addWidget(
-            _card(t("help.data_entry.persistence_title"), t("help.data_entry.persistence_body"))
+            _card(
+                t("help.data_entry.persistence_title"),
+                t("help.data_entry.persistence_body"),
+            )
         )
         layout.addWidget(
             _card(t("help.data_entry.images_title"), t("help.data_entry.images_body"))
@@ -310,9 +318,7 @@ class HelpWidget(QWidget):
         layout.addWidget(
             _card(t("help.service.locks_title"), t("help.service.locks_body"))
         )
-        layout.addWidget(
-            _card(t("help.service.end_title"), t("help.service.end_body"))
-        )
+        layout.addWidget(_card(t("help.service.end_title"), t("help.service.end_body")))
         layout.addWidget(
             _card(t("help.service.dry_risk_title"), t("help.service.dry_risk_body"))
         )
@@ -325,7 +331,10 @@ class HelpWidget(QWidget):
             _card(t("help.consumption.stock_title"), t("help.consumption.stock_body"))
         )
         layout.addWidget(
-            _card(t("help.consumption.optional_title"), t("help.consumption.optional_body"))
+            _card(
+                t("help.consumption.optional_title"),
+                t("help.consumption.optional_body"),
+            )
         )
         layout.addStretch()
         self.tabs.addTab(page, t("help.consumption.tab"))
@@ -380,7 +389,9 @@ class HelpWidget(QWidget):
         box = QGroupBox(t("ui.help_widget.glossar_3625192c"))
         box.setProperty(
             "help_search_text",
-            _plain_text(" ".join(f"{term} {description}" for term, description in terms)),
+            _plain_text(
+                " ".join(f"{term} {description}" for term, description in terms)
+            ),
         )
         box.setLayout(grid)
         layout.addWidget(box)

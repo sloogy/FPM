@@ -3,6 +3,7 @@
 The authoritative implementation lives in :mod:`logic.network_security` and is
 used by every active network path, not only by the image dialog.
 """
+
 from __future__ import annotations
 
 from logic.network_security import (

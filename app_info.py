@@ -1,9 +1,9 @@
-from __future__ import annotations
-
 """Zentrale App-Metadaten.
 
 Eine einzige Versionsquelle fuer UI, Installer, Portable-ZIP und Updater.
 """
+
+from __future__ import annotations
 
 APP_NAME = "FountainPen Manager"
 APP_VERSION = "1.2.5"

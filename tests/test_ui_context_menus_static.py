@@ -3,6 +3,7 @@
 Diese Tests brauchen kein PySide6-Runtime. Sie prüfen die Quelltext-Verdrahtung,
 damit die neuen Bedienelemente nicht versehentlich wieder entfernt werden.
 """
+
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,7 +17,9 @@ def _read(rel: str) -> str:
 def test_dashboard_has_navigate_signal_and_context_menus():
     src = _read("ui/dashboard_widget.py")
     assert "navigate_to = Signal(int)" in src
-    assert src.count("setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)") >= 4
+    assert (
+        src.count("setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)") >= 4
+    )
     assert "_table_menu" in src
     # Sprung-Navigation zu Füller- und Tinten-Seite
     assert "self.navigate_to.emit(1)" in src
@@ -36,7 +39,7 @@ def test_dashboard_context_menu_guards_dismiss():
     # Schutz vor der None-is-None-Falle: nach exec muss auf None geprüft werden.
     src = _read("ui/dashboard_widget.py")
     idx = src.index("chosen = menu.exec(")
-    tail = src[idx:idx + 200]
+    tail = src[idx : idx + 200]
     assert "if chosen is None:" in tail
 
 
@@ -44,7 +47,10 @@ def test_dashboard_context_menu_guards_dismiss():
 def test_main_window_wires_navigate_to():
     src = _read("ui/main_window.py")
     assert 'getattr(widget, "navigate_to"' in src
-    assert "target = self._navigate_from_dashboard if index == 0 else self._navigate" in src
+    assert (
+        "target = self._navigate_from_dashboard if index == 0 else self._navigate"
+        in src
+    )
     assert "nav_sig.connect(target)" in src
 
 
@@ -74,6 +80,7 @@ def test_wishlist_and_expenses_have_empty_state():
 
 def test_add_buttons_are_consistent():
     import json
+
     keys = [
         "ui.pen_widget.fuller_0c6e26b0",
         "ui.ink_widget.tinte_hinzufugen_988b4827",
@@ -94,10 +101,14 @@ def test_add_buttons_are_consistent():
 
 def test_empty_state_keys_present_all_languages():
     import json
+
     keys = [
-        "ui.wishlist_widget.empty_title", "ui.wishlist_widget.empty_subtitle",
-        "ui.wishlist_widget.empty_action", "ui.expenses_widget.empty_title",
-        "ui.expenses_widget.empty_subtitle", "ui.expenses_widget.empty_action",
+        "ui.wishlist_widget.empty_title",
+        "ui.wishlist_widget.empty_subtitle",
+        "ui.wishlist_widget.empty_action",
+        "ui.expenses_widget.empty_title",
+        "ui.expenses_widget.empty_subtitle",
+        "ui.expenses_widget.empty_action",
     ]
     for lg in ("de", "en", "fr"):
         d = json.loads((ROOT / "i18n" / f"{lg}.json").read_text(encoding="utf-8"))
@@ -111,6 +122,7 @@ def test_empty_state_keys_present_all_languages():
 
 def test_dashboard_context_keys_present_in_all_languages():
     import json
+
     keys = [
         "dashboard.all_clear",
         "dashboard.context.jump_to_pen",

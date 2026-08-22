@@ -1,7 +1,9 @@
 """v0.2.96 runtime guards for the focus-tile dashboard."""
+
 from __future__ import annotations
 
 import os
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest

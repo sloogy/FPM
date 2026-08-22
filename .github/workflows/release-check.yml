@@ -81,7 +81,8 @@ jobs:
       - name: Static and security analysis
         shell: bash
         run: |
-          python -m ruff check . --select E9,F63,F7,F82
+          python -m ruff check .
+          python -m black --check .
           python -m bandit -q -r database logic ui updater main.py tools -x tests --severity-level medium
 
       - name: Unit, regression and coverage gates

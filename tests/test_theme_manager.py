@@ -5,6 +5,7 @@ Stylesheet und in rund 150 Inline-Aufrufen. Ein dunkles Profil ergab weisse
 Karten und graue Schrift auf grauem Grund. Diese Tests halten fest, dass
 Farben aus dem Profil kommen - und zwar vollstaendig.
 """
+
 from __future__ import annotations
 
 import json
@@ -61,14 +62,19 @@ def test_jedes_profil_liefert_jede_rolle(name):
 def test_fehlende_rolle_faellt_auf_die_passende_helligkeit_zurueck():
     """Ein dunkles Profil darf nie eine helle Rueckfallfarbe bekommen."""
     sparse = ThemeProfile("Knapp", {"modus": MODE_DARK})
-    assert sparse.color("hintergrund_app") == BUILTIN_PROFILES["Standard - Dunkel"]["hintergrund_app"]
+    assert (
+        sparse.color("hintergrund_app")
+        == BUILTIN_PROFILES["Standard - Dunkel"]["hintergrund_app"]
+    )
     assert sparse.color("text") == BUILTIN_PROFILES["Standard - Dunkel"]["text"]
 
 
 def test_kaputtes_profil_wird_uebersprungen_nicht_verschwiegen(tmp_path, monkeypatch):
     good = tmp_path / "gut.json"
-    good.write_text(json.dumps({"name": "Gut", "modus": "hell", "text": "#111111"}),
-                    encoding="utf-8")
+    good.write_text(
+        json.dumps({"name": "Gut", "modus": "hell", "text": "#111111"}),
+        encoding="utf-8",
+    )
     bad = tmp_path / "kaputt.json"
     bad.write_text(json.dumps({"name": "Kaputt", "modus": "lila"}), encoding="utf-8")
 
@@ -96,10 +102,17 @@ def test_schriftgroesse_wirkt_als_skalierung():
 
 
 def test_hostprofil_wird_zu_einem_vollwertigen_profil():
-    data = {"schema": "lifeplanner.theme.v1", "name": "X", "modus": "dunkel",
-            "schriftgroesse": 12,
-            "farben": {"hintergrund_app": "#101010", "unbekannt": "#ffffff",
-                       "text": "kaputt"}}
+    data = {
+        "schema": "lifeplanner.theme.v1",
+        "name": "X",
+        "modus": "dunkel",
+        "schriftgroesse": 12,
+        "farben": {
+            "hintergrund_app": "#101010",
+            "unbekannt": "#ffffff",
+            "text": "kaputt",
+        },
+    }
     payload = host_theme_as_profile_data(data)
     assert payload["modus"] == MODE_DARK
     assert payload["schriftgroesse"] == 12
@@ -126,19 +139,35 @@ def test_unbekanntes_profil_wird_abgelehnt():
 
 # ── Das Stylesheet ───────────────────────────────────────────────────────────
 
+
 def _luminance(hex_color: str) -> float:
     """Wahrgenommene Helligkeit 0..1 - grob, aber fuer hell/dunkel genug."""
     value = hex_color.lstrip("#")
-    r, g, b = (int(value[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    r, g, b = (int(value[i : i + 2], 16) / 255 for i in (0, 2, 4))
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
 # Die Farben, die vor der Umstellung fest im Stylesheet standen. Keine davon
 # darf wieder auftauchen, ausser das aktive Profil fuehrt sie selbst.
-FRUEHERE_LITERALE = ("#f0f3f7", "#2c3e50", "#3498db", "#edf0f5", "#edf1f7",
-                     "#4a5568", "#bdc3c7", "#95a5a6", "#7f8c8d", "#e8f1ff",
-                     "#d6e9f8", "#2980b9", "#1f6391", "#219a52", "#c0392b",
-                     "#d68910", "#6c7a7d")
+FRUEHERE_LITERALE = (
+    "#f0f3f7",
+    "#2c3e50",
+    "#3498db",
+    "#edf0f5",
+    "#edf1f7",
+    "#4a5568",
+    "#bdc3c7",
+    "#95a5a6",
+    "#7f8c8d",
+    "#e8f1ff",
+    "#d6e9f8",
+    "#2980b9",
+    "#1f6391",
+    "#219a52",
+    "#c0392b",
+    "#d68910",
+    "#6c7a7d",
+)
 
 
 def _palette(profile) -> set[str]:
@@ -153,8 +182,23 @@ def _palette(profile) -> set[str]:
     for key in COLOR_KEYS:
         base = profile.color(key)
         values.add(base.lower())
-        for factor in (0.35, 0.6, 0.65, 0.78, 0.8, 0.88, 1.15, 1.28, 1.3,
-                       1.35, 1.4, 1.5, 1.6, 1.85, 2.0):
+        for factor in (
+            0.35,
+            0.6,
+            0.65,
+            0.78,
+            0.8,
+            0.88,
+            1.15,
+            1.28,
+            1.3,
+            1.35,
+            1.4,
+            1.5,
+            1.6,
+            1.85,
+            2.0,
+        ):
             values.add(theme.shade(base, factor).lower())
     return values
 
@@ -168,8 +212,11 @@ def test_stylesheet_fuehrt_keine_festen_literale_mehr(monkeypatch):
     profile = ThemeManager.instance().current_profile()
     own = _palette(profile)
     css = get_stylesheet().lower()
-    stale = [literal for literal in FRUEHERE_LITERALE
-             if literal in css and literal not in own]
+    stale = [
+        literal
+        for literal in FRUEHERE_LITERALE
+        if literal in css and literal not in own
+    ]
     assert not stale, f"feste Literale zurueck im Stylesheet: {stale}"
 
 
@@ -181,7 +228,9 @@ def test_jede_farbe_im_stylesheet_stammt_aus_dem_profil(monkeypatch):
     ThemeManager.reset()
     profile = ThemeManager.instance().current_profile()
     allowed = _palette(profile)
-    found = {value.lower() for value in re.findall(r"#[0-9a-fA-F]{6}", get_stylesheet())}
+    found = {
+        value.lower() for value in re.findall(r"#[0-9a-fA-F]{6}", get_stylesheet())
+    }
     assert not found - allowed, f"profilfremde Farben: {sorted(found - allowed)}"
 
 
@@ -205,12 +254,23 @@ def test_dunkles_profil_laesst_keine_helle_flaeche_zurueck(monkeypatch, tmp_path
     from ui.styles import get_stylesheet
 
     path = tmp_path / "theme.json"
-    path.write_text(json.dumps({
-        "schema": "lifeplanner.theme.v1", "name": "Mitternacht", "modus": "dunkel",
-        "schriftgroesse": 10,
-        "farben": {"hintergrund_app": "#111827", "hintergrund_panel": "#1f2937",
-                   "text": "#e5e7eb", "akzent": "#60a5fa"},
-    }), encoding="utf-8")
+    path.write_text(
+        json.dumps(
+            {
+                "schema": "lifeplanner.theme.v1",
+                "name": "Mitternacht",
+                "modus": "dunkel",
+                "schriftgroesse": 10,
+                "farben": {
+                    "hintergrund_app": "#111827",
+                    "hintergrund_panel": "#1f2937",
+                    "text": "#e5e7eb",
+                    "akzent": "#60a5fa",
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
     monkeypatch.setenv("LIFEPLANNER_THEME_FILE", str(path))
     ThemeManager.reset()
 
@@ -219,9 +279,16 @@ def test_dunkles_profil_laesst_keine_helle_flaeche_zurueck(monkeypatch, tmp_path
 
     # Die grossen Flaechen - nicht die Bedeutungsfarben: Ein gruener
     # Erfolgsknopf ist auch im dunklen Profil hell, und das ist richtig.
-    flaechen = ("hintergrund_app", "hintergrund_panel", "karte_hintergrund",
-                "eingabe_hintergrund", "tabelle_hintergrund", "tabelle_alt",
-                "tabelle_header", "hintergrund_seitenleiste")
+    flaechen = (
+        "hintergrund_app",
+        "hintergrund_panel",
+        "karte_hintergrund",
+        "eingabe_hintergrund",
+        "tabelle_hintergrund",
+        "tabelle_alt",
+        "tabelle_header",
+        "hintergrund_seitenleiste",
+    )
     profile = ThemeManager.instance().current_profile()
     assert profile.is_dark
     for key in flaechen:
@@ -239,10 +306,14 @@ def test_helles_profil_laesst_keine_dunkle_flaeche_im_inhalt(monkeypatch):
     css = get_stylesheet()
     # Bloecke der Seitenleiste und des Tooltips herausnehmen - sie sind auch
     # in hellen Profilen dunkel, das ist Absicht.
-    blocks = [block for block in css.split("}")
-              if not re.search(r"sidebar|navbutton|modetoggle|tooltip", block, re.I)]
-    backgrounds = re.findall(r"background(?:-color)?\s*:\s*(#[0-9a-fA-F]{6})",
-                             "}".join(blocks))
+    blocks = [
+        block
+        for block in css.split("}")
+        if not re.search(r"sidebar|navbutton|modetoggle|tooltip", block, re.I)
+    ]
+    backgrounds = re.findall(
+        r"background(?:-color)?\s*:\s*(#[0-9a-fA-F]{6})", "}".join(blocks)
+    )
     dunkel = sorted({value for value in backgrounds if _luminance(value) < 0.25})
     assert not dunkel, f"dunkle Flaechen im hellen Profil: {dunkel}"
 

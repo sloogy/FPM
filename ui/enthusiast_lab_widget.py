@@ -4,32 +4,49 @@ Normale Nutzer müssen diese Ansicht nicht verwenden. Sammler bekommen hier
 Restmengen, Farblücken, Feder-Tausch-Historie und Reinigungsstatistik an einem
 Ort, ohne die Basisformulare zu überladen.
 """
+
 from __future__ import annotations
 
 from datetime import datetime, time
 
-from PySide6.QtCore import Qt, QDate, Signal
+from PySide6.QtCore import QDate, Qt, Signal
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit,
-    QTableWidget, QTableWidgetItem, QHeaderView, QTabWidget, QDialog,
-    QFormLayout, QComboBox, QDateEdit, QSpinBox,
-    QTextEdit, QMessageBox, QGroupBox, QMenu, QApplication,
+    QApplication,
+    QComboBox,
+    QDateEdit,
+    QDialog,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMenu,
+    QMessageBox,
+    QPushButton,
+    QSpinBox,
+    QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
 )
 
 from database.db import get_session
-from database.models import Ink, Pen, Nib, PenNibSetup, CleaningLog
-from i18n.translator import t, format_date
+from database.models import CleaningLog, Ink, Nib, Pen, PenNibSetup
+from i18n.translator import format_date, t
 from logic.enthusiast_lab_service import (
-    ink_stock_rows,
-    color_gap_rows,
-    nib_history_rows,
     cleaning_stats_rows,
+    color_gap_rows,
+    ink_stock_rows,
+    nib_history_rows,
 )
 from logic.event_bus import AppEventBus
+from ui.common import ResponsiveDialog
+from ui.localized_inputs import LocalizedDoubleSpinBox
 from ui.theme import btn_primary
 from ui.ui_scale import scale_px
-from ui.localized_inputs import LocalizedDoubleSpinBox
-from ui.common import ResponsiveDialog
 
 
 def _fmt_num(value, digits: int = 1) -> str:
@@ -52,7 +69,13 @@ def _label_ink(ink: Ink | None) -> str:
 def _label_nib(nib: Nib | None) -> str:
     if not nib:
         return "—"
-    return getattr(nib, "display_label", None) or " ".join(str(x) for x in [nib.manufacturer, nib.physical_size, nib.size] if x) or f"#{nib.id}"
+    return (
+        getattr(nib, "display_label", None)
+        or " ".join(
+            str(x) for x in [nib.manufacturer, nib.physical_size, nib.size] if x
+        )
+        or f"#{nib.id}"
+    )
 
 
 class EnthusiastLabWidget(QWidget):
@@ -94,26 +117,58 @@ class EnthusiastLabWidget(QWidget):
         self.tabs = QTabWidget()
         root.addWidget(self.tabs, 1)
 
-        self.ink_table = self._make_table([
-            "ink", "remaining", "bottle", "fill", "status", "recommendation", "threshold",
-        ], "ink_stock")
+        self.ink_table = self._make_table(
+            [
+                "ink",
+                "remaining",
+                "bottle",
+                "fill",
+                "status",
+                "recommendation",
+                "threshold",
+            ],
+            "ink_stock",
+        )
         self.ink_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.ink_table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.ink_table.customContextMenuRequested.connect(self._ink_context_menu)
-        ink_page = self._page_with_table(self.ink_table, [
-            ("enthusiast_lab.ink_stock.update", self._edit_ink_stock, True),
-        ])
+        ink_page = self._page_with_table(
+            self.ink_table,
+            [
+                ("enthusiast_lab.ink_stock.update", self._edit_ink_stock, True),
+            ],
+        )
         self.tabs.addTab(ink_page, t("enthusiast_lab.tabs.ink_stock"))
 
-        self.color_table = self._make_table([
-            "family", "owned", "status", "recommendation", "examples",
-        ], "color_gaps")
-        self.tabs.addTab(self._page_with_table(self.color_table), t("enthusiast_lab.tabs.color_gaps"))
+        self.color_table = self._make_table(
+            [
+                "family",
+                "owned",
+                "status",
+                "recommendation",
+                "examples",
+            ],
+            "color_gaps",
+        )
+        self.tabs.addTab(
+            self._page_with_table(self.color_table), t("enthusiast_lab.tabs.color_gaps")
+        )
 
-        self.nib_table = self._make_table([
-            "pen", "nib", "installed", "removed", "active", "days", "notes",
-        ], "nib_history")
-        self.tabs.addTab(self._page_with_table(self.nib_table), t("enthusiast_lab.tabs.nib_history"))
+        self.nib_table = self._make_table(
+            [
+                "pen",
+                "nib",
+                "installed",
+                "removed",
+                "active",
+                "days",
+                "notes",
+            ],
+            "nib_history",
+        )
+        self.tabs.addTab(
+            self._page_with_table(self.nib_table), t("enthusiast_lab.tabs.nib_history")
+        )
 
         cleaning_page = QWidget()
         cleaning_layout = QVBoxLayout(cleaning_page)
@@ -126,19 +181,41 @@ class EnthusiastLabWidget(QWidget):
         btn_row.addWidget(add_cleaning)
         btn_row.addStretch()
         cleaning_layout.addLayout(btn_row)
-        self.cleaning_stats_table = self._make_table([
-            "ink", "count", "avg_minutes", "avg_difficulty", "avg_cycles", "last", "status",
-        ], "cleaning_stats")
-        self.cleaning_log_table = self._make_table([
-            "date", "pen", "ink", "minutes", "difficulty", "cycles", "cleaner", "result", "notes",
-        ], "cleaning_logs")
+        self.cleaning_stats_table = self._make_table(
+            [
+                "ink",
+                "count",
+                "avg_minutes",
+                "avg_difficulty",
+                "avg_cycles",
+                "last",
+                "status",
+            ],
+            "cleaning_stats",
+        )
+        self.cleaning_log_table = self._make_table(
+            [
+                "date",
+                "pen",
+                "ink",
+                "minutes",
+                "difficulty",
+                "cycles",
+                "cleaner",
+                "result",
+                "notes",
+            ],
+            "cleaning_logs",
+        )
         cleaning_layout.addWidget(QLabel(t("enthusiast_lab.cleaning.stats_title")))
         cleaning_layout.addWidget(self.cleaning_stats_table, 1)
         cleaning_layout.addWidget(QLabel(t("enthusiast_lab.cleaning.logs_title")))
         cleaning_layout.addWidget(self.cleaning_log_table, 1)
         self.tabs.addTab(cleaning_page, t("enthusiast_lab.tabs.cleaning"))
 
-    def _page_with_table(self, table: QTableWidget, actions: list[tuple[str, object, bool]] | None = None) -> QWidget:
+    def _page_with_table(
+        self, table: QTableWidget, actions: list[tuple[str, object, bool]] | None = None
+    ) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -158,7 +235,9 @@ class EnthusiastLabWidget(QWidget):
     def _make_table(self, columns: list[str], group: str) -> QTableWidget:
         table = QTableWidget()
         table.setColumnCount(len(columns))
-        table.setHorizontalHeaderLabels([t(f"enthusiast_lab.headers.{group}.{c}") for c in columns])
+        table.setHorizontalHeaderLabels(
+            [t(f"enthusiast_lab.headers.{group}.{c}") for c in columns]
+        )
         table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         table.setAlternatingRowColors(True)
@@ -169,8 +248,14 @@ class EnthusiastLabWidget(QWidget):
         try:
             inks = session.query(Ink).order_by(Ink.brand, Ink.name).all()
             pens = session.query(Pen).order_by(Pen.brand, Pen.model).all()
-            setups = session.query(PenNibSetup).order_by(PenNibSetup.installed_date.desc()).all()
-            logs = session.query(CleaningLog).order_by(CleaningLog.cleaned_at.desc()).all()
+            setups = (
+                session.query(PenNibSetup)
+                .order_by(PenNibSetup.installed_date.desc())
+                .all()
+            )
+            logs = (
+                session.query(CleaningLog).order_by(CleaningLog.cleaned_at.desc()).all()
+            )
             self._populate_ink_stock(ink_stock_rows(inks))
             self._populate_color_gaps(color_gap_rows(inks))
             self._populate_nib_history(nib_history_rows(pens, setups))
@@ -180,7 +265,9 @@ class EnthusiastLabWidget(QWidget):
         finally:
             session.close()
 
-    def _set_item(self, table: QTableWidget, row: int, col: int, value: str, data=None) -> None:
+    def _set_item(
+        self, table: QTableWidget, row: int, col: int, value: str, data=None
+    ) -> None:
         item = QTableWidgetItem(value if value not in (None, "") else "—")
         if data is not None:
             item.setData(Qt.ItemDataRole.UserRole, data)
@@ -199,7 +286,9 @@ class EnthusiastLabWidget(QWidget):
                 _fmt_num(row.threshold_ml),
             ]
             for c, value in enumerate(values):
-                self._set_item(self.ink_table, r, c, value, row.ink_id if c == 0 else None)
+                self._set_item(
+                    self.ink_table, r, c, value, row.ink_id if c == 0 else None
+                )
 
     def _populate_color_gaps(self, rows) -> None:
         self.color_table.setRowCount(len(rows))
@@ -263,7 +352,13 @@ class EnthusiastLabWidget(QWidget):
 
     def _filter_all(self, text: str) -> None:
         text = (text or "").strip().lower()
-        for table in (self.ink_table, self.color_table, self.nib_table, self.cleaning_stats_table, self.cleaning_log_table):
+        for table in (
+            self.ink_table,
+            self.color_table,
+            self.nib_table,
+            self.cleaning_stats_table,
+            self.cleaning_log_table,
+        ):
             for row in range(table.rowCount()):
                 visible = not text or any(
                     table.item(row, col) and text in table.item(row, col).text().lower()
@@ -276,7 +371,11 @@ class EnthusiastLabWidget(QWidget):
         if row < 0:
             return None
         item = self.ink_table.item(row, 0)
-        return int(item.data(Qt.ItemDataRole.UserRole)) if item and item.data(Qt.ItemDataRole.UserRole) else None
+        return (
+            int(item.data(Qt.ItemDataRole.UserRole))
+            if item and item.data(Qt.ItemDataRole.UserRole)
+            else None
+        )
 
     def _ink_context_menu(self, pos) -> None:
         """Rechtsklick auf die Tinten-Restmengen-Tabelle."""
@@ -314,7 +413,9 @@ class EnthusiastLabWidget(QWidget):
     def _edit_ink_stock(self) -> None:
         ink_id = self._selected_ink_id()
         if ink_id is None:
-            QMessageBox.information(self, t("common.info"), t("enthusiast_lab.ink_stock.select_first"))
+            QMessageBox.information(
+                self, t("common.info"), t("enthusiast_lab.ink_stock.select_first")
+            )
             return
         session = get_session()
         try:
@@ -363,11 +464,20 @@ class InkStockDialog(ResponsiveDialog):
         root = QVBoxLayout(self)
         form_box = QGroupBox(_label_ink(ink))
         form = QFormLayout(form_box)
-        self.remaining = LocalizedDoubleSpinBox(); self.remaining.setRange(0, 10000); self.remaining.setDecimals(1); self.remaining.setSuffix(" ml")
-        self.threshold = LocalizedDoubleSpinBox(); self.threshold.setRange(0, 10000); self.threshold.setDecimals(1); self.threshold.setSuffix(" ml")
+        self.remaining = LocalizedDoubleSpinBox()
+        self.remaining.setRange(0, 10000)
+        self.remaining.setDecimals(1)
+        self.remaining.setSuffix(" ml")
+        self.threshold = LocalizedDoubleSpinBox()
+        self.threshold.setRange(0, 10000)
+        self.threshold.setDecimals(1)
+        self.threshold.setSuffix(" ml")
         self.url = QLineEdit()
-        self.note = QTextEdit(); self.note.setMinimumHeight(scale_px(70))
-        self.empty = QComboBox(); self.empty.addItem(t("common.no"), False); self.empty.addItem(t("common.yes"), True)
+        self.note = QTextEdit()
+        self.note.setMinimumHeight(scale_px(70))
+        self.empty = QComboBox()
+        self.empty.addItem(t("common.no"), False)
+        self.empty.addItem(t("common.yes"), True)
         self.remaining.setValue(float(ink.remaining_ml or 0))
         self.threshold.setValue(float(ink.reorder_threshold_ml or 5))
         self.url.setText(ink.reorder_url or "")
@@ -379,13 +489,17 @@ class InkStockDialog(ResponsiveDialog):
         form.addRow(t("enthusiast_lab.ink_stock.note"), self.note)
         form.addRow(t("enthusiast_lab.ink_stock.empty"), self.empty)
         root.addWidget(form_box)
-        buttons = QHBoxLayout(); buttons.addStretch()
-        save = QPushButton(t("common.save")); cancel = QPushButton(t("common.cancel"))
-        save.clicked.connect(self.accept); cancel.clicked.connect(self.reject)
-        buttons.addWidget(save); buttons.addWidget(cancel); root.addLayout(buttons)
+        buttons = QHBoxLayout()
+        buttons.addStretch()
+        save = QPushButton(t("common.save"))
+        cancel = QPushButton(t("common.cancel"))
+        save.clicked.connect(self.accept)
+        cancel.clicked.connect(self.reject)
+        buttons.addWidget(save)
+        buttons.addWidget(cancel)
+        root.addLayout(buttons)
         self.enable_responsive_layout(
-            560, 440, minimum_width=340, minimum_height=280,
-            scroll=True
+            560, 440, minimum_width=340, minimum_height=280, scroll=True
         )
 
     def get_data(self) -> dict:
@@ -406,22 +520,36 @@ class CleaningLogDialog(ResponsiveDialog):
         self.setMinimumWidth(scale_px(520))
         root = QVBoxLayout(self)
         form = QFormLayout()
-        self.date = QDateEdit(); self.date.setCalendarPopup(True); self.date.setDate(QDate.currentDate())
-        self.pen = QComboBox(); self.ink = QComboBox()
+        self.date = QDateEdit()
+        self.date.setCalendarPopup(True)
+        self.date.setDate(QDate.currentDate())
+        self.pen = QComboBox()
+        self.ink = QComboBox()
         self.pen.addItem(t("enthusiast_lab.optional_none"), None)
         for pen in session.query(Pen).order_by(Pen.brand, Pen.model).all():
             self.pen.addItem(_label_pen(pen), pen.id)
         self.ink.addItem(t("enthusiast_lab.optional_none"), None)
         for ink in session.query(Ink).order_by(Ink.brand, Ink.name).all():
             self.ink.addItem(_label_ink(ink), ink.id)
-        self.minutes = LocalizedDoubleSpinBox(); self.minutes.setRange(0, 600); self.minutes.setDecimals(1); self.minutes.setSuffix(" min")
-        self.difficulty = QSpinBox(); self.difficulty.setRange(1, 5); self.difficulty.setValue(3)
-        self.cycles = QSpinBox(); self.cycles.setRange(0, 100); self.cycles.setValue(0)
-        self.cleaner = QLineEdit(); self.cleaner.setPlaceholderText(t("enthusiast_lab.cleaning.cleaner_placeholder"))
+        self.minutes = LocalizedDoubleSpinBox()
+        self.minutes.setRange(0, 600)
+        self.minutes.setDecimals(1)
+        self.minutes.setSuffix(" min")
+        self.difficulty = QSpinBox()
+        self.difficulty.setRange(1, 5)
+        self.difficulty.setValue(3)
+        self.cycles = QSpinBox()
+        self.cycles.setRange(0, 100)
+        self.cycles.setValue(0)
+        self.cleaner = QLineEdit()
+        self.cleaner.setPlaceholderText(
+            t("enthusiast_lab.cleaning.cleaner_placeholder")
+        )
         self.result = QComboBox()
         for key in ("clean", "stained", "needs_repeat"):
             self.result.addItem(t(f"enthusiast_lab.cleaning.results.{key}"), key)
-        self.notes = QTextEdit(); self.notes.setMinimumHeight(scale_px(80))
+        self.notes = QTextEdit()
+        self.notes.setMinimumHeight(scale_px(80))
         form.addRow(t("enthusiast_lab.cleaning.fields.date"), self.date)
         form.addRow(t("enthusiast_lab.cleaning.fields.pen"), self.pen)
         form.addRow(t("enthusiast_lab.cleaning.fields.ink"), self.ink)
@@ -432,18 +560,24 @@ class CleaningLogDialog(ResponsiveDialog):
         form.addRow(t("enthusiast_lab.cleaning.fields.result"), self.result)
         form.addRow(t("enthusiast_lab.cleaning.fields.notes"), self.notes)
         root.addLayout(form)
-        buttons = QHBoxLayout(); buttons.addStretch()
-        save = QPushButton(t("common.save")); cancel = QPushButton(t("common.cancel"))
-        save.clicked.connect(self.accept); cancel.clicked.connect(self.reject)
-        buttons.addWidget(save); buttons.addWidget(cancel); root.addLayout(buttons)
+        buttons = QHBoxLayout()
+        buttons.addStretch()
+        save = QPushButton(t("common.save"))
+        cancel = QPushButton(t("common.cancel"))
+        save.clicked.connect(self.accept)
+        cancel.clicked.connect(self.reject)
+        buttons.addWidget(save)
+        buttons.addWidget(cancel)
+        root.addLayout(buttons)
         self.enable_responsive_layout(
-            680, 560, minimum_width=360, minimum_height=300,
-            scroll=True
+            680, 560, minimum_width=360, minimum_height=300, scroll=True
         )
 
     def get_data(self) -> dict:
         qdate = self.date.date()
-        cleaned_at = datetime.combine(datetime(qdate.year(), qdate.month(), qdate.day()).date(), time.min)
+        cleaned_at = datetime.combine(
+            datetime(qdate.year(), qdate.month(), qdate.day()).date(), time.min
+        )
         return {
             "cleaned_at": cleaned_at,
             "pen_id": self.pen.currentData(),

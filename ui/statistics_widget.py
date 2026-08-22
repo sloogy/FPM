@@ -6,32 +6,66 @@ v0.2.50:
 - separater Zeitraum für Füller- und Tintenranking
 - Durchschnitt pro Ausgabe
 """
+
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import date, datetime, timedelta
-from typing import Iterable
+from pathlib import Path
 
 from PySide6.QtCore import QDate, QLocale, Qt, Signal
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QComboBox, QDateEdit, QTableWidget, QTableWidgetItem, QHeaderView,
-    QGroupBox, QSplitter, QScrollArea, QFrame, QFileDialog, QPushButton, QMessageBox,
+    QComboBox,
+    QDateEdit,
+    QFileDialog,
+    QFrame,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QSplitter,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
 
-from pathlib import Path
 from database.db import get_session
 from database.models import AppSettings, Expense, Ink, InkLoad, Pen
-from i18n.translator import LocaleService, Translator, format_money, format_number, format_date, t
+from i18n.translator import (
+    LocaleService,
+    Translator,
+    format_date,
+    format_money,
+    format_number,
+    t,
+)
 from logic.event_bus import AppEventBus
 from logic.statistics_service import (
-    summarize_expenses, rank_usage, period_bounds,
-    collection_value_summary, value_by_year, budget_status, stale_ranking,
-    build_insurance_rows, build_statistics_csv_rows,
+    budget_status,
+    build_insurance_rows,
+    build_statistics_csv_rows,
+    collection_value_summary,
+    period_bounds,
+    rank_usage,
+    stale_ranking,
+    summarize_expenses,
+    value_by_year,
 )
 
-
 EXPENSE_FILTER_TYPES = [
-    "pen", "ink", "nib", "paper", "accessory", "service", "shipping", "customs", "other",
+    "pen",
+    "ink",
+    "nib",
+    "paper",
+    "accessory",
+    "service",
+    "shipping",
+    "customs",
+    "other",
 ]
 
 
@@ -54,7 +88,11 @@ def _date_to_qdate(value: date) -> QDate:
 
 
 def _item_type_label(key: str | None) -> str:
-    return t(f"expenses.categories.{key}") if key else t("ui.statistics_widget.all_categories")
+    return (
+        t(f"expenses.categories.{key}")
+        if key
+        else t("ui.statistics_widget.all_categories")
+    )
 
 
 def _month_locale() -> QLocale:
@@ -64,7 +102,9 @@ def _month_locale() -> QLocale:
         "en": QLocale(QLocale.Language.English),
         "fr": QLocale(QLocale.Language.French),
     }
-    return mapping.get(lang, QLocale(QLocale.Language.German, QLocale.Country.Switzerland))
+    return mapping.get(
+        lang, QLocale(QLocale.Language.German, QLocale.Country.Switzerland)
+    )
 
 
 def _set_card_value(card: QWidget, value: str) -> None:
@@ -101,7 +141,13 @@ class _PeriodSelector(QWidget):
 
     changed = Signal()
 
-    def __init__(self, *, include_week: bool = False, default_period: str = "overall", parent=None):
+    def __init__(
+        self,
+        *,
+        include_week: bool = False,
+        default_period: str = "overall",
+        parent=None,
+    ):
         super().__init__(parent)
         self._include_week = include_week
         self._default_period = default_period
@@ -145,12 +191,16 @@ class _PeriodSelector(QWidget):
         self._on_period_changed(emit=False)
 
     def _populate_months(self) -> None:
-        current = self.month_combo.currentData() if hasattr(self, "month_combo") else None
+        current = (
+            self.month_combo.currentData() if hasattr(self, "month_combo") else None
+        )
         loc = _month_locale()
         self.month_combo.blockSignals(True)
         self.month_combo.clear()
         for month in range(1, 13):
-            self.month_combo.addItem(loc.monthName(month, QLocale.FormatType.LongFormat), month)
+            self.month_combo.addItem(
+                loc.monthName(month, QLocale.FormatType.LongFormat), month
+            )
         idx = self.month_combo.findData(current)
         self.month_combo.setCurrentIndex(idx if idx >= 0 else date.today().month - 1)
         self.month_combo.blockSignals(False)
@@ -260,7 +310,9 @@ class StatisticsWidget(QWidget):
 
         filters = QHBoxLayout()
         filters.setSpacing(12)
-        self.expense_period = _PeriodSelector(include_week=False, default_period="overall")
+        self.expense_period = _PeriodSelector(
+            include_week=False, default_period="overall"
+        )
         self.expense_period.changed.connect(self.refresh)
         filters.addWidget(self.expense_period, 1)
         filters.addWidget(QLabel(t("ui.statistics_widget.category")))
@@ -276,17 +328,25 @@ class StatisticsWidget(QWidget):
         cards.setSpacing(10)
         self.expense_total_card = _card("—", t("ui.statistics_widget.expense_total"))
         self.expense_count_card = _card("—", t("ui.statistics_widget.expense_count"))
-        self.expense_average_card = _card("—", t("ui.statistics_widget.expense_average"))
-        for card in (self.expense_total_card, self.expense_count_card, self.expense_average_card):
+        self.expense_average_card = _card(
+            "—", t("ui.statistics_widget.expense_average")
+        )
+        for card in (
+            self.expense_total_card,
+            self.expense_count_card,
+            self.expense_average_card,
+        ):
             cards.addWidget(card)
         layout.addLayout(cards)
 
-        self.expense_table = self._make_table([
-            t("ui.statistics_widget.category"),
-            t("ui.statistics_widget.entries"),
-            t("ui.statistics_widget.total_default_currency"),
-            t("ui.statistics_widget.original_currencies"),
-        ])
+        self.expense_table = self._make_table(
+            [
+                t("ui.statistics_widget.category"),
+                t("ui.statistics_widget.entries"),
+                t("ui.statistics_widget.total_default_currency"),
+                t("ui.statistics_widget.original_currencies"),
+            ]
+        )
         self.expense_table.setMinimumHeight(220)
         layout.addWidget(self.expense_table)
         return group
@@ -299,9 +359,16 @@ class StatisticsWidget(QWidget):
         cards = QHBoxLayout()
         self.value_purchase_card = _card("—", t("ui.statistics_widget.value_purchase"))
         self.value_market_card = _card("—", t("ui.statistics_widget.value_market"))
-        self.value_insurance_card = _card("—", t("ui.statistics_widget.value_insurance"))
+        self.value_insurance_card = _card(
+            "—", t("ui.statistics_widget.value_insurance")
+        )
         self.value_delta_card = _card("—", t("ui.statistics_widget.value_delta"))
-        for c in (self.value_purchase_card, self.value_market_card, self.value_insurance_card, self.value_delta_card):
+        for c in (
+            self.value_purchase_card,
+            self.value_market_card,
+            self.value_insurance_card,
+            self.value_delta_card,
+        ):
             cards.addWidget(c)
         outer.addLayout(cards)
 
@@ -312,30 +379,44 @@ class StatisticsWidget(QWidget):
         tables = QHBoxLayout()
         self.value_year_table = QTableWidget()
         self.value_year_table.setColumnCount(4)
-        self.value_year_table.setHorizontalHeaderLabels([
-            t("ui.statistics_widget.year_col"),
-            t("ui.statistics_widget.purchases_col"),
-            t("ui.statistics_widget.sum_col"),
-            t("ui.statistics_widget.cumulative_col"),
-        ])
+        self.value_year_table.setHorizontalHeaderLabels(
+            [
+                t("ui.statistics_widget.year_col"),
+                t("ui.statistics_widget.purchases_col"),
+                t("ui.statistics_widget.sum_col"),
+                t("ui.statistics_widget.cumulative_col"),
+            ]
+        )
         self.value_year_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.value_year_table.verticalHeader().setVisible(False)
-        self.value_year_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        tables.addWidget(self._wrap_table(t("ui.statistics_widget.value_by_year"), self.value_year_table))
+        self.value_year_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.Stretch
+        )
+        tables.addWidget(
+            self._wrap_table(
+                t("ui.statistics_widget.value_by_year"), self.value_year_table
+            )
+        )
 
         self.stale_pen_table = QTableWidget()
         self.stale_ink_table = QTableWidget()
         for tbl in (self.stale_pen_table, self.stale_ink_table):
             tbl.setColumnCount(2)
-            tbl.setHorizontalHeaderLabels([
-                t("ui.statistics_widget.stale_label_col"),
-                t("ui.statistics_widget.stale_days_col"),
-            ])
+            tbl.setHorizontalHeaderLabels(
+                [
+                    t("ui.statistics_widget.stale_label_col"),
+                    t("ui.statistics_widget.stale_days_col"),
+                ]
+            )
             tbl.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
             tbl.verticalHeader().setVisible(False)
             tbl.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        tables.addWidget(self._wrap_table(t("ui.statistics_widget.stale_pens"), self.stale_pen_table))
-        tables.addWidget(self._wrap_table(t("ui.statistics_widget.stale_inks"), self.stale_ink_table))
+        tables.addWidget(
+            self._wrap_table(t("ui.statistics_widget.stale_pens"), self.stale_pen_table)
+        )
+        tables.addWidget(
+            self._wrap_table(t("ui.statistics_widget.stale_inks"), self.stale_ink_table)
+        )
         outer.addLayout(tables)
         return group
 
@@ -355,7 +436,9 @@ class StatisticsWidget(QWidget):
         row.addStretch(1)
         self.export_stats_btn = QPushButton(t("ui.statistics_widget.export_csv"))
         self.export_stats_btn.clicked.connect(self._export_statistics_csv)
-        self.export_insurance_btn = QPushButton(t("ui.statistics_widget.export_insurance"))
+        self.export_insurance_btn = QPushButton(
+            t("ui.statistics_widget.export_insurance")
+        )
         self.export_insurance_btn.clicked.connect(self._export_insurance_csv)
         row.addWidget(self.export_stats_btn)
         row.addWidget(self.export_insurance_btn)
@@ -367,28 +450,34 @@ class StatisticsWidget(QWidget):
         self.pen_period.changed.connect(self.refresh)
         self.top_pen_card = _card("—", t("ui.statistics_widget.top_pen"))
         self.pen_table = self._make_usage_table()
-        splitter.addWidget(self._usage_group(
-            t("ui.statistics_widget.most_used_pens"),
-            self.pen_period,
-            self.top_pen_card,
-            self.pen_table,
-        ))
+        splitter.addWidget(
+            self._usage_group(
+                t("ui.statistics_widget.most_used_pens"),
+                self.pen_period,
+                self.top_pen_card,
+                self.pen_table,
+            )
+        )
 
         self.ink_period = _PeriodSelector(include_week=True, default_period="week")
         self.ink_period.changed.connect(self.refresh)
         self.top_ink_card = _card("—", t("ui.statistics_widget.top_ink"))
         self.ink_table = self._make_usage_table()
-        splitter.addWidget(self._usage_group(
-            t("ui.statistics_widget.most_used_inks"),
-            self.ink_period,
-            self.top_ink_card,
-            self.ink_table,
-        ))
+        splitter.addWidget(
+            self._usage_group(
+                t("ui.statistics_widget.most_used_inks"),
+                self.ink_period,
+                self.top_ink_card,
+                self.ink_table,
+            )
+        )
         splitter.setSizes([680, 680])
         return splitter
 
     @staticmethod
-    def _usage_group(title: str, period_selector: QWidget, card: QWidget, table: QTableWidget) -> QGroupBox:
+    def _usage_group(
+        title: str, period_selector: QWidget, card: QWidget, table: QTableWidget
+    ) -> QGroupBox:
         group = QGroupBox(title)
         layout = QVBoxLayout(group)
         layout.setSpacing(12)
@@ -412,14 +501,16 @@ class StatisticsWidget(QWidget):
         return table
 
     def _make_usage_table(self) -> QTableWidget:
-        table = self._make_table([
-            t("ui.statistics_widget.rank"),
-            t("ui.statistics_widget.object"),
-            t("ui.statistics_widget.usage_days"),
-            t("ui.statistics_widget.fills"),
-            t("ui.statistics_widget.volume_ml"),
-            t("ui.statistics_widget.last_filled"),
-        ])
+        table = self._make_table(
+            [
+                t("ui.statistics_widget.rank"),
+                t("ui.statistics_widget.object"),
+                t("ui.statistics_widget.usage_days"),
+                t("ui.statistics_widget.fills"),
+                t("ui.statistics_widget.volume_ml"),
+                t("ui.statistics_widget.last_filled"),
+            ]
+        )
         header = table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
@@ -450,16 +541,26 @@ class StatisticsWidget(QWidget):
                 convert_to_default=locale.convert_to_default,
             )
             self._populate_expense_table(expense_stats)
-            _set_card_value(self.expense_total_card, format_money(expense_stats["total_default"], locale.currency))
+            _set_card_value(
+                self.expense_total_card,
+                format_money(expense_stats["total_default"], locale.currency),
+            )
             _set_card_value(self.expense_count_card, str(expense_stats["count"]))
-            _set_card_value(self.expense_average_card, format_money(expense_stats["average_default"], locale.currency))
+            _set_card_value(
+                self.expense_average_card,
+                format_money(expense_stats["average_default"], locale.currency),
+            )
 
             pen_period = self.pen_period.period()
             pen_ref = self.pen_period.reference_date()
             ink_period = self.ink_period.period()
             ink_ref = self.ink_period.reference_date()
-            pen_rank = rank_usage(loads, kind="pen", period=pen_period, reference=pen_ref)
-            ink_rank = rank_usage(loads, kind="ink", period=ink_period, reference=ink_ref)
+            pen_rank = rank_usage(
+                loads, kind="pen", period=pen_period, reference=pen_ref
+            )
+            ink_rank = rank_usage(
+                loads, kind="ink", period=ink_period, reference=ink_ref
+            )
             self._populate_usage_table(self.pen_table, pen_rank)
             self._populate_usage_table(self.ink_table, ink_rank)
             _set_card_value(self.top_pen_card, self._top_label(pen_rank))
@@ -476,25 +577,44 @@ class StatisticsWidget(QWidget):
         finally:
             session.close()
 
-    def _refresh_value_section(self, session, pens, inks, loads, expenses, locale) -> None:
+    def _refresh_value_section(
+        self, session, pens, inks, loads, expenses, locale
+    ) -> None:
         summary = collection_value_summary(pens, convert=locale.convert_to_default)
         self._last_value_summary = summary
         cur = locale.currency
-        _set_card_value(self.value_purchase_card, format_money(summary["purchase_total"], cur))
-        _set_card_value(self.value_market_card, format_money(summary["market_total"], cur))
-        _set_card_value(self.value_insurance_card, format_money(summary["insurance_total"], cur))
+        _set_card_value(
+            self.value_purchase_card, format_money(summary["purchase_total"], cur)
+        )
+        _set_card_value(
+            self.value_market_card, format_money(summary["market_total"], cur)
+        )
+        _set_card_value(
+            self.value_insurance_card, format_money(summary["insurance_total"], cur)
+        )
         if summary["delta_pct"] is None:
             _set_card_value(self.value_delta_card, "—")
         else:
             sign = "+" if summary["delta"] >= 0 else ""
-            _set_card_value(self.value_delta_card, f"{sign}{format_money(summary['delta'], cur)} ({sign}{summary['delta_pct']:.1f}%)")
+            _set_card_value(
+                self.value_delta_card,
+                f"{sign}{format_money(summary['delta'], cur)} ({sign}{summary['delta_pct']:.1f}%)",
+            )
 
         # Budgetampel Monat + Jahr
         today = date.today()
-        month_spent = summarize_expenses(expenses, period="month", reference=today,
-                                         convert_to_default=locale.convert_to_default)["total_default"]
-        year_spent = summarize_expenses(expenses, period="year", reference=today,
-                                        convert_to_default=locale.convert_to_default)["total_default"]
+        month_spent = summarize_expenses(
+            expenses,
+            period="month",
+            reference=today,
+            convert_to_default=locale.convert_to_default,
+        )["total_default"]
+        year_spent = summarize_expenses(
+            expenses,
+            period="year",
+            reference=today,
+            convert_to_default=locale.convert_to_default,
+        )["total_default"]
         try:
             b_month = float(AppSettings.get(session, "budget_monthly", "0") or 0)
             b_year = float(AppSettings.get(session, "budget_yearly", "0") or 0)
@@ -503,20 +623,28 @@ class StatisticsWidget(QWidget):
         parts = []
         colors = {"ok": "#27ae60", "warn": "#e67e22", "over": "#e74c3c"}
         worst = "none"
-        for label_key, status in (("budget_month", budget_status(month_spent, b_month)),
-                                  ("budget_year", budget_status(year_spent, b_year))):
+        for label_key, status in (
+            ("budget_month", budget_status(month_spent, b_month)),
+            ("budget_year", budget_status(year_spent, b_year)),
+        ):
             if status["level"] == "none":
                 continue
-            parts.append(t(f"ui.statistics_widget.{label_key}",
-                           spent=format_money(status["spent"], cur),
-                           budget=format_money(status["budget"], cur),
-                           pct=f"{status['pct']:.0f}"))
+            parts.append(
+                t(
+                    f"ui.statistics_widget.{label_key}",
+                    spent=format_money(status["spent"], cur),
+                    budget=format_money(status["budget"], cur),
+                    pct=f"{status['pct']:.0f}",
+                )
+            )
             order = ["none", "ok", "warn", "over"]
             if order.index(status["level"]) > order.index(worst):
                 worst = status["level"]
         if parts:
             self.budget_label.setText("  ·  ".join(parts))
-            self.budget_label.setStyleSheet(f"font-weight:bold;color:{colors.get(worst, '#2c3e50')};")
+            self.budget_label.setStyleSheet(
+                f"font-weight:bold;color:{colors.get(worst, '#2c3e50')};"
+            )
         else:
             self.budget_label.setText(t("ui.statistics_widget.budget_unset"))
             self.budget_label.setStyleSheet("color:#5f6f72;")
@@ -525,27 +653,46 @@ class StatisticsWidget(QWidget):
         year_rows = value_by_year(pens, convert=locale.convert_to_default)
         self.value_year_table.setRowCount(len(year_rows))
         for r, row in enumerate(year_rows):
-            vals = [str(row["year"]), str(row["count"]),
-                    format_money(row["purchase_total"], cur), format_money(row["cumulative_total"], cur)]
+            vals = [
+                str(row["year"]),
+                str(row["count"]),
+                format_money(row["purchase_total"], cur),
+                format_money(row["cumulative_total"], cur),
+            ]
             for c, v in enumerate(vals):
                 self.value_year_table.setItem(r, c, QTableWidgetItem(v))
 
         # Lange ungenutzt (Top 8)
-        for tbl, entities, kind in ((self.stale_pen_table, pens, "pen"), (self.stale_ink_table, inks, "ink")):
+        for tbl, entities, kind in (
+            (self.stale_pen_table, pens, "pen"),
+            (self.stale_ink_table, inks, "ink"),
+        ):
             rows = stale_ranking(entities, loads, kind=kind, limit=8)
             tbl.setRowCount(len(rows))
             for r, row in enumerate(rows):
-                days = t("ui.statistics_widget.stale_never") if row["never"] else t("ui.statistics_widget.stale_days", days=row["days"])
+                days = (
+                    t("ui.statistics_widget.stale_never")
+                    if row["never"]
+                    else t("ui.statistics_widget.stale_days", days=row["days"])
+                )
                 tbl.setItem(r, 0, QTableWidgetItem(row["label"]))
                 tbl.setItem(r, 1, QTableWidgetItem(days))
 
     def _export_statistics_csv(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(self, t("ui.statistics_widget.export_csv"),
-                                              str(Path.home() / "fpm_statistik.csv"), "CSV (*.csv)")
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            t("ui.statistics_widget.export_csv"),
+            str(Path.home() / "fpm_statistik.csv"),
+            "CSV (*.csv)",
+        )
         if not path:
             return
         rows = build_statistics_csv_rows(
-            getattr(self, "_last_expense_stats", {"total_default": 0, "count": 0, "by_type": {}}),
+            getattr(
+                self,
+                "_last_expense_stats",
+                {"total_default": 0, "count": 0, "by_type": {}},
+            ),
             getattr(self, "_last_pen_rank", []),
             getattr(self, "_last_ink_rank", []),
             getattr(self, "_last_value_summary", {}),
@@ -553,8 +700,12 @@ class StatisticsWidget(QWidget):
         self._write_csv(path, rows)
 
     def _export_insurance_csv(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(self, t("ui.statistics_widget.export_insurance"),
-                                              str(Path.home() / "fpm_versicherungsliste.csv"), "CSV (*.csv)")
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            t("ui.statistics_widget.export_insurance"),
+            str(Path.home() / "fpm_versicherungsliste.csv"),
+            "CSV (*.csv)",
+        )
         if not path:
             return
         session = get_session()
@@ -567,22 +718,35 @@ class StatisticsWidget(QWidget):
 
     def _write_csv(self, path: str, rows: list) -> None:
         import csv
+
         try:
             with open(path, "w", newline="", encoding="utf-8-sig") as fh:
                 csv.writer(fh, delimiter=";").writerows(rows)
         except OSError as exc:
-            QMessageBox.warning(self, t("ui.statistics_widget.export_failed_title"),
-                                t("ui.statistics_widget.export_failed_body", error=str(exc)))
+            QMessageBox.warning(
+                self,
+                t("ui.statistics_widget.export_failed_title"),
+                t("ui.statistics_widget.export_failed_body", error=str(exc)),
+            )
             return
-        QMessageBox.information(self, t("ui.statistics_widget.export_done_title"),
-                                t("ui.statistics_widget.export_done_body", path=path))
+        QMessageBox.information(
+            self,
+            t("ui.statistics_widget.export_done_title"),
+            t("ui.statistics_widget.export_done_body", path=path),
+        )
 
     def _refresh_period_locale(self) -> None:
         for selector in (self.expense_period, self.pen_period, self.ink_period):
             selector.refresh_locale()
 
-    def _refresh_year_options(self, expenses: list[Expense], loads: list[InkLoad]) -> None:
-        expense_years = [d.year for d in (_as_date(getattr(exp, "purchase_date", None)) for exp in expenses) if d]
+    def _refresh_year_options(
+        self, expenses: list[Expense], loads: list[InkLoad]
+    ) -> None:
+        expense_years = [
+            d.year
+            for d in (_as_date(getattr(exp, "purchase_date", None)) for exp in expenses)
+            if d
+        ]
         load_years: list[int] = []
         for load in loads:
             for attr in ("loaded_date", "cleaned_date"):
@@ -596,7 +760,9 @@ class StatisticsWidget(QWidget):
     def _format_currency_map(self, mapping: dict[str, float]) -> str:
         if not mapping:
             return "—"
-        return " / ".join(format_money(value, currency) for currency, value in sorted(mapping.items()))
+        return " / ".join(
+            format_money(value, currency) for currency, value in sorted(mapping.items())
+        )
 
     def _populate_expense_table(self, stats: dict) -> None:
         rows = sorted(

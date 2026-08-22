@@ -7,6 +7,7 @@ und das Zusammenspiel mit der echten ``_build_suggestion_set``-Auswahl
 (strukturelle 💍/⭐-Garantien). Der DB-gebundene ``get_suggestions``-Pfad wird
 statisch geprüft (Sandbox ohne SQLAlchemy/PySide6).
 """
+
 import importlib.util
 import json
 import sys
@@ -18,9 +19,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _load_rotation_engine_with_stubs():
     """Importiert logic.rotation_engine mit gestubbtem DB-/Qt-Unterbau."""
-    saved = {k: sys.modules.get(k) for k in (
-        "database", "database.db", "database.models", "logic.event_bus",
-    )}
+    saved = {
+        k: sys.modules.get(k)
+        for k in (
+            "database",
+            "database.db",
+            "database.models",
+            "logic.event_bus",
+        )
+    }
     db_pkg = types.ModuleType("database")
     db_db = types.ModuleType("database.db")
     db_db.get_session = lambda: None
@@ -42,8 +49,9 @@ def _load_rotation_engine_with_stubs():
             return cls()
 
         def __getattr__(self, name):
-            return types.SimpleNamespace(connect=lambda *a, **k: None,
-                                         emit=lambda *a, **k: None)
+            return types.SimpleNamespace(
+                connect=lambda *a, **k: None, emit=lambda *a, **k: None
+            )
 
     bus.AppEventBus = _FakeBus
     sys.modules["database"] = db_pkg
@@ -67,16 +75,32 @@ def _load_rotation_engine_with_stubs():
         sys.modules.pop("logic.rotation_engine", None)
 
 
-def _combo(pen_id, ink_id, *, score=0, blocked=False, fixed=False, must=False,
-           auto_action=None, hex_="#123456"):
+def _combo(
+    pen_id,
+    ink_id,
+    *,
+    score=0,
+    blocked=False,
+    fixed=False,
+    must=False,
+    auto_action=None,
+    hex_="#123456",
+):
     return {
-        "pen_id": pen_id, "ink_id": ink_id,
-        "pen_name": f"P{pen_id}", "ink_name": f"I{ink_id}",
-        "color_hex": hex_, "color_family_norm": "blue",
-        "score": score, "has_blocked": blocked,
-        "is_fixed": fixed, "is_must": must,
+        "pen_id": pen_id,
+        "ink_id": ink_id,
+        "pen_name": f"P{pen_id}",
+        "ink_name": f"I{ink_id}",
+        "color_hex": hex_,
+        "color_family_norm": "blue",
+        "score": score,
+        "has_blocked": blocked,
+        "is_fixed": fixed,
+        "is_must": must,
         "auto_action": auto_action,
-        "hints": [], "rule_warnings": [], "warnings": "",
+        "hints": [],
+        "rule_warnings": [],
+        "warnings": "",
         "random_delta": 0,
     }
 
@@ -90,10 +114,10 @@ def test_randomness_excludes_pen_damaging_and_rejected_combos():
     mod = _load_rotation_engine_with_stubs()
     eng = _engine_instance(mod)
     combos = [
-        _combo(1, 10, blocked=True),                 # schädlich → tabu
+        _combo(1, 10, blocked=True),  # schädlich → tabu
         _combo(1, 11),
-        _combo(2, 12, auto_action="reject"),         # Auto-Reject → tabu
-        _combo(3, 13, blocked=True, fixed=True),     # 💍 Override bleibt
+        _combo(2, 12, auto_action="reject"),  # Auto-Reject → tabu
+        _combo(3, 13, blocked=True, fixed=True),  # 💍 Override bleibt
     ]
     out = eng._apply_randomness(combos, 100)
     keys = {(c["pen_id"], c["ink_id"]) for c in out}
@@ -171,7 +195,8 @@ def test_randomness_percent_parser_is_robust():
     eng = _engine_instance(mod)
 
     class _S:
-        def __init__(self, v): self.v = v
+        def __init__(self, v):
+            self.v = v
 
     def _get(session, key, default=None):
         return session.v
@@ -199,7 +224,8 @@ def test_engine_get_suggestions_supports_pair_avoid_and_percent_setting():
     # Reroll-Fallback: leerer Pool → volle Runde statt kein Vorschlag
     assert "repeat_round" in src and "respect_avoid=False" in src
     # Paar-Sperre, feste Paarung ausgenommen
-    assert "(pen.id, ink.id) in avoid and pen.fixed_ink_id != ink.id" in src
+    assert "(pen.id, ink.id) in avoid" in src
+    assert "pen.fixed_ink_id != ink.id" in src
     # Alter Binär-Zufallspfad ist vollständig entfernt
     assert "_build_random_suggestion_set" not in src
     assert "rotation_random_mode" not in src
@@ -218,7 +244,8 @@ def test_rotation_widget_compact_warning_column():
     assert "rule_warnings" in src and "hint_parts[:2]" in src
     assert 't("rotation.more_hints", n=hidden)' in src
     # Tooltip mehrzeilig statt |-Riesenstring
-    assert 'warn_item.setToolTip("\\n".join(full_lines)' in src
+    assert "warn_item.setToolTip(" in src
+    assert '"\\n".join(full_lines)' in src
 
 
 def test_settings_page_exposes_percent_and_duplicate_options():
@@ -226,9 +253,10 @@ def test_settings_page_exposes_percent_and_duplicate_options():
     assert "_build_rotation_page" in src
     assert "rotation_random_spin" in src and "rotation_duplicates_cb" in src
     assert "setRange(0, 100)" in src
-    assert "AppSettings.set(session, 'rotation_randomness_percent'" in src
-    assert "AppSettings.set(session, 'rotation_allow_active_ink_duplicates'" in src
-    assert "AppSettings.get(session, 'rotation_randomness_percent', '0')" in src
+    assert "AppSettings.set(" in src
+    assert '"rotation_randomness_percent"' in src
+    assert '"rotation_allow_active_ink_duplicates"' in src
+    assert '"rotation_randomness_percent", "0"' in src
     assert "settings.rotation_reroll_note" in src
     assert "rotation_random_mode" not in src
 

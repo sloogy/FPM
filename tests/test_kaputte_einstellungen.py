@@ -6,6 +6,7 @@ wie ein Totalverlust aus - und das naechste Speichern ueberschrieb die
 kaputte Datei endgueltig. Dieselben Faelle pruefen BudgetManager und
 LifePlanner unter demselben Dateinamen.
 """
+
 from __future__ import annotations
 
 import json
@@ -86,7 +87,9 @@ def test_speichern_ist_atomar_und_nur_fuer_den_besitzer_lesbar(
 
     ziel = datenordner / "config.json"
     assert json.loads(ziel.read_text(encoding="utf-8")) == {"db_path": "/pfad/zur.db"}
-    assert not list(datenordner.glob("config.json.tmp-*")), "kein Rest der Zwischendatei"
+    assert not list(
+        datenordner.glob("config.json.tmp-*")
+    ), "kein Rest der Zwischendatei"
     if os.name == "posix":
         assert ziel.stat().st_mode & 0o777 == 0o600
 

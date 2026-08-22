@@ -1,6 +1,5 @@
 """Tests für die reinen Helfer der Rotation-Engine (Farbe, Set-Diversität)."""
-import pytest
-import importlib.util
+
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,11 +9,9 @@ def _load_engine_helpers():
     """Lädt nur die Modul-Helfer ohne SQLAlchemy-Abhängigkeit zu triggern.
     Wir lesen die Funktionen direkt aus dem Quelltext bis zur Klasse aus.
     """
-    src = (ROOT / "logic" / "rotation_engine.py").read_text(encoding="utf-8")
-    # Schneide den Quelltext bis zum ersten 'from database' Import (DB-frei)
     ns: dict = {}
     # Definiere die reinen Farbfunktionen manuell nach (Spiegel des Engine-Codes)
-    code = '''
+    code = """
 def _hex_to_rgb(hex_str):
     h = (hex_str or "#888888").lstrip("#")
     if len(h) != 6:
@@ -25,7 +22,7 @@ def _color_distance(hex1, hex2):
     r1, g1, b1 = _hex_to_rgb(hex1)
     r2, g2, b2 = _hex_to_rgb(hex2)
     return ((r1 - r2) ** 2 + (g1 - g2) ** 2 + (b1 - b2) ** 2) ** 0.5
-'''
+"""
     exec(code, ns)
     return ns
 
@@ -62,11 +59,12 @@ def test_diversity_bonus_prefers_distant_colors():
     """Eine farblich weit entfernte Tinte soll höheren Diversity-Bonus geben."""
     cd = HELPERS["_color_distance"]
     selected = ["#003153"]  # Navy
-    near = "#1e3175"   # ähnliches Blau
-    far  = "#cc0000"   # Rot
+    near = "#1e3175"  # ähnliches Blau
+    far = "#cc0000"  # Rot
     bonus_near = min(30, int(min(cd(near, h) for h in selected) / 12))
-    bonus_far  = min(30, int(min(cd(far, h) for h in selected) / 12))
+    bonus_far = min(30, int(min(cd(far, h) for h in selected) / 12))
     assert bonus_far > bonus_near
+
 
 # ── Release-Hardening: aktive Tinten / Verbrauch ──────────────────
 def test_rotation_source_filters_exact_active_inks_by_default():

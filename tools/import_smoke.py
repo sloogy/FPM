@@ -22,12 +22,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from tests._stub_env import install_pyside6_stub, install_sqlalchemy_stub  # noqa: E402
+from tests._stub_env import install_pyside6_stub, install_sqlalchemy_stub
 
 PACKAGES = ("database", "logic", "updater", "i18n", "ui")
 SKIP = {
     # Skripte mit Seiteneffekten beim Import (argparse/main-Ausführung):
-    "updater.check_update", "updater.apply_update", "updater.generate_manifest",
+    "updater.check_update",
+    "updater.apply_update",
+    "updater.generate_manifest",
     "updater.startup_check",
 }
 
@@ -55,18 +57,22 @@ def main() -> int:
     for name in module_names():
         try:
             importlib.import_module(name)
-        except Exception:  # noqa: BLE001 - Sammelbericht gewollt
+        except Exception:
             failures.append((name, traceback.format_exc(limit=3)))
     mode = []
     mode.append("sqlalchemy=STUB" if sa_stub else "sqlalchemy=echt")
     mode.append("PySide6=STUB" if qt_stub else "PySide6=echt")
     if failures:
-        print(f"import smoke: {len(failures)} Modul(e) nicht importierbar ({', '.join(mode)})")
+        print(
+            f"import smoke: {len(failures)} Modul(e) nicht importierbar ({', '.join(mode)})"
+        )
         for name, tb in failures:
             print(f"--- {name} ---")
             print(tb)
         return 1
-    print(f"import smoke: OK ({len(module_names())} Module importierbar; {', '.join(mode)})")
+    print(
+        f"import smoke: OK ({len(module_names())} Module importierbar; {', '.join(mode)})"
+    )
     return 0
 
 

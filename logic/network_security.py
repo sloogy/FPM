@@ -5,6 +5,7 @@ multicast, reserved and otherwise non-public destinations are rejected before
 any request and again for every redirect/final URL. Environment proxy settings
 are intentionally ignored for these imports to avoid proxy-based SSRF bypasses.
 """
+
 from __future__ import annotations
 
 import http.client
@@ -80,7 +81,9 @@ def validate_public_http_url(url: str) -> ValidatedRemoteUrl:
     try:
         addresses = _resolved_public_addresses(host, port)
     except OSError as exc:
-        raise UnsafeRemoteUrlError("Zielhost konnte nicht sicher aufgelöst werden.") from exc
+        raise UnsafeRemoteUrlError(
+            "Zielhost konnte nicht sicher aufgelöst werden."
+        ) from exc
     return ValidatedRemoteUrl(raw, host, port, addresses)
 
 
@@ -92,7 +95,9 @@ def is_safe_public_http_url(url: str) -> bool:
         return False
 
 
-def _connected_peer_ip(response) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+def _connected_peer_ip(
+    response,
+) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     """Return the actual TCP peer IP when exposed by urllib/http.client.
 
     DNS is validated before connecting, but a hostile resolver can change its

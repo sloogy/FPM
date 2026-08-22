@@ -72,7 +72,12 @@ jobs:
 
       - name: Statische Analyse und Sicherheit
         run: |
-          python -m ruff check . --select E9,F63,F7,F82
+          python -m ruff check .
+          # black prueft jede verfolgte Python-Datei. Die Version steht exakt
+          # in requirements-build.txt; lokal bitte ueber
+          # tools/gepinnte_werkzeuge.py aufrufen, sonst urteilt das Gate ueber
+          # die Werkzeugversion statt ueber den Code.
+          python -m black --check .
           python -m bandit -q -r database logic ui updater main.py tools -x tests --severity-level medium
 
       - name: Tests

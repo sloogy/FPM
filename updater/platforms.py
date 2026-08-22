@@ -1,8 +1,9 @@
 from __future__ import annotations
-import logging
-logger = logging.getLogger(__name__)
 
+import logging
 import platform
+
+logger = logging.getLogger(__name__)
 
 
 def platform_key() -> str:

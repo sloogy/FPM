@@ -57,6 +57,7 @@ class _Expense:
 
 # ── FPM schreibt, BudgetManager liest ───────────────────────────────────────
 
+
 def test_der_datensatz_traegt_das_schema_das_budgetmanager_erwartet():
     assert expense_to_budgetmanager_record(_Expense())["schema"] == (
         BUDGETMANAGER_IMPORT_SCHEMA
@@ -76,12 +77,12 @@ def test_die_externe_id_passiert_die_pruefung_der_gegenseite():
 @pytest.mark.parametrize(
     "beschreibung",
     [
-        "Pilot Custom 823",          # Leerzeichen
-        "Füller mit Öse",            # Umlaute
+        "Pilot Custom 823",  # Leerzeichen
+        "Füller mit Öse",  # Umlaute
         "Sailor 1911 (großer Kolben)",  # Klammern
-        "Nib #6 / M",                # Sonderzeichen
-        "  ",                        # nur Leerraum
-        "→ Sonderzeichen ←",         # nichts Verwertbares
+        "Nib #6 / M",  # Sonderzeichen
+        "  ",  # nur Leerraum
+        "→ Sonderzeichen ←",  # nichts Verwertbares
     ],
 )
 def test_auch_ohne_datenbank_id_bleibt_die_externe_id_gueltig(beschreibung):
@@ -94,9 +95,9 @@ def test_auch_ohne_datenbank_id_bleibt_die_externe_id_gueltig(beschreibung):
         linked_label = None
 
     record = expense_to_budgetmanager_record(Ohne())
-    assert BUDGETMANAGER_EXTERNAL_ID_RE.fullmatch(record["external_id"]), (
-        record["external_id"]
-    )
+    assert BUDGETMANAGER_EXTERNAL_ID_RE.fullmatch(record["external_id"]), record[
+        "external_id"
+    ]
 
 
 def test_verschiedene_labels_ergeben_verschiedene_ids():
@@ -217,6 +218,7 @@ def test_die_ausgabevorschlaege_der_gegenseite_kommen_an(tmp_path):
 
 # ── Die Bruecke darf die Sammlung nie blockieren ────────────────────────────
 
+
 def test_ein_unschreibbarer_bridge_ordner_bleibt_folgenlos(monkeypatch, caplog):
     """Der Aufruf steht hinter ``session.commit()``.
 
@@ -235,9 +237,9 @@ def test_ein_unschreibbarer_bridge_ordner_bleibt_folgenlos(monkeypatch, caplog):
     with caplog.at_level("WARNING"):
         assert bridge.sync_default_outbox_from_session_safely(object()) is None
 
-    assert any("Bridge-Outbox" in r.message for r in caplog.records), (
-        "Der Fehler verschwindet spurlos - er gehoert ins Log"
-    )
+    assert any(
+        "Bridge-Outbox" in r.message for r in caplog.records
+    ), "Der Fehler verschwindet spurlos - er gehoert ins Log"
 
 
 def test_die_oberflaeche_ruft_ueberall_die_sichere_variante(tmp_path):
@@ -256,6 +258,7 @@ def test_die_oberflaeche_ruft_ueberall_die_sichere_variante(tmp_path):
 
 # ── Der Zustand der Bruecke ist sichtbar ────────────────────────────────────
 
+
 def test_der_zustand_nennt_alle_drei_dateien(tmp_path, monkeypatch):
     """Ohne diese Anzeige ist nicht zu erkennen, ob der Austausch stattfindet -
     und vor allem nicht, welcher Ordner gerade gilt."""
@@ -273,8 +276,12 @@ def test_der_zustand_zaehlt_die_eintraege(tmp_path, monkeypatch):
     from logic.budget_export_service import bridge_zustand
 
     monkeypatch.setenv("LIFEPLANNER_BRIDGE_DIR", str(tmp_path))
-    _jsonl(tmp_path, "budgetmanager_savings_goals.jsonl",
-           BUDGETMANAGER_SPARZIEL_MANIFEST, BUDGETMANAGER_SPARZIEL)
+    _jsonl(
+        tmp_path,
+        "budgetmanager_savings_goals.jsonl",
+        BUDGETMANAGER_SPARZIEL_MANIFEST,
+        BUDGETMANAGER_SPARZIEL,
+    )
     _jsonl(tmp_path, "budgetmanager_to_fpm.jsonl", BUDGETMANAGER_AUSGABE)
 
     _, befunde = bridge_zustand()
@@ -291,7 +298,8 @@ def test_eine_kaputte_zeile_sprengt_die_anzeige_nicht(tmp_path, monkeypatch):
 
     monkeypatch.setenv("LIFEPLANNER_BRIDGE_DIR", str(tmp_path))
     (tmp_path / "budgetmanager_to_fpm.jsonl").write_text(
-        "kein json\n", encoding="utf-8")
+        "kein json\n", encoding="utf-8"
+    )
 
     _, befunde = bridge_zustand()
     nach_name = {b.name: b for b in befunde}
@@ -300,6 +308,7 @@ def test_eine_kaputte_zeile_sprengt_die_anzeige_nicht(tmp_path, monkeypatch):
 
 
 # ── Loop 31: Zwei Startarten, eine Bruecke ──────────────────────────────────
+
 
 def test_sparziele_kommen_auch_aus_der_anderen_bruecke(tmp_path, monkeypatch):
     """Der Fall, um den es geht: BudgetManager lief im LifePlanner und legte
@@ -310,8 +319,12 @@ def test_sparziele_kommen_auch_aus_der_anderen_bruecke(tmp_path, monkeypatch):
 
     host = tmp_path / "profil" / "bridge"
     host.mkdir(parents=True)
-    _jsonl(host, "budgetmanager_savings_goals.jsonl",
-           BUDGETMANAGER_SPARZIEL_MANIFEST, BUDGETMANAGER_SPARZIEL)
+    _jsonl(
+        host,
+        "budgetmanager_savings_goals.jsonl",
+        BUDGETMANAGER_SPARZIEL_MANIFEST,
+        BUDGETMANAGER_SPARZIEL,
+    )
     eintragen(host)
 
     allein = tmp_path / "eigenstaendig"
@@ -329,16 +342,22 @@ def test_dasselbe_ziel_in_zwei_bruecken_erscheint_einmal(tmp_path, monkeypatch):
 
     alt = tmp_path / "alt"
     alt.mkdir()
-    _jsonl(alt, "budgetmanager_savings_goals.jsonl",
-           BUDGETMANAGER_SPARZIEL_MANIFEST,
-           {**BUDGETMANAGER_SPARZIEL, "label": "Alter Stand"})
+    _jsonl(
+        alt,
+        "budgetmanager_savings_goals.jsonl",
+        BUDGETMANAGER_SPARZIEL_MANIFEST,
+        {**BUDGETMANAGER_SPARZIEL, "label": "Alter Stand"},
+    )
     eintragen(alt)
 
     aktiv = tmp_path / "aktiv"
     aktiv.mkdir()
-    _jsonl(aktiv, "budgetmanager_savings_goals.jsonl",
-           BUDGETMANAGER_SPARZIEL_MANIFEST,
-           {**BUDGETMANAGER_SPARZIEL, "label": "Neuer Stand"})
+    _jsonl(
+        aktiv,
+        "budgetmanager_savings_goals.jsonl",
+        BUDGETMANAGER_SPARZIEL_MANIFEST,
+        {**BUDGETMANAGER_SPARZIEL, "label": "Neuer Stand"},
+    )
     monkeypatch.setenv("LIFEPLANNER_BRIDGE_DIR", str(aktiv))
 
     ziele = load_budgetmanager_savings_goals()

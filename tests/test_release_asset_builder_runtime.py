@@ -99,18 +99,24 @@ def test_combined_asset_builder_creates_verified_cross_platform_release(tmp_path
         assert asset_path.is_file()
         assert hashlib.sha256(asset_path.read_bytes()).hexdigest() == info["sha256"]
 
-    with zipfile.ZipFile(out / f"FountainPenManager-v{APP_VERSION}-portable-linux.zip") as archive:
+    with zipfile.ZipFile(
+        out / f"FountainPenManager-v{APP_VERSION}-portable-linux.zip"
+    ) as archive:
         names = set(archive.namelist())
         assert {"FountainPenManager", "start-linux.sh", "data/.keep"} <= names
         for name in ("FountainPenManager", "start-linux.sh"):
             mode = archive.getinfo(name).external_attr >> 16
             assert mode & stat.S_IXUSR
 
-    with zipfile.ZipFile(out / f"FountainPenManager-v{APP_VERSION}-portable-windows.zip") as archive:
+    with zipfile.ZipFile(
+        out / f"FountainPenManager-v{APP_VERSION}-portable-windows.zip"
+    ) as archive:
         names = set(archive.namelist())
         assert {"FountainPenManager.exe", "start-windows.cmd", "data/.keep"} <= names
 
-    with zipfile.ZipFile(out / f"FountainPenManager_Setup_{APP_VERSION}.zip") as archive:
+    with zipfile.ZipFile(
+        out / f"FountainPenManager_Setup_{APP_VERSION}.zip"
+    ) as archive:
         notice = archive.read("WINDOWS_DOWNLOAD_HINWEIS.txt").decode("utf-8")
         assert "nicht digital signiert" in notice
 
@@ -183,11 +189,15 @@ def test_prerelease_asset_builder_creates_unsigned_rc_without_update_manifest(tm
     assert not (out / "latest.json").exists()
     warning = (out / "UNSIGNED_PRERELEASE.txt").read_text(encoding="utf-8")
     assert "UNSIGNED TEST BUILD" in warning
-    assert "LifePlanner-/LiveManager-.lpmodule-Pakete sind ebenfalls unsigniert" in warning
+    assert (
+        "LifePlanner-/LiveManager-.lpmodule-Pakete sind ebenfalls unsigniert" in warning
+    )
     for module in (module_windows.name, module_linux.name):
         with zipfile.ZipFile(out / module) as archive:
             assert "component.json.sig" not in archive.namelist()
-    with zipfile.ZipFile(out / f"FountainPenManager_Setup_{APP_VERSION}-rc.1.zip") as archive:
+    with zipfile.ZipFile(
+        out / f"FountainPenManager_Setup_{APP_VERSION}-rc.1.zip"
+    ) as archive:
         notice = archive.read("WINDOWS_DOWNLOAD_HINWEIS.txt").decode("utf-8")
         assert "nicht digital signiert" in notice
 

@@ -5,6 +5,7 @@ die Abfrage beim Betriebssystem, die Reihenfolge gegenueber dem LifePlanner und
 das gespeicherte Designpaar. Faellt eine davon aus, bleibt die Oberflaeche
 einfach hell, ohne dass jemand einen Fehler sieht.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -67,13 +68,18 @@ def test_der_lifeplanner_hat_vorrang(manager, monkeypatch, tmp_path):
     import json
 
     shared = tmp_path / "theme.json"
-    shared.write_text(json.dumps({
-        "schema": "lifeplanner.theme.v1",
-        "name": "Gruvbox - Hell",
-        "modus": "hell",
-        "schriftgroesse": 10,
-        "farben": {"hintergrund_app": "#fbf1c7"},
-    }), encoding="utf-8")
+    shared.write_text(
+        json.dumps(
+            {
+                "schema": "lifeplanner.theme.v1",
+                "name": "Gruvbox - Hell",
+                "modus": "hell",
+                "schriftgroesse": 10,
+                "farben": {"hintergrund_app": "#fbf1c7"},
+            }
+        ),
+        encoding="utf-8",
+    )
     monkeypatch.setenv("LIFEPLANNER_THEME_FILE", str(shared))
 
     manager.set_system_pair("Solarized - Hell", "Nord - Dunkel")
@@ -94,6 +100,7 @@ def test_system_mode_ohne_qt_anwendung_meldet_nichts():
 
 
 # ── Auslieferungszustand ────────────────────────────────────────────────────
+
 
 def test_neue_installation_bekommt_das_auslieferungsdesign(tmp_path):
     """Eine frische Datenbank startet nicht im Rueckfallprofil."""

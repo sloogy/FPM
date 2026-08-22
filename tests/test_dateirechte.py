@@ -78,6 +78,7 @@ def test_der_inhalt_bleibt_lesbar(tmp_path):
 
 # ── Die Bruecke zum BudgetManager ───────────────────────────────────────────
 
+
 @posix_only
 def test_der_brueckenordner_ist_geschlossen(tmp_path, monkeypatch):
     """Eigenstaendig liegt er offen im Benutzerverzeichnis. Was darin steht,

@@ -29,15 +29,25 @@ PACKAGES = ("database", "logic", "updater", "i18n", "ui")
 UNUSED_IMPORT_LIMIT = 0
 
 BUILTIN = set(dir(builtins)) | {
-    "__name__", "__file__", "__doc__", "__package__", "__spec__",
-    "__loader__", "__builtins__", "__all__",
+    "__name__",
+    "__file__",
+    "__doc__",
+    "__package__",
+    "__spec__",
+    "__loader__",
+    "__builtins__",
+    "__all__",
 }
 
 
 def _bind_args(args: ast.arguments, stores: set) -> None:
-    for arg in [*args.posonlyargs, *args.args, *args.kwonlyargs,
-                *([args.vararg] if args.vararg else []),
-                *([args.kwarg] if args.kwarg else [])]:
+    for arg in [
+        *args.posonlyargs,
+        *args.args,
+        *args.kwonlyargs,
+        *([args.vararg] if args.vararg else []),
+        *([args.kwarg] if args.kwarg else []),
+    ]:
         stores.add(arg.arg)
 
 
@@ -76,7 +86,8 @@ def audit_file(path: Path):
             stores.update(node.names)
 
     unused = sorted(
-        name for name, lineno in imported.items()
+        name
+        for name, lineno in imported.items()
         if name not in used and name != "*" and lineno not in noqa_lines
     )
     undefined = sorted(used - set(imported) - defined - stores - BUILTIN)
@@ -103,13 +114,17 @@ def main() -> int:
             print(f"  F821 {item}")
     if len(unused_total) > UNUSED_IMPORT_LIMIT:
         ok = False
-        print(f"name audit: {len(unused_total)} ungenutzte Importe "
-              f"(Ratchet-Obergrenze: {UNUSED_IMPORT_LIMIT}):")
+        print(
+            f"name audit: {len(unused_total)} ungenutzte Importe "
+            f"(Ratchet-Obergrenze: {UNUSED_IMPORT_LIMIT}):"
+        )
         for item in unused_total:
             print(f"  F401 {item}")
     if ok:
-        print(f"name audit: OK (0 undefinierte Namen, "
-              f"{len(unused_total)} ungenutzte Importe <= Limit {UNUSED_IMPORT_LIMIT})")
+        print(
+            f"name audit: OK (0 undefinierte Namen, "
+            f"{len(unused_total)} ungenutzte Importe <= Limit {UNUSED_IMPORT_LIMIT})"
+        )
     return 0 if ok else 1
 
 

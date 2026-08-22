@@ -7,16 +7,25 @@ v0.2.25:
 - AppEventBus: Widgets subscriben sich bei Erstellung und refreshen sich gegenseitig.
 - App-Tour: erscheint beim ersten Start wenn DB leer ist; klassischer Wizard bleibt als Fallback verfügbar.
 """
+
 from __future__ import annotations
 
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QHBoxLayout, QStackedWidget, QToolBar, QLineEdit
+from PySide6.QtWidgets import (
+    QApplication,
+    QHBoxLayout,
+    QLineEdit,
+    QMainWindow,
+    QStackedWidget,
+    QToolBar,
+    QWidget,
+)
 
-from ui.navigation import CalibreSidebar, PAGE_SHORTCUTS
-from logic.app_mode import EXPERT_MODE, fallback_page, page_visible
 from app_info import APP_TITLE
-from ui.ui_scale import scale_px
 from i18n.translator import t
+from logic.app_mode import EXPERT_MODE, fallback_page, page_visible
+from ui.navigation import PAGE_SHORTCUTS, CalibreSidebar
+from ui.ui_scale import scale_px
 
 
 class MainWindow(QMainWindow):
@@ -80,7 +89,9 @@ class MainWindow(QMainWindow):
 
         target_width = min(scale_px(1360), round(available.width() * 0.88), max_width)
         target_height = min(scale_px(820), round(available.height() * 0.88), max_height)
-        self.resize(max(minimum_width, target_width), max(minimum_height, target_height))
+        self.resize(
+            max(minimum_width, target_width), max(minimum_height, target_height)
+        )
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
@@ -88,7 +99,11 @@ class MainWindow(QMainWindow):
             return
         handle = self.windowHandle()
         if handle is not None:
-            handle.screenChanged.connect(lambda _screen: QTimer.singleShot(0, self._apply_responsive_window_geometry))
+            handle.screenChanged.connect(
+                lambda _screen: QTimer.singleShot(
+                    0, self._apply_responsive_window_geometry
+                )
+            )
             self._screen_hook_installed = True
 
     def _setup_shortcuts(self):
@@ -99,10 +114,13 @@ class MainWindow(QMainWindow):
         (siehe _ensure_widget), damit Textfelder ihre Entf-Taste behalten.
         """
         from PySide6.QtGui import QKeySequence, QShortcut
+
         QShortcut(QKeySequence.StandardKey.New, self, activated=self._shortcut_add)
         QShortcut(QKeySequence.StandardKey.Find, self, activated=self._shortcut_find)
         for page, shortcut in PAGE_SHORTCUTS.items():
-            QShortcut(QKeySequence(shortcut), self, activated=lambda p=page: self._navigate(p))
+            QShortcut(
+                QKeySequence(shortcut), self, activated=lambda p=page: self._navigate(p)
+            )
 
     def _shortcut_add(self):
         widget = self._widgets.get(self._stack.currentIndex())
@@ -159,14 +177,17 @@ class MainWindow(QMainWindow):
         """
         try:
             from ui.tour_controller import should_show_tour
+
             if not should_show_tour():
                 return
             from PySide6.QtCore import QTimer
+
             QTimer.singleShot(250, self.start_tour)
         except Exception:
             # Fallback: alter Wizard, falls Tour-Dateien fehlen oder kaputt sind.
             try:
                 from ui.onboarding_wizard import should_show_wizard
+
                 if not should_show_wizard():
                     return
                 self.start_onboarding_wizard()
@@ -186,6 +207,7 @@ class MainWindow(QMainWindow):
     def start_tour(self) -> None:
         """App-Tour starten (Hilfe, Einstellungen oder erster Start)."""
         from ui.tour_controller import TourController
+
         self._tour = TourController(self)
         self._tour.start()
 
@@ -212,26 +234,38 @@ class MainWindow(QMainWindow):
             add()
 
     def _setup_toolbar(self):
-        toolbar = QToolBar(t('ui.main_window.quick_actions'), self)
+        toolbar = QToolBar(t("ui.main_window.quick_actions"), self)
         toolbar.setMovable(False)
         toolbar.setObjectName("mainToolbar")
         self.addToolBar(toolbar)
 
-        toolbar.addAction(t('ui.main_window.add_pen'),  lambda: self._run_page_action(1, "_add"))
-        toolbar.addAction(t('ui.main_window.add_ink'),   lambda: self._run_page_action(2, "_add"))
-        toolbar.addAction(t('ui.main_window.fill'),          lambda: self._run_page_action(1, "_load_ink"))
-        toolbar.addAction(t('ui.main_window.cleaned'),          lambda: self._run_page_action(1, "_mark_cleaned"))
-        toolbar.addAction(t('ui.main_window.suggest_rotation'), lambda: self._run_page_action(5, "generate_suggestions"))
+        toolbar.addAction(
+            t("ui.main_window.add_pen"), lambda: self._run_page_action(1, "_add")
+        )
+        toolbar.addAction(
+            t("ui.main_window.add_ink"), lambda: self._run_page_action(2, "_add")
+        )
+        toolbar.addAction(
+            t("ui.main_window.fill"), lambda: self._run_page_action(1, "_load_ink")
+        )
+        toolbar.addAction(
+            t("ui.main_window.cleaned"),
+            lambda: self._run_page_action(1, "_mark_cleaned"),
+        )
+        toolbar.addAction(
+            t("ui.main_window.suggest_rotation"),
+            lambda: self._run_page_action(5, "generate_suggestions"),
+        )
         toolbar.addSeparator()
 
-        context_help = toolbar.addAction(t('ui.main_window.context_help'))
-        context_help.setToolTip(t('ui.main_window.context_help_tooltip'))
+        context_help = toolbar.addAction(t("ui.main_window.context_help"))
+        context_help.setToolTip(t("ui.main_window.context_help_tooltip"))
         context_help.triggered.connect(self._open_context_help)
         toolbar.addSeparator()
 
         self.global_search = QLineEdit()
         self.global_search.setToolTip(t("ui.main_window.search_tooltip"))
-        self.global_search.setPlaceholderText(t('ui.main_window.search_placeholder'))
+        self.global_search.setPlaceholderText(t("ui.main_window.search_placeholder"))
         self.global_search.setClearButtonEnabled(True)
         self.global_search.textChanged.connect(self._global_search_changed)
         toolbar.addWidget(self.global_search)
@@ -240,45 +274,59 @@ class MainWindow(QMainWindow):
         # Lokale Imports verhindern zirkuläre Startprobleme und machen Lazy Loading möglich.
         if index == 0:
             from ui.dashboard_widget import DashboardWidget
+
             return DashboardWidget()
         if index == 1:
             from ui.pen_widget import PenWidget
+
             return PenWidget()
         if index == 2:
             from ui.ink_widget import InkWidget
+
             return InkWidget()
         if index == 3:
             from ui.nib_widget import NibWidget
+
             return NibWidget()
         if index == 4:
             from ui.paper_widget import PaperWidget
+
             return PaperWidget()
         if index == 5:
             from ui.rotation_widget import RotationWidget
+
             return RotationWidget()
         if index == 6:
             from ui.expenses_widget import ExpensesWidget
+
             return ExpensesWidget()
         if index == 7:
             from ui.wishlist_widget import WishlistWidget
+
             return WishlistWidget()
         if index == 8:
             from ui.rules_widget import RulesWidget
+
             return RulesWidget()
         if index == 9:
             from ui.help_widget import HelpWidget
+
             return HelpWidget()
         if index == 10:
             from ui.settings_widget import SettingsWidget
+
             return SettingsWidget()
         if index == 11:
             from ui.statistics_widget import StatisticsWidget
+
             return StatisticsWidget()
         if index == 12:
             from ui.writing_samples_widget import WritingSamplesWidget
+
             return WritingSamplesWidget()
         if index == 13:
             from ui.enthusiast_lab_widget import EnthusiastLabWidget
+
             return EnthusiastLabWidget()
         return QWidget()
 
@@ -326,6 +374,7 @@ class MainWindow(QMainWindow):
         if table is not None and hasattr(widget, "_delete"):
             from PySide6.QtCore import Qt as _Qt
             from PySide6.QtGui import QKeySequence, QShortcut
+
             sc = QShortcut(QKeySequence(QKeySequence.StandardKey.Delete), table)
             sc.setContext(_Qt.ShortcutContext.WidgetShortcut)
             sc.activated.connect(widget._delete)

@@ -4,12 +4,14 @@ Technische Identität darf nicht von frei editierbaren Expense-Notizen abhängen
 Die Tabelle liegt in derselben FPM-SQLite-Datenbank und wird lazy angelegt, so
 dass bestehende Installationen keine separate Migration benötigen.
 """
+
 from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
-from typing import Any, Iterable
+from collections.abc import Iterable
+from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import text
 
@@ -96,7 +98,7 @@ def remember_import(
             "external_id": external_id,
             "payload_hash": payload_hash,
             "local_object_id": local_object_id,
-            "imported_at": datetime.now(timezone.utc).isoformat(),
+            "imported_at": datetime.now(UTC).isoformat(),
         },
     )
 

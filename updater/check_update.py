@@ -1,35 +1,37 @@
 from __future__ import annotations
+
 import logging
 from pathlib import Path
-
-logger = logging.getLogger(__name__)
 
 from updater.common import (
     DEFAULT_MANIFEST_URL,
     asset_is_zip,
     cache_zip_path,
     current_exe_filename,
-    update_target_exe_filename,
     detect_platform_key,
-    preferred_asset_keys,
     download_file,
     enable_utf8_console,
     fetch_manifest,
-    is_newer,
-    read_current_version,
-    sha256_file,
-    safe_extract_zip,
-    staging_dir_for,
-    prune_other_staging,
-    write_staged_marker,
     find_staged_root,
+    is_newer,
+    preferred_asset_keys,
+    prune_other_staging,
+    read_current_version,
+    safe_extract_zip,
+    sha256_file,
+    staging_dir_for,
+    update_target_exe_filename,
     write_check_result,
+    write_staged_marker,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def main() -> int:
     enable_utf8_console()
     import sys
+
     gui_mode = "--gui" in sys.argv
     current = read_current_version()
     print(f"FountainPenManager Updater\nAktuell: {current}")
@@ -48,25 +50,29 @@ def main() -> int:
     if not asset:
         print(f"❌ Kein Asset im Manifest für Plattform '{platform_key}'")
         print(f"   Erwartete Keys: {', '.join(preferred_keys)}")
-        write_check_result({
-            "available": False,
-            "error": f"Kein Asset für Plattform {platform_key}",
-            "current": current,
-            "remote": manifest.version,
-            "release_tag": manifest.release_tag,
-            "asset_keys_tried": preferred_keys,
-        })
+        write_check_result(
+            {
+                "available": False,
+                "error": f"Kein Asset für Plattform {platform_key}",
+                "current": current,
+                "remote": manifest.version,
+                "release_tag": manifest.release_tag,
+                "asset_keys_tried": preferred_keys,
+            }
+        )
         return 3
 
     remote = manifest.version
     if not is_newer(remote, current):
         print(f"✓ Kein Update verfügbar (remote: {remote})")
-        write_check_result({
-            "available": False,
-            "current": current,
-            "remote": remote,
-            "release_tag": manifest.release_tag,
-        })
+        write_check_result(
+            {
+                "available": False,
+                "current": current,
+                "remote": remote,
+                "release_tag": manifest.release_tag,
+            }
+        )
         return 0
 
     print(f"⬇️  Update verfügbar: {remote} (Tag: {manifest.release_tag or 'n/a'})")
@@ -81,7 +87,14 @@ def main() -> int:
         print(f"✓ Download: {zip_path}")
     except Exception as e:
         print(f"❌ Download fehlgeschlagen: {e}")
-        write_check_result({"available": False, "error": f"Download fehlgeschlagen: {e}", "current": current, "remote": remote})
+        write_check_result(
+            {
+                "available": False,
+                "error": f"Download fehlgeschlagen: {e}",
+                "current": current,
+                "remote": remote,
+            }
+        )
         return 4
 
     # Checksum – FAIL-CLOSED (Sicherheits-Härtung v2.0.36):
@@ -95,17 +108,26 @@ def main() -> int:
             print("❌ SHA256 stimmt nicht!")
             print(f"  erwartet: {asset.sha256}")
             print(f"  erhalten: {actual}")
-            write_check_result({"available": False, "error": "SHA256 stimmt nicht", "current": current, "remote": remote})
+            write_check_result(
+                {
+                    "available": False,
+                    "error": "SHA256 stimmt nicht",
+                    "current": current,
+                    "remote": remote,
+                }
+            )
             return 5
         print("✓ SHA256 OK")
     else:
         print("❌ Kein SHA256 im Manifest – Update aus Sicherheitsgründen abgelehnt")
-        write_check_result({
-            "available": False,
-            "error": "Kein SHA256 im Manifest – Update aus Sicherheitsgründen abgelehnt",
-            "current": current,
-            "remote": remote,
-        })
+        write_check_result(
+            {
+                "available": False,
+                "error": "Kein SHA256 im Manifest – Update aus Sicherheitsgründen abgelehnt",
+                "current": current,
+                "remote": remote,
+            }
+        )
         return 5
 
     # Extract staging
@@ -122,7 +144,10 @@ def main() -> int:
                 import shutil
                 from urllib.parse import urlparse
 
-                url_name = Path(urlparse(asset.url).path).name or f"FountainPenManager_Setup_{remote}.exe"
+                url_name = (
+                    Path(urlparse(asset.url).path).name
+                    or f"FountainPenManager_Setup_{remote}.exe"
+                )
                 if not url_name.lower().endswith(".exe"):
                     url_name = f"FountainPenManager_Setup_{remote}.exe"
                 target = staging / url_name
@@ -136,7 +161,14 @@ def main() -> int:
                 any_file = next(root.rglob("*"), None)
                 if any_file is None:
                     print("❌ Staging leer – ZIP Inhalt unerwartet")
-                    write_check_result({"available": False, "error": "Staging leer", "current": current, "remote": remote})
+                    write_check_result(
+                        {
+                            "available": False,
+                            "error": "Staging leer",
+                            "current": current,
+                            "remote": remote,
+                        }
+                    )
                     return 6
             else:
                 # ── Rohe Binary (z.B. FountainPenManager-windows.exe): NICHT
@@ -168,7 +200,14 @@ def main() -> int:
             print(f"✓ Staged: {staging}")
         except Exception as e:
             print(f"❌ Vorbereiten (Staging) fehlgeschlagen: {e}")
-            write_check_result({"available": False, "error": f"Staging fehlgeschlagen: {e}", "current": current, "remote": remote})
+            write_check_result(
+                {
+                    "available": False,
+                    "error": f"Staging fehlgeschlagen: {e}",
+                    "current": current,
+                    "remote": remote,
+                }
+            )
             logger.exception("Staging fehlgeschlagen")
             return 6
 
@@ -178,24 +217,28 @@ def main() -> int:
     # lokalen Pfade respektieren ein etwaiges Monkeypatching in Tests.
     prune_other_staging(staging, zip_path)
 
-    write_check_result({
-        "available": True,
-        "staged": True,
-        "current": current,
-        "remote": remote,
-        "staged_version": remote,
-        "release_tag": manifest.release_tag,
-        "asset_key": asset_key,
-        "asset_type": asset.asset_type,
-        "asset_url": asset.url,
-    })
+    write_check_result(
+        {
+            "available": True,
+            "staged": True,
+            "current": current,
+            "remote": remote,
+            "staged_version": remote,
+            "release_tag": manifest.release_tag,
+            "asset_key": asset_key,
+            "asset_type": asset.asset_type,
+            "asset_url": asset.url,
+        }
+    )
 
     print("\nUpdate wurde vorbereitet.")
     if gui_mode:
         print("Das Update-Fenster schaltet die Installation jetzt frei.")
         print("Klicke auf Jetzt aktualisieren & neu starten und bestätige die Abfrage.")
     else:
-        print("Nächster Schritt: App schließen und Update anwenden: python main.py --apply-update")
+        print(
+            "Nächster Schritt: App schließen und Update anwenden: python main.py --apply-update"
+        )
     return 0
 
 

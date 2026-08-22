@@ -30,7 +30,10 @@ def test_manifest_asset_selection_and_semver(monkeypatch):
     )
     assert manifest.assets["windows_installer"].asset_type == "installer"
     monkeypatch.setattr(common, "read_install_type", lambda: "windows_installer")
-    assert common.preferred_asset_keys("windows")[:2] == ["windows_installer", "windows"]
+    assert common.preferred_asset_keys("windows")[:2] == [
+        "windows_installer",
+        "windows",
+    ]
     assert common.is_newer("0.2.88", "0.2.86") is True
     assert common.is_newer("0.2.86", "0.2.88") is False
     assert common.is_newer("not-a-version", "0.2.88") is False
@@ -46,7 +49,10 @@ def test_safe_extract_zip_extracts_regular_files(tmp_path):
     assert (destination / "FountainPenManager" / "readme.txt").read_text() == "ok"
 
 
-@pytest.mark.parametrize("unsafe_name", ["../escape.txt", "/absolute.txt", "C:/escape.txt", "folder/../../escape.txt"])
+@pytest.mark.parametrize(
+    "unsafe_name",
+    ["../escape.txt", "/absolute.txt", "C:/escape.txt", "folder/../../escape.txt"],
+)
 def test_safe_extract_zip_rejects_unsafe_paths(tmp_path, unsafe_name):
     archive_path = tmp_path / "unsafe.zip"
     with zipfile.ZipFile(archive_path, "w") as archive:

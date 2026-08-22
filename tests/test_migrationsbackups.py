@@ -10,15 +10,15 @@ den Sicherungsdialog an einen eigenen Ort gelegt hat, wird nie angefasst.
 
 from __future__ import annotations
 
-import pytest
-
 from database.db import (
     MIGRATION_BACKUPS_AUFBEWAHREN,
     _alte_migrationsbackups_entfernen,
 )
 
 
-def _backups(ordner, anzahl: int, muster: str = "sammlung_before_v{i:02d}_20260101_000000.db"):
+def _backups(
+    ordner, anzahl: int, muster: str = "sammlung_before_v{i:02d}_20260101_000000.db"
+):
     for i in range(anzahl):
         (ordner / muster.format(i=i)).write_text(f"stand {i}", encoding="utf-8")
 

@@ -10,28 +10,58 @@ It deliberately avoids requiring PySide6, so it can run in CI without a GUI.
 from __future__ import annotations
 
 import ast
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from i18n.translator import Translator  # noqa: E402
-from i18n.qt_i18n import translate_source_text  # noqa: E402
+from i18n.qt_i18n import translate_source_text
+from i18n.translator import Translator
 
 FILES = [*sorted((ROOT / "ui").glob("*.py")), ROOT / "main.py"]
 VISIBLE_CALLS = {
-    "QLabel", "QPushButton", "QGroupBox", "QRadioButton", "QCheckBox",
-    "QAction", "QTableWidgetItem", "QListWidgetItem",
+    "QLabel",
+    "QPushButton",
+    "QGroupBox",
+    "QRadioButton",
+    "QCheckBox",
+    "QAction",
+    "QTableWidgetItem",
+    "QListWidgetItem",
 }
-VISIBLE_HELPERS = {"_card", "_summary_card", "row", "_note", "_styled_button", "_new_page", "_v_card", "_form_card"}
+VISIBLE_HELPERS = {
+    "_card",
+    "_summary_card",
+    "row",
+    "_note",
+    "_styled_button",
+    "_new_page",
+    "_v_card",
+    "_form_card",
+}
 VISIBLE_METHODS = {
-    "setWindowTitle", "setText", "setSpecialValueText", "setPlaceholderText", "addAction", "addItem",
-    "addRow", "setHorizontalHeaderLabels", "setVerticalHeaderLabels",
-    "information", "warning", "critical", "question", "getText", "getItem",
-    "getInt", "getDouble", "getOpenFileName", "getSaveFileName",
+    "setWindowTitle",
+    "setText",
+    "setSpecialValueText",
+    "setPlaceholderText",
+    "addAction",
+    "addItem",
+    "addRow",
+    "setHorizontalHeaderLabels",
+    "setVerticalHeaderLabels",
+    "information",
+    "warning",
+    "critical",
+    "question",
+    "getText",
+    "getItem",
+    "getInt",
+    "getDouble",
+    "getOpenFileName",
+    "getSaveFileName",
     "getExistingDirectory",
 }
 SOURCE_GERMAN_TERMS = re.compile(
@@ -62,7 +92,14 @@ def _strings_from(node: ast.AST) -> list[str]:
     elif isinstance(node, ast.JoinedStr):
         # Keep literal parts of f-strings.  Placeholders are user/data values and
         # should not be translated by this static audit.
-        text = "".join(part.value if isinstance(part, ast.Constant) and isinstance(part.value, str) else "{}" for part in node.values)
+        text = "".join(
+            (
+                part.value
+                if isinstance(part, ast.Constant) and isinstance(part.value, str)
+                else "{}"
+            )
+            for part in node.values
+        )
         out.append(text)
     elif isinstance(node, (ast.List, ast.Tuple)):
         for elt in node.elts:
@@ -94,7 +131,11 @@ def extract_candidates() -> dict[str, set[tuple[str, int]]]:
             if not isinstance(node, ast.Call):
                 continue
             name = _func_name(node.func)
-            if name not in VISIBLE_CALLS and name not in VISIBLE_METHODS and name not in VISIBLE_HELPERS:
+            if (
+                name not in VISIBLE_CALLS
+                and name not in VISIBLE_METHODS
+                and name not in VISIBLE_HELPERS
+            ):
                 continue
             args = list(node.args)
             # For addRow(label, widget) the first argument is a label.  For
@@ -103,7 +144,9 @@ def extract_candidates() -> dict[str, set[tuple[str, int]]]:
             for arg in args:
                 for text in _strings_from(arg):
                     if _is_candidate(text):
-                        candidates.setdefault(text, set()).add((str(path.relative_to(ROOT)), getattr(node, "lineno", 0)))
+                        candidates.setdefault(text, set()).add(
+                            (str(path.relative_to(ROOT)), getattr(node, "lineno", 0))
+                        )
     return candidates
 
 
@@ -118,13 +161,19 @@ def main() -> int:
         # “Papier” is French.  Source detection stays stricter than target detection.
         target_terms = SOURCE_GERMAN_TERMS
         if lang == "en":
-            target_terms = re.compile(SOURCE_GERMAN_TERMS.pattern.replace("|Region", ""))
+            target_terms = re.compile(
+                SOURCE_GERMAN_TERMS.pattern.replace("|Region", "")
+            )
         elif lang == "fr":
-            target_terms = re.compile(SOURCE_GERMAN_TERMS.pattern.replace("|Papier", ""))
+            target_terms = re.compile(
+                SOURCE_GERMAN_TERMS.pattern.replace("|Papier", "")
+            )
         for source in sorted(candidates):
             translated = translate_source_text(source, lang)
             if translated == source or target_terms.search(translated):
-                locs = ", ".join(f"{p}:{ln}" for p, ln in sorted(candidates[source])[:3])
+                locs = ", ".join(
+                    f"{p}:{ln}" for p, ln in sorted(candidates[source])[:3]
+                )
                 bad.append(f"{source!r} -> {translated!r} ({locs})")
         if bad:
             errors.append(f"{lang}: {len(bad)} likely visible strings still German")
@@ -137,7 +186,9 @@ def main() -> int:
         for err in errors:
             print(err)
         return 1
-    print(f"i18n runtime audit: OK ({len(candidates)} likely visible German UI strings covered for EN/FR)")
+    print(
+        f"i18n runtime audit: OK ({len(candidates)} likely visible German UI strings covered for EN/FR)"
+    )
     return 0
 
 

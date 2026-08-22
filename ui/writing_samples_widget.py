@@ -1,34 +1,52 @@
 """Schreibproben-Verwaltung – Scrivener-artiger Binder für Füller/Tinte/Papier."""
+
 from __future__ import annotations
 
 from datetime import datetime, time
-from typing import Optional
 
-from PySide6.QtCore import Qt, QDate
+from PySide6.QtCore import QDate, Qt
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit,
-    QTableWidget, QTableWidgetItem, QHeaderView, QSplitter, QTreeWidget,
-    QTreeWidgetItem, QDialog, QFormLayout, QComboBox, QDateEdit,
-    QTextEdit, QSpinBox, QFileDialog, QMessageBox,
-    QStackedWidget, QGroupBox, QMenu,
+    QComboBox,
+    QDateEdit,
+    QDialog,
+    QFileDialog,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMenu,
+    QMessageBox,
+    QPushButton,
+    QSpinBox,
+    QSplitter,
+    QStackedWidget,
+    QTableWidget,
+    QTableWidgetItem,
+    QTextEdit,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
 
-from database.db import get_session, _data_dir
-from database.models import WritingSample, Pen, Ink, Paper, Nib
-from i18n.translator import t, format_date
+from database.db import _data_dir, get_session
+from database.models import Ink, Nib, Paper, Pen, WritingSample
+from i18n.translator import format_date, t
 from logic.event_bus import AppEventBus
 from logic.media_storage_service import import_writing_sample_image
 from logic.writing_sample_service import (
+    BinderNode,
     build_binder_tree,
+    compare_samples,
     evaluate_sample,
     suggested_sample_title,
-    compare_samples,
-    BinderNode,
 )
 from ui.common import EmptyStateWidget, ResponsiveDialog
+from ui.localized_inputs import LocalizedDoubleSpinBox
 from ui.theme import btn_primary
 from ui.ui_scale import scale_px
-from ui.localized_inputs import LocalizedDoubleSpinBox
 
 SAMPLE_TYPES = ["regular", "ink_test", "paper_test", "nib_tuning", "quote", "longform"]
 
@@ -52,7 +70,12 @@ def _paper_label(paper: Paper | None) -> str:
 def _nib_label(nib: Nib | None) -> str:
     if not nib:
         return "—"
-    parts = [getattr(nib, "manufacturer", None), getattr(nib, "physical_size", None), getattr(nib, "size", None), getattr(nib, "grind", None)]
+    parts = [
+        getattr(nib, "manufacturer", None),
+        getattr(nib, "physical_size", None),
+        getattr(nib, "size", None),
+        getattr(nib, "grind", None),
+    ]
     return " ".join(str(p).strip() for p in parts if p).strip() or f"#{nib.id}"
 
 
@@ -112,20 +135,24 @@ class WritingSamplesWidget(QWidget):
 
         self.table = QTableWidget()
         self.table.setColumnCount(11)
-        self.table.setHorizontalHeaderLabels([
-            t("writing_samples.headers.title"),
-            t("writing_samples.headers.pen"),
-            t("writing_samples.headers.ink"),
-            t("writing_samples.headers.paper"),
-            t("writing_samples.headers.type"),
-            t("writing_samples.headers.date"),
-            t("writing_samples.headers.rating"),
-            t("writing_samples.headers.flow"),
-            t("writing_samples.headers.feathering"),
-            t("writing_samples.headers.bleedthrough"),
-            t("writing_samples.headers.status"),
-        ])
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.table.setHorizontalHeaderLabels(
+            [
+                t("writing_samples.headers.title"),
+                t("writing_samples.headers.pen"),
+                t("writing_samples.headers.ink"),
+                t("writing_samples.headers.paper"),
+                t("writing_samples.headers.type"),
+                t("writing_samples.headers.date"),
+                t("writing_samples.headers.rating"),
+                t("writing_samples.headers.flow"),
+                t("writing_samples.headers.feathering"),
+                t("writing_samples.headers.bleedthrough"),
+                t("writing_samples.headers.status"),
+            ]
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.Stretch
+        )
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QTableWidget.SelectionMode.ExtendedSelection)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -169,7 +196,11 @@ class WritingSamplesWidget(QWidget):
     def refresh(self) -> None:
         session = get_session()
         try:
-            samples = session.query(WritingSample).order_by(WritingSample.written_at.desc()).all()
+            samples = (
+                session.query(WritingSample)
+                .order_by(WritingSample.written_at.desc())
+                .all()
+            )
             if not samples:
                 self.stack.setCurrentIndex(1)
                 return
@@ -197,7 +228,11 @@ class WritingSamplesWidget(QWidget):
 
     def _tree_item(self, node: BinderNode) -> QTreeWidgetItem:
         item = QTreeWidgetItem([node.title])
-        item.setData(0, Qt.ItemDataRole.UserRole, node.sample_id if node.node_type == "sample" else None)
+        item.setData(
+            0,
+            Qt.ItemDataRole.UserRole,
+            node.sample_id if node.node_type == "sample" else None,
+        )
         item.setData(0, Qt.ItemDataRole.UserRole + 1, node)
         for child in node.children:
             item.addChild(self._tree_item(child))
@@ -244,7 +279,9 @@ class WritingSamplesWidget(QWidget):
                 if col == 0:
                     item.setData(Qt.ItemDataRole.UserRole, s.id)
                 if col == 10 and status != t("writing_samples.status.ok"):
-                    item.setToolTip("; ".join(issue.code for issue in evaluate_sample(s)))
+                    item.setToolTip(
+                        "; ".join(issue.code for issue in evaluate_sample(s))
+                    )
                 self.table.setItem(row, col, item)
 
     def _status_text(self, sample: WritingSample) -> str:
@@ -262,7 +299,8 @@ class WritingSamplesWidget(QWidget):
             sid = id_item.data(Qt.ItemDataRole.UserRole) if id_item else None
             by_binder = self._visible_ids is None or (sid in self._visible_ids)
             by_text = not text or any(
-                self.table.item(row, c) and text in self.table.item(row, c).text().lower()
+                self.table.item(row, c)
+                and text in self.table.item(row, c).text().lower()
                 for c in range(self.table.columnCount())
             )
             self.table.setRowHidden(row, not (by_binder and by_text))
@@ -272,7 +310,11 @@ class WritingSamplesWidget(QWidget):
         return ids[0] if ids else None
 
     def _selected_ids(self) -> list[int]:
-        rows = sorted({idx.row() for idx in self.table.selectionModel().selectedRows()}) if self.table.selectionModel() else []
+        rows = (
+            sorted({idx.row() for idx in self.table.selectionModel().selectedRows()})
+            if self.table.selectionModel()
+            else []
+        )
         ids: list[int] = []
         for row in rows:
             item = self.table.item(row, 0)
@@ -298,13 +340,17 @@ class WritingSamplesWidget(QWidget):
     def _compare_selected(self) -> None:
         ids = self._selected_ids()
         if len(ids) < 2:
-            QMessageBox.information(self, t("common.info"), t("writing_samples.compare_select_hint"))
+            QMessageBox.information(
+                self, t("common.info"), t("writing_samples.compare_select_hint")
+            )
             return
         if len(ids) > 4:
             ids = ids[:4]
         session = get_session()
         try:
-            samples = session.query(WritingSample).filter(WritingSample.id.in_(ids)).all()
+            samples = (
+                session.query(WritingSample).filter(WritingSample.id.in_(ids)).all()
+            )
             # Preserve visual selection order.
             by_id = {s.id: s for s in samples}
             samples = [by_id[i] for i in ids if i in by_id]
@@ -369,7 +415,7 @@ class WritingSamplesWidget(QWidget):
                 model=getattr(pen, "model", None),
                 title=sample.title,
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             self._last_media_warning = str(exc)
             return
         if imported:
@@ -380,9 +426,10 @@ class WritingSamplesWidget(QWidget):
         text = str(raw or "").strip()
         if not text.startswith(("http://", "https://")):
             return raw
-        from pathlib import Path as _Path
-        from ui.media_download import download_image_to
         import tempfile
+        from pathlib import Path as _Path
+
+        from ui.media_download import download_image_to
 
         tmp_dir = _Path(tempfile.mkdtemp(prefix="fpm_sample_"))
         self._temp_media_dirs = getattr(self, "_temp_media_dirs", [])
@@ -462,12 +509,15 @@ class WritingSamplesWidget(QWidget):
             sample = session.get(WritingSample, sid)
             if sample is None:
                 return
-            if QMessageBox.question(
-                self,
-                t("writing_samples.delete_title"),
-                t("writing_samples.delete_confirm", title=sample.title),
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            ) == QMessageBox.StandardButton.Yes:
+            if (
+                QMessageBox.question(
+                    self,
+                    t("writing_samples.delete_title"),
+                    t("writing_samples.delete_confirm", title=sample.title),
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                )
+                == QMessageBox.StandardButton.Yes
+            ):
                 session.delete(sample)
                 session.commit()
                 AppEventBus.instance().emit_samples()
@@ -477,12 +527,23 @@ class WritingSamplesWidget(QWidget):
 
 
 class WritingSampleDialog(ResponsiveDialog):
-    def __init__(self, parent=None, *, session, sample: Optional[WritingSample] = None, defaults: dict | None = None):
+    def __init__(
+        self,
+        parent=None,
+        *,
+        session,
+        sample: WritingSample | None = None,
+        defaults: dict | None = None,
+    ):
         super().__init__(parent)
         self.session = session
         self.sample = sample
         self.defaults = defaults or {}
-        self.setWindowTitle(t("writing_samples.edit_title") if sample else t("writing_samples.add_title"))
+        self.setWindowTitle(
+            t("writing_samples.edit_title")
+            if sample
+            else t("writing_samples.add_title")
+        )
         self.setMinimumWidth(scale_px(680))
         self._setup_ui()
         self._load_choices()
@@ -492,8 +553,7 @@ class WritingSampleDialog(ResponsiveDialog):
             self._apply_defaults()
             self._auto_title()
         self.enable_responsive_layout(
-            800, 720, minimum_width=360, minimum_height=320,
-            scroll=True
+            800, 720, minimum_width=360, minimum_height=320, scroll=True
         )
 
     def _setup_ui(self) -> None:
@@ -526,7 +586,9 @@ class WritingSampleDialog(ResponsiveDialog):
         text_group = QGroupBox(t("writing_samples.groups.evidence"))
         text_form = QFormLayout(text_group)
         self.sample_text = QTextEdit()
-        self.sample_text.setPlaceholderText(t("writing_samples.sample_text_placeholder"))
+        self.sample_text.setPlaceholderText(
+            t("writing_samples.sample_text_placeholder")
+        )
         self.sample_text.setMinimumHeight(scale_px(100))
         img_row = QHBoxLayout()
         self.image_edit = QLineEdit()
@@ -541,8 +603,14 @@ class WritingSampleDialog(ResponsiveDialog):
 
         metrics = QGroupBox(t("writing_samples.groups.metrics"))
         mf = QFormLayout(metrics)
-        self.line_width = LocalizedDoubleSpinBox(); self.line_width.setRange(0, 5); self.line_width.setDecimals(2); self.line_width.setSuffix(" mm")
-        self.dry_time = LocalizedDoubleSpinBox(); self.dry_time.setRange(0, 600); self.dry_time.setDecimals(0); self.dry_time.setSuffix(" s")
+        self.line_width = LocalizedDoubleSpinBox()
+        self.line_width.setRange(0, 5)
+        self.line_width.setDecimals(2)
+        self.line_width.setSuffix(" mm")
+        self.dry_time = LocalizedDoubleSpinBox()
+        self.dry_time.setRange(0, 600)
+        self.dry_time.setDecimals(0)
+        self.dry_time.setSuffix(" s")
         self.feathering = self._spin5(default=1)
         self.bleedthrough = self._spin5(default=1)
         self.shading = self._spin5(default=3)
@@ -588,12 +656,46 @@ class WritingSampleDialog(ResponsiveDialog):
         return spin
 
     def _load_choices(self) -> None:
-        self._fill_combo(self.pen_combo, t("writing_samples.none_pen"), [(p.id, _pen_label(p)) for p in self.session.query(Pen).order_by(Pen.brand, Pen.model).all()])
-        self._fill_combo(self.ink_combo, t("writing_samples.none_ink"), [(i.id, _ink_label(i)) for i in self.session.query(Ink).order_by(Ink.brand, Ink.name).all()])
-        self._fill_combo(self.paper_combo, t("writing_samples.none_paper"), [(p.id, _paper_label(p)) for p in self.session.query(Paper).order_by(Paper.brand, Paper.name).all()])
-        self._fill_combo(self.nib_combo, t("writing_samples.none_nib"), [(n.id, _nib_label(n)) for n in self.session.query(Nib).order_by(Nib.manufacturer, Nib.size).all()])
+        self._fill_combo(
+            self.pen_combo,
+            t("writing_samples.none_pen"),
+            [
+                (p.id, _pen_label(p))
+                for p in self.session.query(Pen).order_by(Pen.brand, Pen.model).all()
+            ],
+        )
+        self._fill_combo(
+            self.ink_combo,
+            t("writing_samples.none_ink"),
+            [
+                (i.id, _ink_label(i))
+                for i in self.session.query(Ink).order_by(Ink.brand, Ink.name).all()
+            ],
+        )
+        self._fill_combo(
+            self.paper_combo,
+            t("writing_samples.none_paper"),
+            [
+                (p.id, _paper_label(p))
+                for p in self.session.query(Paper)
+                .order_by(Paper.brand, Paper.name)
+                .all()
+            ],
+        )
+        self._fill_combo(
+            self.nib_combo,
+            t("writing_samples.none_nib"),
+            [
+                (n.id, _nib_label(n))
+                for n in self.session.query(Nib)
+                .order_by(Nib.manufacturer, Nib.size)
+                .all()
+            ],
+        )
 
-    def _fill_combo(self, combo: QComboBox, empty_label: str, rows: list[tuple[int, str]]) -> None:
+    def _fill_combo(
+        self, combo: QComboBox, empty_label: str, rows: list[tuple[int, str]]
+    ) -> None:
         combo.clear()
         combo.addItem(empty_label, None)
         for rid, label in rows:
@@ -631,7 +733,13 @@ class WritingSampleDialog(ResponsiveDialog):
         self._select_combo(self.paper_combo, sample.paper_id)
         self._select_combo(self.nib_combo, sample.nib_id)
         if sample.written_at:
-            self.date_edit.setDate(QDate(sample.written_at.year, sample.written_at.month, sample.written_at.day))
+            self.date_edit.setDate(
+                QDate(
+                    sample.written_at.year,
+                    sample.written_at.month,
+                    sample.written_at.day,
+                )
+            )
         self.sample_text.setPlainText(sample.sample_text or "")
         self.image_edit.setText(sample.image_path or "")
         self.line_width.setValue(float(sample.line_width_mm or 0))
@@ -674,7 +782,9 @@ class WritingSampleDialog(ResponsiveDialog):
 
     def get_data(self) -> dict:
         qdate = self.date_edit.date()
-        written_at = datetime.combine(datetime(qdate.year(), qdate.month(), qdate.day()).date(), time.min)
+        written_at = datetime.combine(
+            datetime(qdate.year(), qdate.month(), qdate.day()).date(), time.min
+        )
         return {
             "title": self.title_edit.text().strip() or t("writing_samples.untitled"),
             "sample_type": self.type_combo.currentData() or "regular",
@@ -730,9 +840,13 @@ class WritingSampleComparisonDialog(ResponsiveDialog):
         table.setRowCount(len(metrics))
         table.setColumnCount(max(1, len(rows)))
         table.setVerticalHeaderLabels([label for _, label in metrics])
-        table.setHorizontalHeaderLabels([r.title for r in rows] or [t("writing_samples.compare_no_samples")])
+        table.setHorizontalHeaderLabels(
+            [r.title for r in rows] or [t("writing_samples.compare_no_samples")]
+        )
         table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        table.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        table.verticalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.ResizeToContents
+        )
         table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
 
         for col, row in enumerate(rows):
@@ -740,7 +854,11 @@ class WritingSampleComparisonDialog(ResponsiveDialog):
                 "combo": f"{row.pen_label}\n{row.ink_label}\n{row.paper_label}",
                 "score": str(row.quality_score),
                 "rating": f"{row.overall_rating}/5",
-                "dry": "—" if row.dry_time_seconds is None else f"{row.dry_time_seconds:.0f} s",
+                "dry": (
+                    "—"
+                    if row.dry_time_seconds is None
+                    else f"{row.dry_time_seconds:.0f} s"
+                ),
                 "feathering": f"{row.feathering_level}/5",
                 "bleedthrough": f"{row.bleedthrough_level}/5",
                 "shading": f"{row.shading_level}/5",
@@ -757,9 +875,13 @@ class WritingSampleComparisonDialog(ResponsiveDialog):
         root.addWidget(table, 1)
 
         if comparison.winner_id is not None:
-            winner = next((r for r in rows if r.sample_id == comparison.winner_id), None)
+            winner = next(
+                (r for r in rows if r.sample_id == comparison.winner_id), None
+            )
             if winner:
-                winner_label = QLabel(t("writing_samples.compare_winner_line", title=winner.title))
+                winner_label = QLabel(
+                    t("writing_samples.compare_winner_line", title=winner.title)
+                )
                 winner_label.setWordWrap(True)
                 root.addWidget(winner_label)
         if comparison.warnings:
@@ -769,9 +891,10 @@ class WritingSampleComparisonDialog(ResponsiveDialog):
 
         close = QPushButton(t("common.ok"))
         close.clicked.connect(self.accept)
-        row = QHBoxLayout(); row.addStretch(); row.addWidget(close)
+        row = QHBoxLayout()
+        row.addStretch()
+        row.addWidget(close)
         root.addLayout(row)
         self.enable_responsive_layout(
-            1040, 660, minimum_width=420, minimum_height=320,
-            scroll=True
+            1040, 660, minimum_width=420, minimum_height=320, scroll=True
         )

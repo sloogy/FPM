@@ -78,7 +78,9 @@ def test_die_sperre_verraet_wer_sie_haelt(tmp_path):
     guard = SingleInstanceGuard(tmp_path / "lock", app_id="Probe")
     guard.acquire()
     try:
-        besitzer = json.loads((tmp_path / "lock" / "owner.json").read_text(encoding="utf-8"))
+        besitzer = json.loads(
+            (tmp_path / "lock" / "owner.json").read_text(encoding="utf-8")
+        )
         assert besitzer["app_id"] == "Probe"
         assert besitzer["pid"] == os.getpid()
     finally:
@@ -115,6 +117,7 @@ def test_als_kontextmanager(tmp_path):
 
 
 # ── PID-Pruefung ────────────────────────────────────────────────────────────
+
 
 def test_der_eigene_prozess_lebt():
     assert is_pid_alive(os.getpid())

@@ -10,21 +10,26 @@ FIX v0.2.3:
 - Farb-Duplikat-Prüfung: Tinten aus bereits aktiver Farbfamilie werden
   in Vorschlägen übersprungen (laut Briefing: Farbspektrum-Logik).
 """
+
 import logging
 import random
 from datetime import datetime
-from typing import List, Dict, Any
+from typing import Any
 
 from database.db import get_session
-from database.models import Pen, Ink, InkLoad, AppSettings
-from logic.rule_engine import RuleEngine, LEVEL_ICONS
-from logic.color_family_service import normalize_color_family
-from logic.event_bus import AppEventBus
-from logic.auto_mode_service import AutoModeService, action_label
-from logic.enthusiast_lab_service import apply_ink_consumption
-from logic.role_config import (load_role_configs, score_ink_for_role,
-                               load_theme_configs, score_ink_for_theme)
+from database.models import AppSettings, Ink, InkLoad, Pen
 from i18n.translator import format_date, t
+from logic.auto_mode_service import AutoModeService, action_label
+from logic.color_family_service import normalize_color_family
+from logic.enthusiast_lab_service import apply_ink_consumption
+from logic.event_bus import AppEventBus
+from logic.role_config import (
+    load_role_configs,
+    load_theme_configs,
+    score_ink_for_role,
+    score_ink_for_theme,
+)
+from logic.rule_engine import LEVEL_ICONS, RuleEngine
 
 _log = logging.getLogger(__name__)
 
@@ -48,7 +53,9 @@ def _fill_system_label(fill_system: str | None) -> str:
     label = t(key)
     return raw if label == key else label
 
+
 # ── Farb-Distanz ──────────────────────────────────────────────────────────────
+
 
 def _hex_to_rgb(hex_str: str) -> tuple:
     h = (hex_str or "#888888").lstrip("#")
@@ -66,24 +73,16 @@ def _color_distance(hex1: str, hex2: str) -> float:
 
 # ── Rollen-/Themen-Inferenz ───────────────────────────────────────────────────
 
-_FINE_NIB_SIZES  = {"EF", "XXF", "UEF", "XXXF"}
+_FINE_NIB_SIZES = {"EF", "XXF", "UEF", "XXXF"}
 _BROAD_NIB_SIZES = {"B", "BB", "BBB", "2B", "3B"}
-_STUB_KEYWORDS   = {"stub", "italic", "cursive", "oblique", "zoom"}
-
-
-
-
+_STUB_KEYWORDS = {"stub", "italic", "cursive", "oblique", "zoom"}
 
 
 def _split_csv(value) -> set[str]:
     if not value:
         return set()
-    if isinstance(value, (list, tuple, set)):
-        raw = value
-    else:
-        raw = str(value).split(",")
+    raw = value if isinstance(value, (list, tuple, set)) else str(value).split(",")
     return {str(v).strip().lower() for v in raw if str(v).strip()}
-
 
 
 def _role_label(role: str) -> str:
@@ -128,15 +127,16 @@ def _infer_pen_role(pen) -> str:
         return "must"
 
     setup = getattr(pen, "active_nib_setup", None)
-    nib   = getattr(setup, "nib", None) or getattr(pen, "nib", None)
+    nib = getattr(setup, "nib", None) or getattr(pen, "nib", None)
     nib_size = (getattr(nib, "size", "") or "").strip().upper()
     grind = (getattr(nib, "grind", "") or "").strip().lower()
     if nib_size in _FINE_NIB_SIZES:
         return "fine"
-    if nib_size in _BROAD_NIB_SIZES or any((k in nib_size.lower()) or (k in grind) for k in _STUB_KEYWORDS):
+    if nib_size in _BROAD_NIB_SIZES or any(
+        (k in nib_size.lower()) or (k in grind) for k in _STUB_KEYWORDS
+    ):
         return "broad"
     return "writer"
-
 
 
 class RotationEngine:
@@ -152,7 +152,11 @@ class RotationEngine:
             loads = list(getattr(pen, "ink_loads", []) or [])
             if not loads:
                 return 999
-            last = max((l.cleaned_date or l.loaded_date) for l in loads if l.loaded_date)
+            last = max(
+                (load.cleaned_date or load.loaded_date)
+                for load in loads
+                if load.loaded_date
+            )
             return max(0, (datetime.now() - last).days)
         except Exception:
             _log.exception("Fehler bei _last_used_days")
@@ -166,7 +170,11 @@ class RotationEngine:
             loads = list(getattr(ink, "ink_loads", []) or [])
             if not loads:
                 return 999
-            last = max((l.cleaned_date or l.loaded_date) for l in loads if l.loaded_date)
+            last = max(
+                (load.cleaned_date or load.loaded_date)
+                for load in loads
+                if load.loaded_date
+            )
             return max(0, (datetime.now() - last).days)
         except Exception:
             _log.exception("Fehler bei _ink_last_used_days")
@@ -175,18 +183,20 @@ class RotationEngine:
     def _ink_last_used_bonus(self, ink_days: int) -> int:
         """Tinten-Standzeit-Bonus: zentrale Metrik für Tinten-Rotation."""
         if ink_days >= 999:
-            return 90   # nie benutzt
+            return 90  # nie benutzt
         if ink_days >= 180:
-            return 75   # >6 Monate
+            return 75  # >6 Monate
         if ink_days >= 90:
-            return 50   # >3 Monate
+            return 50  # >3 Monate
         if ink_days >= 30:
-            return 25   # >1 Monat
+            return 25  # >1 Monat
         if ink_days >= 14:
-            return 10   # 2 Wochen
+            return 10  # 2 Wochen
         return 0
 
-    def _color_family_penalty(self, ink, active_color_families: set, is_fixed_pairing: bool) -> tuple[int, str]:
+    def _color_family_penalty(
+        self, ink, active_color_families: set, is_fixed_pairing: bool
+    ) -> tuple[int, str]:
         """Farbspektrum ist wichtig, aber darf leere Füller nicht komplett blockieren."""
         fam = normalize_color_family(getattr(ink, "color_family", None)) or ""
         if not fam or is_fixed_pairing:
@@ -204,9 +214,6 @@ class RotationEngine:
         shimmer = bool(getattr(ink, "has_shimmer", False))
         pigment = bool(getattr(ink, "is_pigment", False))
         fill_system = getattr(pen, "fill_system", "") or ""
-        _nib_setup   = getattr(pen, "active_nib_setup", None)
-        _nib_obj     = getattr(_nib_setup, "nib", None) or getattr(pen, "nib", None)
-        pen_nib_size = (getattr(_nib_obj, "size", "") or "").strip()
 
         score -= max(0, cleaning - 3) * 8
         if cleaning >= 4:
@@ -237,7 +244,9 @@ class RotationEngine:
         nib_size = (getattr(nib, "size", "") or "").upper().strip() if nib else ""
         feathering = getattr(paper, "feathering_level", 2) or 2
         sheen_suitability = getattr(paper, "sheen_suitable", None)
-        paper_name = f"{getattr(paper, 'brand', '')} {getattr(paper, 'name', '')}".strip()
+        paper_name = (
+            f"{getattr(paper, 'brand', '')} {getattr(paper, 'name', '')}".strip()
+        )
 
         if nib_size == "EF" and feathering >= 4:
             score -= 20
@@ -261,7 +270,9 @@ class RotationEngine:
 
         return score, hints
 
-    def _active_rotation_context(self, session, *, exclude_pen_id: int | None = None) -> tuple[set, set, list]:
+    def _active_rotation_context(
+        self, session, *, exclude_pen_id: int | None = None
+    ) -> tuple[set, set, list]:
         """Aktive Tinten/Farben für Duplikat- und Farbspektrum-Bewertung."""
         active_ink_ids: set = set()
         active_color_families: set = set()
@@ -274,7 +285,10 @@ class RotationEngine:
                 ink = session.get(Ink, p.current_ink_load.ink_id)
                 if ink:
                     if ink.color_family:
-                        active_color_families.add(normalize_color_family(ink.color_family) or ink.color_family.lower())
+                        active_color_families.add(
+                            normalize_color_family(ink.color_family)
+                            or ink.color_family.lower()
+                        )
                     if ink.color_hex:
                         active_color_hexes.append(ink.color_hex)
         return active_ink_ids, active_color_families, active_color_hexes
@@ -283,6 +297,7 @@ class RotationEngine:
         if paper_id is None:
             return None
         from database.models import Paper
+
         return session.get(Paper, paper_id)
 
     def _score_pen_ink(
@@ -300,9 +315,9 @@ class RotationEngine:
         clean_refill: bool = False,
         role_configs: dict | None = None,
         theme_configs: dict | None = None,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Einheitliche Scoring-Logik für Vorschläge und Clean+Refill."""
-        is_fixed_pairing = (pen.fixed_ink_id == ink.id)
+        is_fixed_pairing = pen.fixed_ink_id == ink.id
         violations = self.rule_engine.check(pen, ink, session)
         rule_score = self.rule_engine.score(pen, ink, violations, session)
         has_blocking_rule = self.rule_engine.has_blocking_violation(violations)
@@ -310,26 +325,44 @@ class RotationEngine:
         ink_days = self._ink_last_used_days(ink)
         ink_last_used_bonus = self._ink_last_used_bonus(ink_days)
         last_days = self._last_used_days(pen)
-        pen_last_used_bonus = 0 if clean_refill else (min(80, int(last_days / 2)) if last_days < 999 else 80)
+        pen_last_used_bonus = (
+            0
+            if clean_refill
+            else (min(80, int(last_days / 2)) if last_days < 999 else 80)
+        )
         popularity = getattr(pen, "popularity_rating", 3) or 3
-        popularity_bonus = 0  # steckt bereits in RuleEngine.score(); nicht doppelt zählen
+        popularity_bonus = (
+            0  # steckt bereits in RuleEngine.score(); nicht doppelt zählen
+        )
 
         pen_role = _infer_pen_role(pen)
-        effective_theme = (theme or getattr(pen, "rotation_theme", None) or "").strip().lower() or None
+        effective_theme = (
+            theme or getattr(pen, "rotation_theme", None) or ""
+        ).strip().lower() or None
         fill_system = getattr(pen, "fill_system", "") or ""
-        _nib_setup   = getattr(pen, "active_nib_setup", None)
-        _nib_obj     = getattr(_nib_setup, "nib", None) or getattr(pen, "nib", None)
+        _nib_setup = getattr(pen, "active_nib_setup", None)
+        _nib_obj = getattr(_nib_setup, "nib", None) or getattr(pen, "nib", None)
         pen_nib_size = (getattr(_nib_obj, "size", "") or "").strip()
 
-        color_delta, color_hint = self._color_family_penalty(ink, active_color_families, is_fixed_pairing)
+        color_delta, color_hint = self._color_family_penalty(
+            ink, active_color_families, is_fixed_pairing
+        )
         clean_delta, clean_hints = self._cleaning_safety_score(pen, ink)
         paper_delta, paper_hints = self._paper_context_score(pen, ink, paper)
-        role_delta, role_hints = score_ink_for_role(pen_role, ink, fill_system, role_configs, nib_size=pen_nib_size)
-        theme_delta, theme_hints = score_ink_for_theme(effective_theme, ink, fill_system, theme_configs, nib_size=pen_nib_size)
+        role_delta, role_hints = score_ink_for_role(
+            pen_role, ink, fill_system, role_configs, nib_size=pen_nib_size
+        )
+        theme_delta, theme_hints = score_ink_for_theme(
+            effective_theme, ink, fill_system, theme_configs, nib_size=pen_nib_size
+        )
 
         duplicate_penalty = 0
         duplicate_hint = ""
-        if ink.id in active_ink_ids and ink.id != current_ink_id and not is_fixed_pairing:
+        if (
+            ink.id in active_ink_ids
+            and ink.id != current_ink_id
+            and not is_fixed_pairing
+        ):
             duplicate_penalty = -22
             duplicate_hint = t("rotation.ink_already_active")
 
@@ -353,21 +386,33 @@ class RotationEngine:
         )
 
         warning_texts = [
-            f"{LEVEL_ICONS.get(v.warn_level, '⚠')} {v.rule_name}: {v.description}" + (t("rotation.warning_hard_rule_suffix") if v.rule_type == "hard" and v.warn_level != "blocked" else "")
+            f"{LEVEL_ICONS.get(v.warn_level, '⚠')} {v.rule_name}: {v.description}"
+            + (
+                t("rotation.warning_hard_rule_suffix")
+                if v.rule_type == "hard" and v.warn_level != "blocked"
+                else ""
+            )
             for v in violations
-            if v.warn_level in ("blocked", "critical", "warning") or v.rule_type == "hard"
+            if v.warn_level in ("blocked", "critical", "warning")
+            or v.rule_type == "hard"
         ]
         if has_blocking_rule and not is_fixed_pairing:
             score = min(score, -50)
-        auto_decision = AutoModeService.decide(session, pen, ink, violations, int(score))
+        auto_decision = AutoModeService.decide(
+            session, pen, ink, violations, int(score)
+        )
         if auto_decision.enabled and auto_decision.action == "reject":
             score = min(score, -999)
 
         hints: list[str] = []
-        hints.append(t("rotation.hint_refill") if clean_refill else t("rotation.hint_empty"))
+        hints.append(
+            t("rotation.hint_refill") if clean_refill else t("rotation.hint_empty")
+        )
         hints.append(t("rotation.hint_role_prefix", label=_role_label(pen_role)))
         if effective_theme:
-            hints.append(t("rotation.hint_theme_prefix", label=_theme_label(effective_theme)))
+            hints.append(
+                t("rotation.hint_theme_prefix", label=_theme_label(effective_theme))
+            )
         if not clean_refill:
             if last_days >= 999:
                 hints.append(t("rotation.hint_pen_never"))
@@ -392,7 +437,9 @@ class RotationEngine:
         hints.extend(role_hints)
         hints.extend(theme_hints)
         if getattr(ink, "usage_tags", None):
-            hints.append(t("rotation.hint_tags_list", tags=getattr(ink, "usage_tags", "")))
+            hints.append(
+                t("rotation.hint_tags_list", tags=getattr(ink, "usage_tags", ""))
+            )
         if is_fixed_pairing:
             hints.append(t("rotation.hint_fixed_pair"))
         if getattr(pen, "must_include_in_rotation", False):
@@ -400,7 +447,13 @@ class RotationEngine:
         if has_blocking_rule:
             hints.append(t("rotation.hint_blocking_rule"))
         if auto_decision.enabled:
-            hints.append(t("rotation.hint_auto_mode", action=action_label(auto_decision.action), explanation=auto_decision.explanation))
+            hints.append(
+                t(
+                    "rotation.hint_auto_mode",
+                    action=action_label(auto_decision.action),
+                    explanation=auto_decision.explanation,
+                )
+            )
         hints.append(t("rotation.hint_popularity", n=popularity))
         if ink.remaining_ml is not None:
             hints.append(t("rotation.hint_remaining_ml", ml=ink.remaining_ml))
@@ -411,38 +464,51 @@ class RotationEngine:
             if getattr(setup, "flow_level", None):
                 hints.append(t("rotation.hint_setup_flow", n=setup.flow_level))
         if paper is not None:
-            hints.append(t("rotation.hint_paper", brand=getattr(paper,"brand",""), name=getattr(paper,"name","")))
+            hints.append(
+                t(
+                    "rotation.hint_paper",
+                    brand=getattr(paper, "brand", ""),
+                    name=getattr(paper, "name", ""),
+                )
+            )
 
         return {
-            "pen_id":      pen.id,
-            "ink_id":      ink.id,
-            "pen_name":    f"{pen.brand} {pen.model}",
-            "ink_name":    f"{ink.brand} {ink.name}",
+            "pen_id": pen.id,
+            "ink_id": ink.id,
+            "pen_name": f"{pen.brand} {pen.model}",
+            "ink_name": f"{ink.brand} {ink.name}",
             "fill_system": _fill_system_label(pen.fill_system),
-            "color_hex":   ink.color_hex or "#888888",
-            "color_family_norm": normalize_color_family(getattr(ink, "color_family", None)) or "",
-            "pen_role":    pen_role,
-            "theme":       effective_theme,
-            "is_must":     bool(getattr(pen, "must_include_in_rotation", False)),
-            "is_fixed":    is_fixed_pairing,
+            "color_hex": ink.color_hex or "#888888",
+            "color_family_norm": normalize_color_family(
+                getattr(ink, "color_family", None)
+            )
+            or "",
+            "pen_role": pen_role,
+            "theme": effective_theme,
+            "is_must": bool(getattr(pen, "must_include_in_rotation", False)),
+            "is_fixed": is_fixed_pairing,
             "has_blocked": bool(has_blocking_rule),
             "random_delta": 0,
-            "score":       int(score),
-            "warnings":    " | ".join(warning_texts + hints) if (warning_texts or hints) else t("rotation.hint_no_problems"),
+            "score": int(score),
+            "warnings": (
+                " | ".join(warning_texts + hints)
+                if (warning_texts or hints)
+                else t("rotation.hint_no_problems")
+            ),
             "rule_warnings": warning_texts,
-            "hints":       hints,
-            "empty_bonus":         empty_bonus,
-            "pen_days_bonus":     pen_last_used_bonus,
-            "ink_days_bonus":     ink_last_used_bonus,
-            "ink_days":           ink_days,
+            "hints": hints,
+            "empty_bonus": empty_bonus,
+            "pen_days_bonus": pen_last_used_bonus,
+            "ink_days_bonus": ink_last_used_bonus,
+            "ink_days": ink_days,
             "color_delta": color_delta,
-            "rule_delta":  rule_score - 100,
+            "rule_delta": rule_score - 100,
             "clean_delta": clean_delta,
             "paper_delta": paper_delta,
             "role_delta": role_delta,
             "theme_delta": theme_delta,
-            "popularity":  popularity_bonus,
-            "base_score":  rule_score,
+            "popularity": popularity_bonus,
+            "base_score": rule_score,
             "duplicate_delta": duplicate_penalty,
             "fixed_bonus": fixed_bonus,
             "must_bonus": must_bonus,
@@ -458,7 +524,9 @@ class RotationEngine:
         except Exception:
             return 0
 
-    def _apply_randomness(self, combos: List[Dict[str, Any]], randomness_percent: int) -> List[Dict[str, Any]]:
+    def _apply_randomness(
+        self, combos: list[dict[str, Any]], randomness_percent: int
+    ) -> list[dict[str, Any]]:
         """Mischt deterministisches Scoring mit kontrolliertem Zufall (0–100 %).
 
         Merge beider 0.2.79-Zweige:
@@ -474,14 +542,19 @@ class RotationEngine:
           unabhängig vom gejitterten Score.
         """
         rng = random.SystemRandom()
-        safe: List[Dict[str, Any]] = []
+        safe: list[dict[str, Any]] = []
         for combo in combos:
-            if not combo.get("is_fixed") and (combo.get("has_blocked") or combo.get("auto_action") == "reject"):
+            if not combo.get("is_fixed") and (
+                combo.get("has_blocked") or combo.get("auto_action") == "reject"
+            ):
                 continue  # füllerschädigend/abgelehnt → auch im Zufall tabu
             c = dict(combo)
             deterministic = int(c.get("score", 0) or 0)
             jitter = rng.randint(-140, 140)
-            mixed = deterministic * (100 - randomness_percent) / 100 + jitter * randomness_percent / 100
+            mixed = (
+                deterministic * (100 - randomness_percent) / 100
+                + jitter * randomness_percent / 100
+            )
             c["random_delta"] = int(round(mixed - deterministic))
             c["score"] = int(round(mixed))
             c["random_mode"] = True
@@ -489,7 +562,9 @@ class RotationEngine:
             hints = list(c.get("hints") or [])
             hints.append(t("rotation.hint_random_mode", pct=randomness_percent))
             c["hints"] = hints
-            c["warnings"] = " | ".join(str(x) for x in (c.get("rule_warnings") or []) + hints)
+            c["warnings"] = " | ".join(
+                str(x) for x in (c.get("rule_warnings") or []) + hints
+            )
             safe.append(c)
         return safe
 
@@ -500,7 +575,7 @@ class RotationEngine:
         theme: str | None = None,
         *,
         avoid_pairs: set[tuple[int, int]] | None = None,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """Befüllvorschläge für leere Füller mit Farbe, Rolle, Thema und Tinten-last-used.
 
         v0.2.80 (Merge beider 0.2.79-Zweige):
@@ -516,19 +591,27 @@ class RotationEngine:
           draußen; 💍/⭐ werden über Pass 1 der Auswahl strukturell garantiert.
         """
         session = get_session()
-        combos: List[Dict[str, Any]] = []
+        combos: list[dict[str, Any]] = []
         avoid = set(avoid_pairs or ())
         try:
             pens = session.query(Pen).filter_by(is_active=True).all()
             inks = session.query(Ink).filter_by(is_empty=False, is_archived=False).all()
             paper = self._load_paper(session, paper_id)
-            active_ink_ids, active_color_families, active_color_hexes = self._active_rotation_context(session)
-            _role_configs = load_role_configs(session)   # benutzeranpassbar
+            active_ink_ids, active_color_families, active_color_hexes = (
+                self._active_rotation_context(session)
+            )
+            _role_configs = load_role_configs(session)  # benutzeranpassbar
             _theme_configs = load_theme_configs(session)  # benutzeranpassbar
-            allow_active_duplicates = str(AppSettings.get(session, "rotation_allow_active_ink_duplicates", "0") or "0").strip().lower() in {"1", "true", "yes", "ja"}
+            allow_active_duplicates = str(
+                AppSettings.get(session, "rotation_allow_active_ink_duplicates", "0")
+                or "0"
+            ).strip().lower() in {"1", "true", "yes", "ja"}
 
             for pen in pens:
-                blocked_status = getattr(pen, "availability_status", "available") in BLOCKING_STATUSES
+                blocked_status = (
+                    getattr(pen, "availability_status", "available")
+                    in BLOCKING_STATUSES
+                )
                 if getattr(pen, "rotation_blocked", False) or blocked_status:
                     continue
                 if pen.current_ink_load:
@@ -538,7 +621,9 @@ class RotationEngine:
                 if pen.fixed_ink_id:
                     fixed = session.get(Ink, pen.fixed_ink_id)
                     if fixed and not fixed.is_empty and not fixed.is_archived:
-                        candidate_inks = [fixed] + [i for i in candidate_inks if i.id != fixed.id]
+                        candidate_inks = [fixed] + [
+                            i for i in candidate_inks if i.id != fixed.id
+                        ]
 
                 def _base_pool(respect_avoid: bool) -> list:
                     pool = []
@@ -547,11 +632,19 @@ class RotationEngine:
                         # bleiben über den Farbfamilien-Malus optional/übersteuerbar;
                         # dieselbe Flasche in zwei Füllern ist dagegen ein Sammler-/
                         # Verbrauchsrisiko und nur per Setting oder fester Paarung sinnvoll.
-                        if ink.id in active_ink_ids and pen.fixed_ink_id != ink.id and not allow_active_duplicates:
+                        if (
+                            ink.id in active_ink_ids
+                            and pen.fixed_ink_id != ink.id
+                            and not allow_active_duplicates
+                        ):
                             continue
                         # Reroll: bereits vorgeschlagene Paare meiden –
                         # feste Paarungen sind davon ausgenommen.
-                        if respect_avoid and (pen.id, ink.id) in avoid and pen.fixed_ink_id != ink.id:
+                        if (
+                            respect_avoid
+                            and (pen.id, ink.id) in avoid
+                            and pen.fixed_ink_id != ink.id
+                        ):
                             continue
                         pool.append(ink)
                     return pool
@@ -579,9 +672,13 @@ class RotationEngine:
                     )
                     if repeat_round:
                         combo["repeat_round"] = True
-                        hints = [t("rotation.hint_repeat_round")] + list(combo.get("hints", []))
+                        hints = [t("rotation.hint_repeat_round")] + list(
+                            combo.get("hints", [])
+                        )
                         combo["hints"] = hints
-                        combo["warnings"] = " | ".join(str(x) for x in (combo.get("rule_warnings") or []) + hints)
+                        combo["warnings"] = " | ".join(
+                            str(x) for x in (combo.get("rule_warnings") or []) + hints
+                        )
                     combos.append(combo)
 
             randomness = self._rotation_randomness_percent(session)
@@ -599,7 +696,7 @@ class RotationEngine:
         paper_id: int | None = None,
         theme: str | None = None,
         limit: int | None = None,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """Empfohlene neue Tinten für einen bereits befüllten Füller.
 
         Wird von „Leeren + Befüllen“ benutzt. Wichtig: die Liste ist nach derselben
@@ -612,28 +709,36 @@ class RotationEngine:
             if not pen:
                 return []
             paper = self._load_paper(session, paper_id)
-            active_ink_ids, active_color_families, active_hexes = self._active_rotation_context(session, exclude_pen_id=pen_id)
-            role_configs = load_role_configs(session)    # benutzerdefinierte Rollen-Regeln auch bei Clean+Refill
-            theme_configs = load_theme_configs(session)  # benutzerdefinierte Themen-Regeln auch bei Clean+Refill
+            active_ink_ids, active_color_families, active_hexes = (
+                self._active_rotation_context(session, exclude_pen_id=pen_id)
+            )
+            role_configs = load_role_configs(
+                session
+            )  # benutzerdefinierte Rollen-Regeln auch bei Clean+Refill
+            theme_configs = load_theme_configs(
+                session
+            )  # benutzerdefinierte Themen-Regeln auch bei Clean+Refill
             inks = session.query(Ink).filter_by(is_empty=False, is_archived=False).all()
-            combos: List[Dict[str, Any]] = []
+            combos: list[dict[str, Any]] = []
             for ink in inks:
                 if exclude_ink_id is not None and ink.id == exclude_ink_id:
                     continue
-                combos.append(self._score_pen_ink(
-                    pen,
-                    ink,
-                    session,
-                    active_ink_ids=active_ink_ids,
-                    active_color_families=active_color_families,
-                    paper=paper,
-                    theme=theme,
-                    empty_bonus=0,
-                    current_ink_id=exclude_ink_id,
-                    clean_refill=True,
-                    role_configs=role_configs,
-                    theme_configs=theme_configs,
-                ))
+                combos.append(
+                    self._score_pen_ink(
+                        pen,
+                        ink,
+                        session,
+                        active_ink_ids=active_ink_ids,
+                        active_color_families=active_color_families,
+                        paper=paper,
+                        theme=theme,
+                        empty_bonus=0,
+                        current_ink_id=exclude_ink_id,
+                        clean_refill=True,
+                        role_configs=role_configs,
+                        theme_configs=theme_configs,
+                    )
+                )
             combos.sort(key=lambda x: x.get("score", 0), reverse=True)
             if limit is not None:
                 combos = combos[:limit]
@@ -646,10 +751,10 @@ class RotationEngine:
     # ------------------------------------------------------------------ #
     def _build_suggestion_set(
         self,
-        combos: List[Dict[str, Any]],
+        combos: list[dict[str, Any]],
         n_slots: int,
-        active_hexes: List[str],
-    ) -> List[Dict[str, Any]]:
+        active_hexes: list[str],
+    ) -> list[dict[str, Any]]:
         """
         Wählt aus allen (Füller × Tinte)-Kombinationen eine diverse Menge aus.
 
@@ -669,11 +774,12 @@ class RotationEngine:
         """
         # Für jeden Füller: alle Kandidaten nach Score sortiert
         from collections import defaultdict
+
         pen_candidates: dict = defaultdict(list)
         for c in sorted(combos, key=lambda x: x["score"], reverse=True):
             pen_candidates[c["pen_id"]].append(c)
 
-        selected: List[Dict[str, Any]] = []
+        selected: list[dict[str, Any]] = []
         used_ink_ids: set = set()
         selected_hexes: list = list(active_hexes)
         selected_families: set = set()
@@ -681,12 +787,12 @@ class RotationEngine:
         def _pick_best_ink(candidates, used_ink_ids, selected_hexes, selected_families):
             """Wählt die Tinte mit dem höchsten effektiven Score für diesen Füller."""
             best_combo = None
-            best_eff   = -99999
+            best_eff = -99999
             for c in candidates:
                 if c["ink_id"] in used_ink_ids:
                     continue
                 hex_val = c.get("color_hex", "#888888")
-                fam     = c.get("color_family_norm", "")
+                fam = c.get("color_family_norm", "")
                 # Farb-Distanz-Bonus: maximiert Abstand zu allen bisherigen Farben
                 if selected_hexes:
                     min_dist = min(_color_distance(hex_val, h) for h in selected_hexes)
@@ -698,17 +804,21 @@ class RotationEngine:
                 family_penalty = -30 if (fam and fam in selected_families) else 0
                 eff = c["score"] + diversity_bonus + family_penalty
                 if eff > best_eff:
-                    best_eff   = eff
-                    best_combo = {**c, "effective_score": eff,
-                                  "diversity_bonus": diversity_bonus,
-                                  "family_penalty": family_penalty}
+                    best_eff = eff
+                    best_combo = {
+                        **c,
+                        "effective_score": eff,
+                        "diversity_bonus": diversity_bonus,
+                        "family_penalty": family_penalty,
+                    }
             return best_combo
 
         # ── Pass 1: Pflicht-Füller und feste Paarungen ──────────────────────
         # Über ALLE Kandidaten prüfen (nicht nur den Top-Score): is_fixed ist
         # pro (Füller,Tinte) und liegt evtl. nicht auf Platz 1.
         priority_ids = [
-            pid for pid, cands in pen_candidates.items()
+            pid
+            for pid, cands in pen_candidates.items()
             if cands and any(c.get("is_must") or c.get("is_fixed") for c in cands)
         ]
         for pid in priority_ids:
@@ -719,7 +829,9 @@ class RotationEngine:
             # Farbdiversität/Score knapp höher läge.
             cands = pen_candidates[pid]
             fixed_cands = [c for c in cands if c.get("is_fixed")]
-            best = _pick_best_ink(fixed_cands or cands, used_ink_ids, selected_hexes, selected_families)
+            best = _pick_best_ink(
+                fixed_cands or cands, used_ink_ids, selected_hexes, selected_families
+            )
             if best:
                 selected.append(best)
                 used_ink_ids.add(best["ink_id"])
@@ -729,14 +841,22 @@ class RotationEngine:
 
         # ── Pass 2: Restliche Füller (nach bestem Roh-Score sortiert) ───────
         remaining_pids = sorted(
-            [pid for pid in pen_candidates if pid not in {s["pen_id"] for s in selected}],
-            key=lambda pid: pen_candidates[pid][0]["score"] if pen_candidates[pid] else 0,
+            [
+                pid
+                for pid in pen_candidates
+                if pid not in {s["pen_id"] for s in selected}
+            ],
+            key=lambda pid: (
+                pen_candidates[pid][0]["score"] if pen_candidates[pid] else 0
+            ),
             reverse=True,
         )
         for pid in remaining_pids:
             if len(selected) >= n_slots:
                 break
-            best = _pick_best_ink(pen_candidates[pid], used_ink_ids, selected_hexes, selected_families)
+            best = _pick_best_ink(
+                pen_candidates[pid], used_ink_ids, selected_hexes, selected_families
+            )
             if best:
                 selected.append(best)
                 used_ink_ids.add(best["ink_id"])
@@ -745,14 +865,16 @@ class RotationEngine:
                     selected_families.add(best["color_family_norm"])
 
         # Ergebnis nach effektivem Score sortieren
-        return sorted(selected, key=lambda x: x.get("effective_score", x["score"]), reverse=True)
+        return sorted(
+            selected, key=lambda x: x.get("effective_score", x["score"]), reverse=True
+        )
 
     # ------------------------------------------------------------------ #
     # Aktuelle Rotation (befüllte Füller)                                 #
     # ------------------------------------------------------------------ #
-    def get_current_rotation(self) -> List[Dict[str, Any]]:
+    def get_current_rotation(self) -> list[dict[str, Any]]:
         session = get_session()
-        result: List[Dict[str, Any]] = []
+        result: list[dict[str, Any]] = []
         try:
             for pen in session.query(Pen).filter_by(is_active=True).all():
                 # Aktuelle Belegung muss auch Service-/Problemfüller zeigen.
@@ -766,27 +888,34 @@ class RotationEngine:
 
                 # Violations einmal berechnen; Score nutzt dieselben
                 violations = self.rule_engine.check(pen, ink, session)
-                max_days   = self.rule_engine.max_days_for(pen, ink, session)
-                score      = self.rule_engine.score(pen, ink, violations, session)
+                max_days = self.rule_engine.max_days_for(pen, ink, session)
+                score = self.rule_engine.score(pen, ink, violations, session)
 
-                result.append({
-                    "pen_id":      pen.id,
-                    "ink_id":      ink.id,
-                    "load_id":     load.id,
-                    "pen_name":    f"{pen.brand} {pen.model}",
-                    "ink_name":    f"{ink.brand} {ink.name}",
-                    "fill_system": _fill_system_label(pen.fill_system),
-                    "color_hex":   ink.color_hex or "#888888",
-                    "days":        load.days_loaded,
-                    "max_days":    max_days,
-                    "score":       score,
-                    "overdue":     load.days_loaded > max_days,
-                    "popularity":  pen.popularity_rating or 3,
-                    "must":        pen.must_include_in_rotation,
-                    "fixed":       pen.fixed_ink_id == ink.id,
-                    "availability_status": getattr(pen, "availability_status", "available") or "available",
-                    "rotation_blocked": bool(getattr(pen, "rotation_blocked", False)),
-                })
+                result.append(
+                    {
+                        "pen_id": pen.id,
+                        "ink_id": ink.id,
+                        "load_id": load.id,
+                        "pen_name": f"{pen.brand} {pen.model}",
+                        "ink_name": f"{ink.brand} {ink.name}",
+                        "fill_system": _fill_system_label(pen.fill_system),
+                        "color_hex": ink.color_hex or "#888888",
+                        "days": load.days_loaded,
+                        "max_days": max_days,
+                        "score": score,
+                        "overdue": load.days_loaded > max_days,
+                        "popularity": pen.popularity_rating or 3,
+                        "must": pen.must_include_in_rotation,
+                        "fixed": pen.fixed_ink_id == ink.id,
+                        "availability_status": getattr(
+                            pen, "availability_status", "available"
+                        )
+                        or "available",
+                        "rotation_blocked": bool(
+                            getattr(pen, "rotation_blocked", False)
+                        ),
+                    }
+                )
             return result
         finally:
             session.close()
@@ -794,7 +923,7 @@ class RotationEngine:
     # ------------------------------------------------------------------ #
     # Welche befüllten Füller sollte man leeren?                          #
     # ------------------------------------------------------------------ #
-    def get_empty_candidates_to_clean(self, n_slots: int = 5) -> List[Dict[str, Any]]:
+    def get_empty_candidates_to_clean(self, n_slots: int = 5) -> list[dict[str, Any]]:
         """Hohe Standzeit + niedrige Beliebtheit zuerst leeren.
 
         Die Zeilen enthalten bewusst pen_id/ink_id, damit die UI direkt
@@ -811,26 +940,31 @@ class RotationEngine:
                 - (25 if r["fixed"] else 0)
             )
             parts = []
-            if r["overdue"]:                            parts.append(t("rotation.clean_reason_overdue"))
-            if not r["must"] and r["popularity"] <= 2:  parts.append(t("rotation.clean_reason_low_popularity"))
-            if r["fixed"]:                              parts.append(t("rotation.clean_reason_fixed_pair_keep"))
-            r["reason"] = ", ".join(parts) if parts else t("rotation.clean_reason_rotatable")
+            if r["overdue"]:
+                parts.append(t("rotation.clean_reason_overdue"))
+            if not r["must"] and r["popularity"] <= 2:
+                parts.append(t("rotation.clean_reason_low_popularity"))
+            if r["fixed"]:
+                parts.append(t("rotation.clean_reason_fixed_pair_keep"))
+            r["reason"] = (
+                ", ".join(parts) if parts else t("rotation.clean_reason_rotatable")
+            )
 
         current.sort(key=lambda x: x["clean_score"], reverse=True)
         return current[:n_slots]
 
-
-
     # ------------------------------------------------------------------ #
     # Freie Tinten im Rotationsbild                                       #
     # ------------------------------------------------------------------ #
-    def get_free_inks(self) -> List[Dict[str, Any]]:
+    def get_free_inks(self) -> list[dict[str, Any]]:
         """Tinten, die verfügbar sind und aktuell in keinem Füller stecken."""
         session = get_session()
         try:
             active_ids = {
                 load.ink_id
-                for load in session.query(InkLoad).filter(InkLoad.cleaned_date.is_(None)).all()
+                for load in session.query(InkLoad)
+                .filter(InkLoad.cleaned_date.is_(None))
+                .all()
             }
             inks = (
                 session.query(Ink)
@@ -843,20 +977,25 @@ class RotationEngine:
                 if ink.id in active_ids:
                     continue
                 loads = list(getattr(ink, "ink_loads", []) or [])
-                last = max((l.loaded_date for l in loads if l.loaded_date), default=None)
-                result.append({
-                    "ink_id": ink.id,
-                    "name": f"{ink.brand} {ink.name}",
-                    "color_family": ink.color_family or "—",
-                    "color_hex": ink.color_hex or "#888888",
-                    "remaining_ml": ink.remaining_ml,
-                    "last_loaded": format_date(last) if last else "—",
-                    "safety": t(
-                        "rotation.free_ink_safety",
-                        cleaning=getattr(ink, "cleaning_effort", 3) or 3,
-                        feathering=getattr(ink, "feathering_level", 2) or 2,
-                    ),
-                })
+                last = max(
+                    (load.loaded_date for load in loads if load.loaded_date),
+                    default=None,
+                )
+                result.append(
+                    {
+                        "ink_id": ink.id,
+                        "name": f"{ink.brand} {ink.name}",
+                        "color_family": ink.color_family or "—",
+                        "color_hex": ink.color_hex or "#888888",
+                        "remaining_ml": ink.remaining_ml,
+                        "last_loaded": format_date(last) if last else "—",
+                        "safety": t(
+                            "rotation.free_ink_safety",
+                            cleaning=getattr(ink, "cleaning_effort", 3) or 3,
+                            feathering=getattr(ink, "feathering_level", 2) or 2,
+                        ),
+                    }
+                )
             return result
         finally:
             session.close()
@@ -864,7 +1003,7 @@ class RotationEngine:
     # ------------------------------------------------------------------ #
     # Verfügbare Tinten für manuelle Befüllung                            #
     # ------------------------------------------------------------------ #
-    def get_available_inks(self) -> List[Dict[str, Any]]:
+    def get_available_inks(self) -> list[dict[str, Any]]:
         """Alle nicht leeren/nicht archivierten Tinten für Dropdowns."""
         session = get_session()
         try:
@@ -900,7 +1039,11 @@ class RotationEngine:
             for load in pen.ink_loads:
                 if load.cleaned_date is None:
                     load.cleaned_date = datetime.now()
-                    load.notes = (load.notes or "") + "\n" + t("rotation.note_cleaned_via_rotation")
+                    load.notes = (
+                        (load.notes or "")
+                        + "\n"
+                        + t("rotation.note_cleaned_via_rotation")
+                    )
                     closed += 1
 
             if closed == 0:
@@ -944,20 +1087,44 @@ class RotationEngine:
                 return False, t("rotation.msg_pen_ink_not_found")
             if ink.is_empty or ink.is_archived:
                 return False, t("rotation.msg_ink_empty_archived")
-            if getattr(pen, "rotation_blocked", False) or getattr(pen, "availability_status", "available") in BLOCKING_STATUSES:
+            if (
+                getattr(pen, "rotation_blocked", False)
+                or getattr(pen, "availability_status", "available") in BLOCKING_STATUSES
+            ):
                 return False, t("rotation.msg_pen_blocked")
 
             violations = self.rule_engine.check(pen, ink, session)
             score_snapshot = self.rule_engine.score(pen, ink, violations, session)
-            auto_decision = AutoModeService.decide(session, pen, ink, violations, score_snapshot)
+            auto_decision = AutoModeService.decide(
+                session, pen, ink, violations, score_snapshot
+            )
             has_blocking = self.rule_engine.has_blocking_violation(violations)
 
-            if auto_decision.enabled and auto_decision.action == "reject" and not override_reason:
-                AutoModeService.log_decision(session, auto_decision.blocking_rule_ids, pen_id, ink_id, auto_decision, t("rotation.note_full_auto_rejected"))
+            if (
+                auto_decision.enabled
+                and auto_decision.action == "reject"
+                and not override_reason
+            ):
+                AutoModeService.log_decision(
+                    session,
+                    auto_decision.blocking_rule_ids,
+                    pen_id,
+                    ink_id,
+                    auto_decision,
+                    t("rotation.note_full_auto_rejected"),
+                )
                 session.commit()
                 return False, auto_decision.explanation
-            if has_blocking and not override_reason and not (auto_decision.enabled and auto_decision.action == "allow"):
-                return False, t("rotation.msg_hard_rule") + "\n" + self.rule_engine.explain_decision(pen, ink, violations, score_snapshot, session)
+            if (
+                has_blocking
+                and not override_reason
+                and not (auto_decision.enabled and auto_decision.action == "allow")
+            ):
+                return False, t(
+                    "rotation.msg_hard_rule"
+                ) + "\n" + self.rule_engine.explain_decision(
+                    pen, ink, violations, score_snapshot, session
+                )
 
             now = datetime.now()
             if close_open_loads:
@@ -965,14 +1132,22 @@ class RotationEngine:
                     if load.cleaned_date is None:
                         load.cleaned_date = now
                         if source == "clean_refill":
-                            load.notes = ((load.notes or "") + "\n" + t("rotation.note_cleaned_via_rotation")).strip()
+                            load.notes = (
+                                (load.notes or "")
+                                + "\n"
+                                + t("rotation.note_cleaned_via_rotation")
+                            ).strip()
 
             if fixed_pairing is True:
                 pen.fixed_ink_id = ink_id
             is_fixed = bool(fixed_pairing) or (pen.fixed_ink_id == ink_id)
 
             vol = volume_ml if volume_ml not in (None, 0) else pen.ink_capacity_ml
-            if AutoModeService.consumption_tracking_enabled(session) and ink.remaining_ml is not None and vol:
+            if (
+                AutoModeService.consumption_tracking_enabled(session)
+                and ink.remaining_ml is not None
+                and vol
+            ):
                 ink.remaining_ml = apply_ink_consumption(ink.remaining_ml, vol)
                 if ink.remaining_ml is not None and ink.remaining_ml <= 0:
                     ink.is_empty = True
@@ -987,30 +1162,48 @@ class RotationEngine:
                 note_parts.append(notes)
             if auto_decision.enabled:
                 note_parts.append(auto_decision.explanation)
-            session.add(InkLoad(
-                pen_id=pen_id,
-                ink_id=ink_id,
-                loaded_date=now,
-                volume_ml=vol,
-                is_fixed_pairing=is_fixed,
-                notes="\n".join(part for part in note_parts if part),
-                override_reasons=override_reason or None,
-            ))
+            session.add(
+                InkLoad(
+                    pen_id=pen_id,
+                    ink_id=ink_id,
+                    loaded_date=now,
+                    volume_ml=vol,
+                    is_fixed_pairing=is_fixed,
+                    notes="\n".join(part for part in note_parts if part),
+                    override_reasons=override_reason or None,
+                )
+            )
 
             if violations and (override_reason or auto_decision.enabled):
                 from database.models import OverrideLog
-                explanation = auto_decision.explanation if auto_decision.enabled else self.rule_engine.explain_decision(pen, ink, violations, score_snapshot, session)
+
+                explanation = (
+                    auto_decision.explanation
+                    if auto_decision.enabled
+                    else self.rule_engine.explain_decision(
+                        pen, ink, violations, score_snapshot, session
+                    )
+                )
                 for v in violations:
-                    session.add(OverrideLog(
-                        rule_id=v.rule_id,
-                        pen_id=pen_id,
-                        ink_id=ink_id,
-                        reason=override_reason or t("rotation.note_full_auto_decision"),
-                        decision_mode="full_auto" if auto_decision.enabled else "manual",
-                        action=auto_decision.action if auto_decision.enabled else "manual_override",
-                        score_snapshot=score_snapshot,
-                        explanation=explanation,
-                    ))
+                    session.add(
+                        OverrideLog(
+                            rule_id=v.rule_id,
+                            pen_id=pen_id,
+                            ink_id=ink_id,
+                            reason=override_reason
+                            or t("rotation.note_full_auto_decision"),
+                            decision_mode=(
+                                "full_auto" if auto_decision.enabled else "manual"
+                            ),
+                            action=(
+                                auto_decision.action
+                                if auto_decision.enabled
+                                else "manual_override"
+                            ),
+                            score_snapshot=score_snapshot,
+                            explanation=explanation,
+                        )
+                    )
 
             session.commit()
             bus = AppEventBus.instance()
@@ -1019,8 +1212,16 @@ class RotationEngine:
             if source == "rotation":
                 return True, t("rotation.msg_fill_success")
             if source == "clean_refill":
-                return True, t("rotation.msg_pen_clean_refill_success", pen=f"{pen.brand} {pen.model}", ink=f"{ink.brand} {ink.name}")
-            return True, t("rotation.msg_pen_filled_success", pen=f"{pen.brand} {pen.model}", ink=f"{ink.brand} {ink.name}")
+                return True, t(
+                    "rotation.msg_pen_clean_refill_success",
+                    pen=f"{pen.brand} {pen.model}",
+                    ink=f"{ink.brand} {ink.name}",
+                )
+            return True, t(
+                "rotation.msg_pen_filled_success",
+                pen=f"{pen.brand} {pen.model}",
+                ink=f"{ink.brand} {ink.name}",
+            )
         except Exception as e:
             session.rollback()
             return False, str(e)

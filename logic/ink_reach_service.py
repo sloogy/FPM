@@ -17,11 +17,13 @@ Design-Prinzipien (bewusst wie die übrigen ``logic``-Services):
 * Es wird kein Verbrauch geschätzt, der nicht real erfasst wurde: Grundlage
   sind ausschließlich ``InkLoad``-Einträge mit einem positiven ``volume_ml``.
 """
+
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Any, Iterable
+from typing import Any
 
 # Ab dieser Beobachtungsspanne (Tage) gilt eine Verbrauchsrate als belastbar.
 # Darunter ist die Hochrechnung auf ein Leerdatum zu wackelig und wird
@@ -129,12 +131,26 @@ def ink_reach_row(ink: Any, *, reference: date | None = None) -> InkReachRow:
     cost_per_ml = None
     if price is not None and size and size > 0:
         cost_per_ml = round(price / size, 4)
-    cost_per_fill = round(cost_per_ml * avg_fill, 3) if (cost_per_ml is not None and avg_fill) else None
-    value_used = round(cost_per_ml * total_consumed, 2) if (cost_per_ml is not None and total_consumed) else None
-    value_remaining = round(cost_per_ml * remaining, 2) if (cost_per_ml is not None and remaining is not None) else None
+    cost_per_fill = (
+        round(cost_per_ml * avg_fill, 3)
+        if (cost_per_ml is not None and avg_fill)
+        else None
+    )
+    value_used = (
+        round(cost_per_ml * total_consumed, 2)
+        if (cost_per_ml is not None and total_consumed)
+        else None
+    )
+    value_remaining = (
+        round(cost_per_ml * remaining, 2)
+        if (cost_per_ml is not None and remaining is not None)
+        else None
+    )
 
     # Status.
-    is_empty = bool(getattr(ink, "is_empty", False)) or (remaining is not None and remaining <= 0)
+    is_empty = bool(getattr(ink, "is_empty", False)) or (
+        remaining is not None and remaining <= 0
+    )
     if is_empty:
         status = "reorder_soon"
     elif remaining is None or recorded_fills == 0:
@@ -167,8 +183,12 @@ def ink_reach_row(ink: Any, *, reference: date | None = None) -> InkReachRow:
     )
 
 
-def ink_reach_rows(inks: Iterable[Any], *, reference: date | None = None,
-                   include_archived: bool = False) -> list[InkReachRow]:
+def ink_reach_rows(
+    inks: Iterable[Any],
+    *,
+    reference: date | None = None,
+    include_archived: bool = False,
+) -> list[InkReachRow]:
     """Reichweite-/Kostenzeilen für viele Tinten, sortiert nach Dringlichkeit."""
     rows: list[InkReachRow] = []
     for ink in inks:
@@ -186,8 +206,9 @@ def ink_reach_rows(inks: Iterable[Any], *, reference: date | None = None,
     return sorted(rows, key=_key)
 
 
-def collection_ink_value_summary(inks: Iterable[Any], *,
-                                 reference: date | None = None) -> dict[str, Any]:
+def collection_ink_value_summary(
+    inks: Iterable[Any], *, reference: date | None = None
+) -> dict[str, Any]:
     """Aggregierte Sammler-Sicht über alle Tinten.
 
     Liefert verbrauchten und verbleibenden Geldwert sowie die wirtschaftlichste
@@ -197,7 +218,9 @@ def collection_ink_value_summary(inks: Iterable[Any], *,
     """
     rows = ink_reach_rows(inks, reference=reference)
     currencies = {r.currency for r in rows if r.currency}
-    currency = currencies.pop() if len(currencies) == 1 else ("mixed" if currencies else None)
+    currency = (
+        currencies.pop() if len(currencies) == 1 else ("mixed" if currencies else None)
+    )
 
     value_used = round(sum(r.value_used or 0.0 for r in rows), 2)
     value_remaining = round(sum(r.value_remaining or 0.0 for r in rows), 2)
