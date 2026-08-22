@@ -2,6 +2,16 @@
 
 ## Unveröffentlicht
 
+### Dokumentation
+
+- **Das README sagt jetzt zuerst, was das Programm tut.** Vorher stand dort
+  Technik: SSRF-Schutz, Hash-Locks und eine Wand aus Prüfbefehlen — dazu ein
+  „Release-Fokus v1.0.0" und Release-Angaben zu v0.3.05, während 1.2.5
+  veröffentlicht war. Wer wissen wollte, wofür das Programm da ist, fand einen
+  Satz und danach die Bauanleitung. Der fachliche Teil steht jetzt vorn und
+  beantwortet, was man mit dem Programm tut und für wen es gedacht ist; das
+  Technische folgt darunter. Drei Tests halten die Reihenfolge fest.
+
 ### Sicherheit
 
 - **Der Ausnahmen-Ratchet sah `contextlib.suppress` nicht.** Er zählt stumme

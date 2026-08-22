@@ -1,16 +1,75 @@
 # FountainPen Manager v1.2.5
 
-FountainPen Manager ist eine lokale Desktop-App zur Verwaltung von Füllern, Tinten, Federn, Papier, Schreibproben, Rotation, Pflege, Ausgaben, Wishlist und Sammlerwert.
+Der FountainPen Manager verwaltet eine Füllfederhalter-Sammlung — nicht als
+Inventarliste, sondern als etwas, das benutzt wird.
 
-## Release-Fokus v1.0.0
+Wer mehr als eine Handvoll Füller besitzt, kennt die Fragen: In welchem Füller
+steckt gerade welche Tinte, und seit wann? Welcher steht seit acht Wochen
+ungespült im Schrank? Welche Kombination wäre als nächstes an der Reihe — und
+nicht schon wieder dieselben drei? Was habe ich für die Sammlung ausgegeben,
+und was ist sie heute wert?
 
-- Zentraler SSRF-Schutz für Bildimport, Online-Referenzsuche und Updater; private, lokale und link-lokale Netze sowie unsichere Redirects werden blockiert.
-- Aktive Downloads lassen sich tatsächlich abbrechen; Größenlimits und atomare Update-Downloads verhindern unvollständige Dateien.
-- SQLite-Sicherheitsbackups werden vor Migrationen konsistent, integritätsgeprüft und atomar erzeugt.
-- Rotierende Produktionslogs, globale Crash-Hooks und ein datenschutzarmes Diagnosepaket verbessern den Support.
-- Windows-/Linux-Releases verwenden getrennte Hash-Locks und vollständige Gates. Windows-App und Installer werden bis zur späteren gemeinsamen Key-Einrichtung ausdrücklich als unsigned veröffentlicht.
-- LifePlanner-/LiveManager-Module entstehen im selben gegateten Publishjob wie die Standalone-Assets. RC- und stabile `.lpmodule` bleiben im vorgesehenen `--allow-unsigned`-Modus und verlangen bei lokaler Installation eine ausdrückliche Vertrauensbestätigung.
-- 424 Tests, fünf i18n-Audits, GUI-Smoke sowie 139.000 KILLCRITIC-Checks sind in der hash-gelockten Linux-Release-Umgebung grün; auch das gebaute PyInstaller-Bundle initialisiert erfolgreich.
+Genau diese Fragen beantwortet das Programm.
+
+## Was du damit tust
+
+**Die Sammlung führen.** Füller mit Feder, Federformat und Füllsystem, Tinten
+mit Farbe und Eigenschaften, Papier, Federn als eigene Bestandteile. Ein Füller
+kann mehrere Federsetups haben; ein Wechsel ist ein Vorgang, keine Neuanlage.
+
+**Wissen, was befüllt ist.** Jede Befüllung wird festgehalten: welcher Füller,
+welche Tinte, seit wann. Daraus entsteht die Übersicht, welcher Füller in
+Gebrauch ist, welcher leer läuft und in welchem eine Tinte länger steht, als ihr
+guttut. Reinigungen werden protokolliert, Wartungsintervalle im Blick behalten.
+
+**Die nächste Kombination vorgeschlagen bekommen.** Die Rotation schlägt vor,
+welcher Füller mit welcher Tinte als nächstes an der Reihe ist. Sie
+berücksichtigt, was zuletzt benutzt wurde, welche Farbfamilien gerade im Umlauf
+sind, welche Tinten pflegeintensiv sind (Shimmer, Pigment) und für welches
+Füllsystem sie sich eignen. Feste Paarungen und Pflichtfüller lassen sich
+vorgeben, einzelne Vorschläge mit Begründung übergehen.
+
+**Tinten beurteilen.** Schreibproben werden fotografiert oder eingescannt und
+lassen sich nebeneinander vergleichen — dieselbe Tinte auf verschiedenem Papier,
+verschiedene Tinten in derselben Feder. Farbfamilie, Sheen und Shimmer sind
+Eigenschaften, mit denen sich suchen und filtern lässt.
+
+**Den Wert im Blick behalten.** Kaufpreise, aktueller Marktwert, Ausgaben nach
+Zeitraum, eine Wunschliste für das, was noch fehlt. Ausgaben lassen sich an den
+BudgetManager weiterreichen; ein Wunschfüller kann dort zum Sparziel werden.
+
+**Tiefer einsteigen, wenn du willst.** Das Enthusiasten-Lab ist optional und
+bleibt aus dem Weg: Tintenreichweite, Sammlungsgesundheit, Auswertungen für
+alle, die es genauer wissen wollen.
+
+## Für wen
+
+Für Menschen mit einer wachsenden Füllersammlung, denen eine Tabelle nicht mehr
+reicht — und die nicht möchten, dass ihre Sammlungsdaten auf einem fremden
+Server liegen.
+
+Alles bleibt auf dem eigenen Rechner. Kein Konto, keine Cloud, keine Telemetrie.
+Die einzige Verbindung nach außen ist die Update-Prüfung gegen GitHub — und der
+Bildimport aus dem Netz, wenn du ihn benutzt.
+
+Oberfläche auf Deutsch, Englisch und Französisch.
+
+## Als eigenständiges Programm oder als Modul
+
+FPM läuft für sich allein. Es läuft ebenso als Modul im
+[LifePlanner](https://github.com/sloogy/Livemanager), zusammen mit BudgetManager
+und FreizeitManager unter einem Dach — mit gemeinsamer Update-Verwaltung und
+einer Brücke zum BudgetManager für Ausgaben und Sparziele.
+
+## Installation
+
+Fertige Pakete für Windows und Linux stehen unter
+[Releases](https://github.com/sloogy/FPM/releases). Die Pakete sind bewusst
+nicht signiert; die Prüfsummen aus `SHA256SUMS.txt` gehören vor dem Start
+kontrolliert.
+
+Aus dem Quellcode: Python 3.11 oder neuer, `pip install -r requirements.txt`,
+dann `python main.py`.
 
 ## Handbücher
 
@@ -18,51 +77,24 @@ FountainPen Manager ist eine lokale Desktop-App zur Verwaltung von Füllern, Tin
 - [English](docs/USER_MANUAL_EN.md)
 - [Français](docs/MANUEL_UTILISATEUR_FR.md)
 
-## Kernbereiche
+## Für Entwickler
 
-- Füller-, Tinten-, Feder- und Papierverwaltung
-- Regelbasierte Rotation mit Override-System
-- Ink Safety Timer und Wartungsüberwachung
-- Tinten-Restmengen und Reinigungsprotokolle
-- Ausgaben, Sammlerwert und BudgetManager-Brücke
-- Schreibproben und Vergleichsansicht
-- Optionales Enthusiasten-Lab
-- Offlinefähige SQLite-Datenhaltung
-- DE/EN/FR-Oberfläche
+- [Enterprise-Release-Runbook](docs/ENTERPRISE_RELEASE_RUNBOOK_DE.md) — Ablauf
+  einer Veröffentlichung
+- [Windows](docs/WINDOWS_RELEASE_DE.md) und [Linux](docs/LINUX_RELEASE.md) —
+  plattformspezifischer Bau
+- [Gemeinsames Design](docs/GEMEINSAMES_DESIGN.md) — das Erscheinungsbild der
+  Suite
+- [Archiv der Entwicklungsberichte](docs/history/README.md)
 
-## Entwicklung und Validierung
+Prüfwerkzeuge und Gates stehen in `.github/workflows/push-checks.yml`; dort
+findet sich die vollständige, immer aktuelle Liste. Formatierer und Linter bitte
+über `python3 tools/gepinnte_werkzeuge.py` aufrufen — sonst urteilt die
+Werkzeugversion des Rechners statt der des Projekts.
 
-```bash
-python tools/sync_version.py --check
-python tools/check_windows_paths.py
-python tools/import_smoke.py
-python tools/name_audit.py
-python tools/exception_audit.py
-python tools/db_access_audit.py
-python -m compileall -q .
-python -m ruff check . --select E9,F63,F7,F82
-python -m bandit -q -r database logic ui updater main.py tools -x tests --severity-level medium
-python -m pytest -q --cov=logic --cov=database --cov=updater --cov-fail-under=65
-python -m pytest -q tests/test_updater_behavior_0301.py tests/test_updater_enterprise_0304.py \
-  --cov=updater.check_update --cov=updater.apply_update --cov=updater.startup_check \
-  --cov-fail-under=85
-python tools/i18n_audit.py
-python tools/i18n_quality_audit.py
-python tools/i18n_key_wiring_audit.py
-python tools/i18n_runtime_audit.py
-python tools/i18n_visible_text_audit.py
-QT_QPA_PLATFORM=offscreen python tools/gui_smoke_test.py
-```
+Offizielle Builds installieren ausschließlich `constraints-linux.lock`
+beziehungsweise `constraints-windows.lock` mit
+`--require-hashes --only-binary=:all:`.
 
-Offizielle Builds installieren ausschließlich `constraints-linux.lock` bzw. `constraints-windows.lock` mit `--require-hashes --only-binary=:all:`.
-
-## Release
-
-- Erfolgreicher Testtag: `v0.3.05-rc.2` mit Windows-/Linux-Testartefakten und beiden `.lpmodule`-Paketen
-- Finaler unsigned Vollrelease: `v0.3.05`; Keys werden bewusst erst später gemeinsam eingerichtet
-- Status dieses Pakets: lokal vollständig validierter Enterprise-Release-Candidate
-- Beide Plattform-Locks sind erzeugt und installationsgeprüft; die GitHub-Matrix, Checksummen, Warnhinweise und Host-Testinstallation bleiben vor der Veröffentlichung verbindlich.
-- Ablauf: [Enterprise-Release-Runbook](docs/ENTERPRISE_RELEASE_RUNBOOK_DE.md)
-- Frühere Fassungen: [Archiv der Entwicklungsberichte](docs/history/README.md)
-- Offizieller Releasepfad: `https://github.com/sloogy/FPM/releases`
-- Daten und Medien liegen außerhalb des Programmordners beziehungsweise im portablen `data/`-Ordner.
+Daten und Medien liegen außerhalb des Programmordners, im portablen Betrieb im
+Ordner `data/` daneben.
