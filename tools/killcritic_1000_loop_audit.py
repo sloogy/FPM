@@ -76,7 +76,7 @@ CHECKS = [
     ("installer_version", lambda: f'#define MyAppVersion "{APP_VERSION}"' in read('installer/FountainPenManager_Setup.iss')),
     ("readme_title", lambda: f'# FountainPen Manager v{APP_VERSION}' in read('README.md')),
     ("changelog_exists", lambda: (ROOT / 'CHANGELOG.md').exists()),
-    ("report_exists", lambda: (ROOT / 'RELEASE_REPORT.md').exists()),
+    ("report_exists", lambda: (ROOT / 'docs/history/RELEASE_REPORT.md').exists()),
     ("branch_history_a", lambda: (ROOT / 'docs/history/CHANGELOG_0.2.79A_MANUFACTURER_FIRST_ROTATION_UX.md').exists()),
     ("branch_history_b", lambda: (ROOT / 'docs/history/RELEASE_REPORT_v0.2.79B_MANUFACTURER_FIRST_RELEASE_UI_RANDOM.md').exists()),
     # ── Hersteller-zuerst ────────────────────────────────────────────

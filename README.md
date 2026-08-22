@@ -63,5 +63,6 @@ Offizielle Builds installieren ausschließlich `constraints-linux.lock` bzw. `co
 - Status dieses Pakets: lokal vollständig validierter Enterprise-Release-Candidate
 - Beide Plattform-Locks sind erzeugt und installationsgeprüft; die GitHub-Matrix, Checksummen, Warnhinweise und Host-Testinstallation bleiben vor der Veröffentlichung verbindlich.
 - Ablauf: [Enterprise-Release-Runbook](docs/ENTERPRISE_RELEASE_RUNBOOK_DE.md)
+- Frühere Fassungen: [Archiv der Entwicklungsberichte](docs/history/README.md)
 - Offizieller Releasepfad: `https://github.com/sloogy/FPM/releases`
 - Daten und Medien liegen außerhalb des Programmordners beziehungsweise im portablen `data/`-Ordner.
