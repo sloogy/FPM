@@ -488,6 +488,21 @@ Die App prüft **nur auf Klick** (Einstellungen → Updates) gegen die offiziell
 
 ---
 
+### 4.3 Seitenband und Seitenleiste
+
+Über den Schnellaktionen liegt das **Seitenband**: dieselben Seiten wie in der
+Seitenleiste, als Knöpfe nebeneinander. Ein Klick wechselt die Seite; die
+aktuelle ist hervorgehoben. Im Einfachmodus zeigt es weniger Seiten — genau die,
+die auch die Seitenleiste zeigt.
+
+Beide Leisten lassen sich unter **Ansicht** ein- und ausblenden. Wer über das
+Band navigiert, kann die Seitenleiste ausblenden und gewinnt links Platz für
+den Inhalt; wer die Seitenleiste bevorzugt, blendet stattdessen das Band aus.
+Die letzte sichtbare Leiste bleibt stehen — sonst bliebe nur noch das Menü, um
+die Seite zu wechseln.
+
+Ihre Wahl wird gemerkt und gilt beim nächsten Start weiter.
+
 ## 20a. Kategorien aus dem BudgetManager
 
 Wenn Sie Ausgaben an den BudgetManager weiterreichen, landen sie dort in einer

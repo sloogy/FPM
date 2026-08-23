@@ -470,6 +470,20 @@ To move to another computer, copy the data directory and point `FPM_DATA_DIR` to
 
 ---
 
+### 4.3 Page band and sidebar
+
+Above the quick actions sits the **page band**: the same pages as in the
+sidebar, as buttons side by side. One click switches pages; the current one is
+highlighted. In simple mode it shows fewer pages — exactly those the sidebar
+shows.
+
+Both bars can be shown or hidden under **View**. If you navigate with the band,
+you can hide the sidebar and gain room for content on the left; if you prefer
+the sidebar, hide the band instead. The last visible bar stays — otherwise only
+the menu would be left to switch pages.
+
+Your choice is remembered and applies on the next start.
+
 ## 20a. Categories from BudgetManager
 
 When you pass expenses to BudgetManager, they land in a category there. Without

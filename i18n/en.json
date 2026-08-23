@@ -599,7 +599,9 @@
     "suggest_rotation": "Suggest &rotation",
     "tour": "Start &tour",
     "tour_tip": "Walks through the main pages",
-    "view": "&View"
+    "view": "&View",
+    "show_sidebar": "&Sidebar",
+    "show_page_band": "Page &band"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -1417,7 +1419,8 @@
       "quick_actions": "Quick actions",
       "search_placeholder": "Search in current module …",
       "search_tooltip": "Search the active page (Ctrl+F)",
-      "suggest_rotation": "Suggest rotation"
+      "suggest_rotation": "Suggest rotation",
+      "page_band": "Pages"
     },
     "navigation": {
       "die_navigation_wurde_im_calibre_modus_vereinfach_a749980b": "Navigation has been simplified in Calibre mode.\n\nThe main modules are fixed so the app stays stable and easy to use.\nCategories, tags and filters will be managed directly in the tables.",

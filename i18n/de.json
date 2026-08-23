@@ -599,7 +599,9 @@
     "suggest_rotation": "&Rotation vorschlagen",
     "tour": "&Rundgang starten",
     "tour_tip": "Führt durch die wichtigsten Seiten",
-    "view": "&Ansicht"
+    "view": "&Ansicht",
+    "show_sidebar": "Seiten&leiste",
+    "show_page_band": "Seiten&band"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -1417,7 +1419,8 @@
       "quick_actions": "Schnellaktionen",
       "search_placeholder": "Suchen im aktuellen Modul …",
       "search_tooltip": "Auf der aktiven Seite suchen (Ctrl+F)",
-      "suggest_rotation": "Rotation vorschlagen"
+      "suggest_rotation": "Rotation vorschlagen",
+      "page_band": "Seiten"
     },
     "navigation": {
       "die_navigation_wurde_im_calibre_modus_vereinfach_a749980b": "Die Navigation wurde im Calibre-Modus vereinfacht.\n\nDie Hauptmodule sind fest angeordnet, damit die Bedienung stabil und übersichtlich bleibt.\nKategorien, Tags und Filter werden künftig direkt in den Tabellen verwaltet.",

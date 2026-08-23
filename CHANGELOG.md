@@ -1,5 +1,25 @@
 # Changelog
 
+## Unveröffentlicht
+
+### Design
+
+- **Ein Seitenband über den Schnellaktionen.** Die Seitenleiste trug im
+  Expertenmodus vierzehn Einträge und damit die gesamte Navigation allein. Das
+  Band zeigt dieselben Seiten nebeneinander — mit derselben Reihenfolge und
+  demselben Modus, sonst führte der dritte Eintrag hier woanders hin als dort.
+
+  Beide Leisten lassen sich unter **Ansicht** ein- und ausblenden; erst damit
+  entlastet das Band die Seitenleiste wirklich. Die letzte sichtbare bleibt
+  stehen — beide auszublenden wäre eine Sackgasse. Die Wahl wird gemerkt.
+
+  Beim Bauen fielen zwei Dinge auf: Der Zugriffstasten-Test aus Loop 32 fing
+  eine Kollision im Ansicht-Menü, und `isVisible()` ist der falsche Test für
+  „ist eingeblendet" — es ist auch dann `False`, wenn nur das Fenster noch
+  nicht gezeigt wird. Die Sackgassen-Prüfung hätte beim Start geglaubt, beide
+  Leisten seien schon aus, und die erste Umschaltung wäre wirkungslos
+  geblieben. Jetzt `isHidden()`.
+
 ## 1.3.0 — 23. August 2026
 
 Zwei Verbindungen zur Suite, die vorher fehlten: FPM meldet dem

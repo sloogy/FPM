@@ -465,6 +465,21 @@ Pour changer d’ordinateur, copie ce répertoire et utilise `FPM_DATA_DIR` ou l
 
 ---
 
+### 4.3 Bandeau de pages et barre latérale
+
+Au-dessus des actions rapides se trouve le **bandeau de pages** : les mêmes
+pages que dans la barre latérale, sous forme de boutons côte à côte. Un clic
+change de page ; la page actuelle est mise en évidence. En mode simple, il
+affiche moins de pages — exactement celles que montre la barre latérale.
+
+Les deux barres s'affichent ou se masquent sous **Affichage**. Si vous naviguez
+avec le bandeau, vous pouvez masquer la barre latérale et gagner de la place à
+gauche ; si vous préférez la barre latérale, masquez plutôt le bandeau. La
+dernière barre visible reste — sinon il ne resterait que le menu pour changer
+de page.
+
+Votre choix est mémorisé et s'applique au démarrage suivant.
+
 ## 20a. Catégories de BudgetManager
 
 Lorsque vous transmettez des dépenses à BudgetManager, elles y arrivent dans une

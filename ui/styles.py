@@ -145,6 +145,32 @@ QToolBar#mainToolbar QToolButton {{
 QToolBar#mainToolbar QToolButton:hover {{ background: {c("hover_hintergrund")}; color: {c("hover_text")}; border-color: {c("akzent")}; }}
 QToolBar#mainToolbar QToolButton:pressed {{ background: {c("auswahl_hintergrund")}; color: {c("auswahl_text")}; }}
 
+/* Seitenband: flacher als die Schnellaktionen darueber, damit die beiden
+   Leisten nicht als ein Block wirken. Die aktive Seite wird wie eine
+   Auswahl gezeichnet, nicht wie ein gedrueckter Knopf - sie ist ein
+   Zustand, keine Handlung. Radien und Abstaende wachsen mit der Schrift
+   (Loop 8/9). */
+QToolBar#pageBand {{
+    background: {c("hintergrund_app")};
+    border-bottom: 1px solid {c("rand")};
+    spacing: {_px(2, scale)}px;
+    padding: {_px(3, scale)}px {_px(8, scale)}px;
+}}
+QToolBar#pageBand QToolButton {{
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: {radius}px;
+    padding: {_px(5, scale)}px {_px(10, scale)}px;
+    font-size: {small}px;
+    color: {c("text")};
+}}
+QToolBar#pageBand QToolButton:hover {{ background: {c("hover_hintergrund")}; color: {c("hover_text")}; }}
+QToolBar#pageBand QToolButton:checked {{
+    background: {c("auswahl_hintergrund")};
+    color: {c("auswahl_text")};
+    border-color: {c("akzent")};
+}}
+
 QPushButton#dashboardPrimaryAction {{
     background-color: {c("akzent")};
     color: {c("akzent_text")};

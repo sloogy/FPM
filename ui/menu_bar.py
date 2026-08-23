@@ -125,6 +125,26 @@ def _ansicht_menu(leiste: QMenuBar, fenster):
 
     menu.addSeparator()
 
+    # Beide Leisten ein- und ausblendbar. Erst damit entlastet das Band die
+    # Seitenleiste wirklich: Wer oben navigiert, gewinnt links die Breite
+    # fuer den Inhalt - und wer die Seitenleiste behalten will, blendet
+    # stattdessen das Band aus.
+    fenster._menu_leisten_actions = {}
+    for kennung, schluessel, standard in (
+        ("sidebar", "menu.show_sidebar", True),
+        ("page_band", "menu.show_page_band", True),
+    ):
+        aktion = QAction(t(schluessel), fenster)
+        aktion.setCheckable(True)
+        aktion.setChecked(standard)
+        aktion.triggered.connect(
+            lambda checked, k=kennung: fenster.set_leiste_sichtbar(k, checked)
+        )
+        menu.addAction(aktion)
+        fenster._menu_leisten_actions[kennung] = aktion
+
+    menu.addSeparator()
+
     modus = menu.addMenu(t("menu.mode"))
     gruppe = QActionGroup(fenster)
     gruppe.setExclusive(True)

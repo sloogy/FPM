@@ -599,7 +599,9 @@
     "suggest_rotation": "Proposer une rota&tion",
     "tour": "Lancer la &visite",
     "tour_tip": "Parcourt les pages principales",
-    "view": "&Affichage"
+    "view": "&Affichage",
+    "show_sidebar": "Barre &latérale",
+    "show_page_band": "&Bandeau de pages"
   },
   "nav": {
     "dashboard": "Tableau de bord",
@@ -1417,7 +1419,8 @@
       "quick_actions": "Actions rapides",
       "search_placeholder": "Rechercher dans le module actuel …",
       "search_tooltip": "Rechercher sur la page active (Ctrl+F)",
-      "suggest_rotation": "Suggérer une rotation"
+      "suggest_rotation": "Suggérer une rotation",
+      "page_band": "Pages"
     },
     "navigation": {
       "die_navigation_wurde_im_calibre_modus_vereinfach_a749980b": "La navigation a été simplifiée en mode Calibre.\n\nLes modules principaux sont fixes afin que l'utilisation reste stable et claire.\nLes catégories, étiquettes et filtres seront gérés directement dans les tableaux.",

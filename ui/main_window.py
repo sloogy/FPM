@@ -10,7 +10,8 @@ v0.2.25:
 
 from __future__ import annotations
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -20,10 +21,13 @@ from PySide6.QtWidgets import (
     QToolBar,
     QWidget,
 )
+from sqlalchemy.exc import SQLAlchemyError
 
 from app_info import APP_TITLE
 from i18n.translator import t
 from logic.app_mode import EXPERT_MODE, fallback_page, page_visible
+from logic.defensive_log import uebersprungen
+from ui import navigation
 from ui.navigation import PAGE_SHORTCUTS, CalibreSidebar
 from ui.ui_scale import scale_px
 
@@ -154,6 +158,8 @@ class MainWindow(QMainWindow):
 
         self._setup_menu_bar()
         self._setup_toolbar()
+        self._setup_page_band()
+        self._lade_leisten_zustand()
         self._navigate(0)
 
     def _setup_menu_bar(self) -> None:
@@ -269,6 +275,77 @@ class MainWindow(QMainWindow):
         self.global_search.setClearButtonEnabled(True)
         self.global_search.textChanged.connect(self._global_search_changed)
         toolbar.addWidget(self.global_search)
+
+    def _setup_page_band(self) -> None:
+        """Seitenband: dieselben Seiten wie die Seitenleiste, oben.
+
+        Die Seitenleiste zeigt im Expertenmodus vierzehn Eintraege
+        untereinander - sie traegt damit die gesamte Navigation allein. Das
+        Band nimmt ihr das ab: Wer es benutzt, kann die Seitenleiste
+        ausblenden und gewinnt die Breite fuer den Inhalt.
+
+        Es ersetzt nichts. Beide zeigen dieselben Seiten in derselben
+        Reihenfolge, und beide folgen dem Modus - sonst fuehrt der dritte
+        Eintrag hier woanders hin als dort.
+        """
+        band = QToolBar(t("ui.main_window.page_band"), self)
+        band.setObjectName("pageBand")
+        band.setMovable(False)
+        band.setFloatable(False)
+        band.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+
+        # Eine Gruppe, damit immer genau eine Seite als aktiv erscheint.
+        # Ohne sie blieben beim Wechsel zwei Knoepfe gedrueckt.
+        self._page_band_group = QActionGroup(self)
+        self._page_band_group.setExclusive(True)
+        self._page_band_actions: dict[int, QAction] = {}
+
+        self.addToolBarBreak(Qt.TopToolBarArea)
+        self.addToolBar(Qt.TopToolBarArea, band)
+        self.page_band = band
+        self._fill_page_band()
+
+    def _fill_page_band(self) -> None:
+        """Baut die Knoepfe fuer den aktuellen Modus neu auf."""
+        band = getattr(self, "page_band", None)
+        if band is None:
+            return
+        for aktion in list(self._page_band_actions.values()):
+            self._page_band_group.removeAction(aktion)
+        band.clear()
+        self._page_band_actions.clear()
+
+        modus = self.sidebar.mode()
+        gruppen = (
+            navigation.GROUPED_ORDER_SIMPLE
+            if modus == navigation.SIMPLE_MODE
+            else navigation.GROUPED_ORDER_EXPERT
+        )
+        for nummer, (_gruppe, modul_ids) in enumerate(gruppen):
+            if nummer:
+                band.addSeparator()
+            for modul_id in modul_ids:
+                modul = navigation.MODULES[modul_id]
+                seite = modul["page"]
+                aktion = QAction(f"{modul['icon']} {t(modul['title_key'])}", self)
+                aktion.setCheckable(True)
+                kuerzel = navigation.PAGE_SHORTCUTS.get(seite)
+                if kuerzel:
+                    # Nur als Hinweis im Tooltip: Das Kuerzel selbst haengt
+                    # an der Seitenleiste. Zweimal registriert waere es
+                    # mehrdeutig und Qt meldete es als Konflikt.
+                    aktion.setToolTip(f"{t(modul['title_key'])} ({kuerzel})")
+                aktion.triggered.connect(
+                    lambda _checked=False, ziel=seite: self._navigate(ziel)
+                )
+                self._page_band_group.addAction(aktion)
+                band.addAction(aktion)
+                self._page_band_actions[seite] = aktion
+
+    def _sync_page_band(self, page: int) -> None:
+        aktion = getattr(self, "_page_band_actions", {}).get(page)
+        if aktion is not None and not aktion.isChecked():
+            aktion.setChecked(True)
 
     def _create_widget(self, index: int) -> QWidget:
         # Lokale Imports verhindern zirkuläre Startprobleme und machen Lazy Loading möglich.
@@ -428,6 +505,10 @@ class MainWindow(QMainWindow):
         from ui.menu_bar import sync_menu_state
 
         sync_menu_state(self)
+        # Das Band zeigt dieselben Seiten wie die Seitenleiste - wechselt der
+        # Modus, muss es mitwechseln, sonst fuehrt ein Knopf auf eine Seite,
+        # die die Seitenleiste ausdruecklich versteckt.
+        self._fill_page_band()
         current = self._stack.currentIndex()
         target = fallback_page(current, mode)
         if target != current:
@@ -441,11 +522,97 @@ class MainWindow(QMainWindow):
         self._navigation_mode_changed(normalized)
         return normalized
 
+    # Sichtbarkeit der beiden Navigationsleisten. Der Schluessel wandert in
+    # die Einstellungen, damit die Wahl den Neustart ueberlebt.
+    LEISTEN_SETTINGS = {
+        "sidebar": "ui.sidebar_visible",
+        "page_band": "ui.page_band_visible",
+    }
+
+    def set_leiste_sichtbar(self, kennung: str, sichtbar: bool) -> None:
+        """Blendet Seitenleiste oder Seitenband ein und aus.
+
+        Beide gleichzeitig auszublenden waere eine Sackgasse: Es bliebe nur
+        noch das Menue, um die Seite zu wechseln. Der letzte sichtbare
+        Weg bleibt darum stehen.
+        """
+        andere = "page_band" if kennung == "sidebar" else "sidebar"
+        if not sichtbar and not self._leiste_sichtbar(andere):
+            self._sync_leisten_menu()
+            return
+
+        widget = self.sidebar if kennung == "sidebar" else self.page_band
+        widget.setVisible(sichtbar)
+        self._merke_leiste(kennung, sichtbar)
+        self._sync_leisten_menu()
+
+    def _leiste_sichtbar(self, kennung: str) -> bool:
+        """Ist die Leiste eingeblendet?
+
+        ``isHidden()`` und nicht ``isVisible()``: Letzteres ist auch dann
+        falsch, wenn nur das Fenster noch nicht gezeigt wird - beim Start
+        also immer. Die Sackgassen-Pruefung in ``set_leiste_sichtbar`` haette
+        dort geglaubt, beide Leisten seien schon aus, und die erste
+        Umschaltung waere wirkungslos geblieben.
+        """
+        widget = (
+            self.sidebar if kennung == "sidebar" else getattr(self, "page_band", None)
+        )
+        return bool(widget is not None and not widget.isHidden())
+
+    def _merke_leiste(self, kennung: str, sichtbar: bool) -> None:
+        from database.db import get_session
+        from database.models import AppSettings
+
+        session = get_session()
+        try:
+            AppSettings.set(
+                session, self.LEISTEN_SETTINGS[kennung], "1" if sichtbar else "0"
+            )
+        except (OSError, SQLAlchemyError) as fehler:
+            uebersprungen("Leisten-Sichtbarkeit speichern", fehler)
+        finally:
+            session.close()
+
+    def _lade_leisten_zustand(self) -> None:
+        """Stellt die gemerkte Sichtbarkeit her.
+
+        Fehlt die Einstellung, bleiben beide sichtbar - eine neue Funktion
+        soll nichts wegnehmen, was vorher da war.
+        """
+        from database.db import get_session
+        from database.models import AppSettings
+
+        session = get_session()
+        try:
+            for kennung, schluessel in self.LEISTEN_SETTINGS.items():
+                wert = AppSettings.get(session, schluessel, "1")
+                widget = (
+                    self.sidebar
+                    if kennung == "sidebar"
+                    else getattr(self, "page_band", None)
+                )
+                if widget is not None:
+                    widget.setVisible(str(wert) != "0")
+        except (OSError, SQLAlchemyError) as fehler:
+            uebersprungen("Leisten-Sichtbarkeit lesen", fehler)
+        finally:
+            session.close()
+        self._sync_leisten_menu()
+
+    def _sync_leisten_menu(self) -> None:
+        """Haelt die Haken im Menue mit dem tatsaechlichen Zustand gleich."""
+        for kennung, aktion in getattr(self, "_menu_leisten_actions", {}).items():
+            zustand = self._leiste_sichtbar(kennung)
+            if aktion.isChecked() != zustand:
+                aktion.setChecked(zustand)
+
     def _navigate(self, index: int):
         index = fallback_page(index)
         widget = self._ensure_widget(index)
         self._stack.setCurrentIndex(index)
         self.sidebar.set_current_page(index)
+        self._sync_page_band(index)
         search = getattr(widget, "search_edit", None)
         self.global_search.blockSignals(True)
         self.global_search.setText(search.text() if search is not None else "")
