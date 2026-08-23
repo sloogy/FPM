@@ -6,7 +6,7 @@ Eine einzige Versionsquelle fuer UI, Installer, Portable-ZIP und Updater.
 from __future__ import annotations
 
 APP_NAME = "FountainPen Manager"
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.4.1"
 APP_RELEASE_DATE = "23. August 2026"
 APP_BUILD = "enterprise-lifeplanner-pipeline"
 APP_DESCRIPTION = (
