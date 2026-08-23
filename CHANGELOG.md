@@ -1,6 +1,10 @@
 # Changelog
 
-## Unveröffentlicht
+## 1.4.0 — 23. August 2026
+
+Ein Seitenband über den Schnellaktionen entlastet die Seitenleiste, und
+Wunschfüller können im BudgetManager zum Sparziel werden. Dazu zwei Funde, die
+bestehende Tests zutage förderten.
 
 ### Funktion
 
