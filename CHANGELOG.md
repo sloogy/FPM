@@ -2,6 +2,25 @@
 
 ## Unveröffentlicht
 
+### Funktion
+
+- **Ein Wunschfüller wird im BudgetManager zum Sparziel.** Die Gegenrichtung
+  gab es längst — FPM spiegelt die Sparziele des BudgetManagers auf seinem
+  Dashboard. Der Weg hin fehlte: Wer auf einen Füller sparen wollte, musste das
+  Ziel dort von Hand anlegen.
+
+  Offene Wünsche gehen jetzt als Vorschlag hinüber, in eine Kategorie vom Typ
+  „Ersparnisse", die in den Einstellungen gewählt wird. Ohne Auswahl wird
+  nichts gesendet. Der Zielbetrag ist der erwartete Preis samt Versand und
+  Zoll — ein zu niedriges Ziel meldet „erreicht", und das Geld reicht trotzdem
+  nicht. Gekaufte und abgelehnte Wünsche fallen heraus.
+
+- **Ein stummer Schlucker weniger.** Der Bridge-Lauf nach einer
+  Wunschlisten-Übernahme fing breit und schwieg dabei; ob die Brücke lief oder
+  scheiterte, war nicht zu erkennen. Er fängt weiterhin breit — ein getrenntes
+  Netzlaufwerk darf die Wunschliste nicht anhalten —, meldet aber. Der Ratchet
+  steht jetzt bei 17.
+
 ### Design
 
 - **Ein Seitenband über den Schnellaktionen.** Die Seitenleiste trug im

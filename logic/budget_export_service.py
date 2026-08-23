@@ -41,6 +41,7 @@ FPM_TO_BUDGETMANAGER_FILE = "fpm_to_budgetmanager.jsonl"
 BUDGETMANAGER_TO_FPM_FILE = "budgetmanager_to_fpm.jsonl"
 BUDGETMANAGER_SAVINGS_GOALS_FILE = "budgetmanager_savings_goals.jsonl"
 BUDGETMANAGER_CATEGORIES_FILE = "budgetmanager_categories.jsonl"
+FPM_SAVINGS_WISHES_FILE = "fpm_savings_wishes.jsonl"
 # Nur noch Legacy-/Downgrade-Kompatibilität. Die technische Identität neuer
 # Importe liegt in logic.bridge_import_state.bridge_import_state.
 FPM_IMPORT_MARKER = "#bridge_id="
@@ -722,6 +723,131 @@ def save_category_map(session: Any, zuordnung: dict[str, str]) -> None:
     AppSettings.set(
         session, CATEGORY_MAP_SETTING, json.dumps(sauber, ensure_ascii=False)
     )
+
+
+def default_savings_wishes_path() -> Path:
+    return default_bridge_dir() / FPM_SAVINGS_WISHES_FILE
+
+
+def wish_to_savings_goal_record(
+    eintrag: Any, *, kategorie: str = "", source: str = "FPM"
+) -> dict[str, Any]:
+    """Macht aus einem Wunschlisten-Eintrag einen Sparzielwunsch.
+
+    Der BudgetManager legt daraus - nach Bestaetigung - ein Sparziel an. Wie
+    beim Ausgabenexport ist das ein *Vorschlag*: FPM oeffnet dessen Datenbank
+    nie und legt dort nichts an.
+
+    Der Zielbetrag ist der erwartete Preis samt Versand und Zoll, nicht der
+    Wunschpreis. Wer auf einen Fueller spart, muss den Betrag zurueckgelegt
+    haben, den er am Ende zahlt - ein zu niedriges Ziel ist schlimmer als
+    keines.
+    """
+    erwartet = float(getattr(eintrag, "expected_price", 0.0) or 0.0)
+    versand = float(getattr(eintrag, "shipping", 0.0) or 0.0)
+    zoll = float(getattr(eintrag, "customs", 0.0) or 0.0)
+    gesamt = round(erwartet + versand + zoll, 2)
+
+    teile = [
+        str(getattr(eintrag, "brand", "") or ""),
+        str(getattr(eintrag, "model", "") or ""),
+        str(getattr(eintrag, "variant", "") or ""),
+    ]
+    bezeichnung = " ".join(t for t in teile if t).strip() or str(
+        getattr(eintrag, "title", "") or ""
+    )
+
+    return {
+        "schema": "budgetmanager.savings_goal_request.v1",
+        "operation": "upsert",
+        "external_id": f"{source.lower()}:wish:{getattr(eintrag, 'id', '')}",
+        "source": source,
+        "name": bezeichnung,
+        "target_amount": gesamt,
+        "currency": getattr(eintrag, "currency", None) or "CHF",
+        "category": kategorie,
+        "item_type": (getattr(eintrag, "item_type", None) or "pen").lower(),
+        "notes": str(getattr(eintrag, "reason", "") or ""),
+    }
+
+
+def export_savings_wishes(
+    eintraege: Iterable[Any],
+    path: str | Path | None = None,
+    *,
+    kategorie: str = "",
+    source: str = "FPM",
+) -> BudgetExportResult:
+    """Schreibt die Sparzielwuensche als vollstaendigen Stand.
+
+    Genommen wird nur, was noch offen ist: Ein gekaufter oder abgelehnter
+    Wunsch braucht kein Sparziel mehr. Ein bereits angelegtes Ziel im
+    BudgetManager bleibt davon unberuehrt - es haengt an seiner
+    ``external_id`` und wird dort geschlossen, nicht hier geloescht.
+    """
+    ziel = Path(path) if path is not None else default_savings_wishes_path()
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+
+    zeilen = [
+        json.dumps(
+            {
+                "schema": "budgetmanager.savings_goal_request.manifest.v1",
+                "source": source,
+                "created_at": datetime.now(UTC).isoformat(),
+                "mode": "reviewable_bridge_import",
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+        )
+    ]
+    anzahl = 0
+    summe = 0.0
+    waehrungen: set[str] = set()
+    for eintrag in eintraege:
+        status = str(getattr(eintrag, "status", "wish") or "wish").lower()
+        if status in {"bought", "rejected"}:
+            continue
+        datensatz = wish_to_savings_goal_record(
+            eintrag, kategorie=kategorie, source=source
+        )
+        if datensatz["target_amount"] <= 0:
+            # Ohne Zielbetrag ist es kein Sparziel, sondern eine Notiz.
+            continue
+        zeilen.append(json.dumps(datensatz, ensure_ascii=False, sort_keys=True))
+        anzahl += 1
+        summe += datensatz["target_amount"]
+        waehrungen.add(str(datensatz["currency"]))
+
+    from logic.atomic_write import atomar_schreiben
+
+    atomar_schreiben(ziel, "\n".join(zeilen) + "\n")
+    return BudgetExportResult(
+        path=ziel,
+        count=anzahl,
+        total=round(summe, 2),
+        currencies=tuple(sorted(waehrungen)),
+    )
+
+
+def load_savings_category(session: Any) -> str:
+    """Die eingestellte Kategorie fuer Sparziele; leer heisst "keine"."""
+    from database.models import AppSettings
+
+    return str(AppSettings.get(session, SAVINGS_CATEGORY_SETTING, "") or "").strip()
+
+
+def save_savings_category(session: Any, name: str) -> None:
+    from database.models import AppSettings
+
+    AppSettings.set(session, SAVINGS_CATEGORY_SETTING, str(name or "").strip())
+
+
+def sync_savings_wishes_from_session(session: Any) -> BudgetExportResult:
+    """Schreibt die Wuensche aus einer offenen Session."""
+    from database.models import WishlistItem
+
+    eintraege = session.query(WishlistItem).order_by(WishlistItem.id.asc()).all()
+    return export_savings_wishes(eintraege, kategorie=load_savings_category(session))
 
 
 def load_budgetmanager_savings_goals(

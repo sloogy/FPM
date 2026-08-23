@@ -1070,7 +1070,10 @@
       "pen": "Pens",
       "service": "Service",
       "shipping": "Shipping"
-    }
+    },
+    "budget_savings_title": "Savings goals in BudgetManager",
+    "budget_savings_body": "Open wishes can be sent to BudgetManager as savings goals. Choose the category they should appear under — it comes from BudgetManager and is of type \"savings\". Without a selection, nothing is sent.",
+    "budget_savings_none": "Do not send"
   },
   "tour": {
     "buttons": {

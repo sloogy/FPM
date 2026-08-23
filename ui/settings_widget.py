@@ -1015,6 +1015,7 @@ class SettingsWidget(QWidget):
         root.addWidget(bm_grp)
 
         root.addWidget(self._build_budget_categories_card())
+        root.addWidget(self._build_budget_savings_card())
 
         root.addWidget(self._note(t("ui.settings_widget.legacy_exact.text_027")))
         root.addStretch(1)
@@ -1063,10 +1064,83 @@ class SettingsWidget(QWidget):
             t("settings.budget_categories_refresh"), "secondary"
         )
         knopf.clicked.connect(self._refresh_budget_categories)
+        knopf.clicked.connect(self._refresh_budget_savings)
         layout.addWidget(knopf)
 
         self._refresh_budget_categories()
         return gruppe
+
+    def _build_budget_savings_card(self) -> QWidget:
+        """Kategorie fuer Sparziele aus der Wunschliste.
+
+        Getrennt von der Zuordnung darueber, weil es etwas anderes ist: Dort
+        geht es um Ausgaben, die schon getaetigt sind, hier um Geld, das
+        zurueckgelegt wird. Im BudgetManager sind das verschiedene Typen.
+        """
+        gruppe, layout = self._v_card(t("settings.budget_savings_title"))
+        text = QLabel(t("settings.budget_savings_body"))
+        text.setWordWrap(True)
+        layout.addWidget(text)
+
+        self._budget_savings_box = QComboBox()
+        self._budget_savings_box.currentIndexChanged.connect(
+            self._save_budget_savings_category
+        )
+        layout.addWidget(self._budget_savings_box)
+        self._refresh_budget_savings()
+        return gruppe
+
+    def _refresh_budget_savings(self) -> None:
+        from logic.budget_export_service import (
+            TYP_ERSPARNISSE,
+            load_budgetmanager_categories,
+            load_savings_category,
+        )
+
+        try:
+            namen = load_budgetmanager_categories(typ=TYP_ERSPARNISSE)
+        except OSError as fehler:
+            uebersprungen("BudgetManager-Sparkategorien lesen", fehler)
+            namen = []
+
+        session = get_session()
+        try:
+            gewaehlt = load_savings_category(session)
+        finally:
+            session.close()
+
+        # Eine geloeschte oder umbenannte Kategorie bleibt stehen, statt die
+        # Einstellung stillschweigend auf "nicht senden" zurueckzusetzen.
+        auswahl = list(namen)
+        if gewaehlt and gewaehlt not in auswahl:
+            auswahl.append(gewaehlt)
+
+        self._budget_categories_laden = True
+        try:
+            box = self._budget_savings_box
+            box.clear()
+            box.addItem(t("settings.budget_savings_none"), "")
+            for name in sorted(auswahl, key=str.lower):
+                box.addItem(name, name)
+            stelle = box.findData(gewaehlt)
+            box.setCurrentIndex(stelle if stelle >= 0 else 0)
+        finally:
+            self._budget_categories_laden = False
+
+    def _save_budget_savings_category(self) -> None:
+        if getattr(self, "_budget_categories_laden", False):
+            return
+        from logic.budget_export_service import save_savings_category
+
+        session = get_session()
+        try:
+            save_savings_category(
+                session, str(self._budget_savings_box.currentData() or "")
+            )
+        except (OSError, SQLAlchemyError) as fehler:
+            uebersprungen("Sparziel-Kategorie speichern", fehler)
+        finally:
+            session.close()
 
     def _refresh_budget_categories(self) -> None:
         """Liest den Katalog neu und fuellt die Auswahlfelder.

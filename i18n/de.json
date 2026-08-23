@@ -1070,7 +1070,10 @@
       "pen": "Füller",
       "service": "Service",
       "shipping": "Versand"
-    }
+    },
+    "budget_savings_title": "Sparziele im BudgetManager",
+    "budget_savings_body": "Offene Wünsche können als Sparziel an den BudgetManager gehen. Wählen Sie hier die Kategorie, unter der sie dort erscheinen sollen — sie kommt aus dem BudgetManager und ist vom Typ „Ersparnisse“. Ohne Auswahl wird nichts gesendet.",
+    "budget_savings_none": "Nicht senden"
   },
   "tour": {
     "buttons": {

@@ -1070,7 +1070,10 @@
       "pen": "Stylos",
       "service": "Service",
       "shipping": "Expédition"
-    }
+    },
+    "budget_savings_title": "Objectifs d'épargne dans BudgetManager",
+    "budget_savings_body": "Les souhaits ouverts peuvent être envoyés à BudgetManager comme objectifs d'épargne. Choisissez ici la catégorie sous laquelle ils doivent y apparaître — elle provient de BudgetManager et est de type « épargne ». Sans sélection, rien n'est envoyé.",
+    "budget_savings_none": "Ne pas envoyer"
   },
   "tour": {
     "buttons": {

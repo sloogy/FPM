@@ -30,7 +30,11 @@ from database.db import get_session
 from database.models import Expense, Ink, Nib, NibFormat, Paper, Pen, WishlistItem
 from i18n.translator import LocaleService, t
 from logic.article_card_service import ensure_article_card
-from logic.budget_export_service import sync_default_outbox_from_session_safely
+from logic.budget_export_service import (
+    sync_default_outbox_from_session_safely,
+    sync_savings_wishes_from_session,
+)
+from logic.defensive_log import uebersprungen
 from logic.event_bus import AppEventBus
 from ui.common import EmptyStateWidget, ResponsiveDialog
 from ui.locale_widgets import (
@@ -479,8 +483,16 @@ class WishlistWidget(QWidget):
         """
         try:
             sync_default_outbox_from_session_safely(session)
-        except Exception:
-            pass
+            # Offene Wuensche gehen als Sparzielvorschlag mit - dieselbe
+            # Gelegenheit, dieselbe Session. Ohne Kategorie in den
+            # Einstellungen schreibt der Lauf eine leere Datei; gesendet
+            # wird also erst, wenn der Nutzer es eingerichtet hat.
+            sync_savings_wishes_from_session(session)
+        except Exception as fehler:
+            # Weiterhin breit gefangen: Ein getrenntes Netzlaufwerk darf die
+            # Wunschliste nicht anhalten. Aber nicht mehr stumm - vorher war
+            # nicht zu erkennen, ob die Bruecke lief oder scheiterte.
+            uebersprungen("Bridge nach Wunschlisten-Uebernahme", fehler)
 
     def _emit_transfer_events(self, target: str) -> None:
         """Alle betroffenen Widgets nach einer Wishlist-Übernahme aktualisieren."""

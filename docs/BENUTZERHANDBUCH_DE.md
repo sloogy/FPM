@@ -503,6 +503,21 @@ die Seite zu wechseln.
 
 Ihre Wahl wird gemerkt und gilt beim nächsten Start weiter.
 
+## 20b. Wünsche als Sparziel
+
+Ein Wunschfüller lässt sich im BudgetManager als Sparziel führen. Wählen Sie
+unter **Einstellungen → Import/Export → Sparziele im BudgetManager** die
+Kategorie, unter der die Ziele dort erscheinen sollen — sie kommt aus dem
+BudgetManager und ist vom Typ „Ersparnisse". Ohne Auswahl wird nichts gesendet.
+
+Übertragen werden nur offene Wünsche. Ein gekaufter oder abgelehnter braucht
+kein Sparziel mehr und fällt heraus. Der Zielbetrag ist der **erwartete Preis
+samt Versand und Zoll**, nicht der Wunschpreis: Wer auf einen Füller spart,
+muss den Betrag zurückgelegt haben, den er am Ende zahlt.
+
+Wie beim Ausgabenexport ist es ein Vorschlag — der BudgetManager legt das Ziel
+erst nach Ihrer Bestätigung an, und FPM öffnet seine Datenbank nie.
+
 ## 20a. Kategorien aus dem BudgetManager
 
 Wenn Sie Ausgaben an den BudgetManager weiterreichen, landen sie dort in einer

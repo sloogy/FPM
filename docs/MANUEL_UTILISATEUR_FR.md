@@ -480,6 +480,21 @@ de page.
 
 Votre choix est mémorisé et s'applique au démarrage suivant.
 
+## 20b. Souhaits comme objectifs d'épargne
+
+Un stylo souhaité peut être suivi comme objectif d'épargne dans BudgetManager.
+Sous **Paramètres → Import/Export → Objectifs d'épargne dans BudgetManager**,
+choisissez la catégorie sous laquelle ils doivent y apparaître — elle provient
+de BudgetManager et est de type « épargne ». Sans sélection, rien n'est envoyé.
+
+Seuls les souhaits ouverts sont transmis. Un souhait acheté ou rejeté n'a plus
+besoin d'objectif et est écarté. Le montant cible est le **prix attendu, frais
+de port et douane inclus**, et non le prix souhaité : épargner pour un stylo
+suppose d'avoir mis de côté ce que l'on paiera réellement.
+
+Comme pour l'export des dépenses, il s'agit d'une proposition — BudgetManager ne
+crée l'objectif qu'après votre confirmation, et FPM n'ouvre jamais sa base.
+
 ## 20a. Catégories de BudgetManager
 
 Lorsque vous transmettez des dépenses à BudgetManager, elles y arrivent dans une

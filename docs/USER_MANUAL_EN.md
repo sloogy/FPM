@@ -484,6 +484,21 @@ the menu would be left to switch pages.
 
 Your choice is remembered and applies on the next start.
 
+## 20b. Wishes as savings goals
+
+A wished-for pen can be tracked as a savings goal in BudgetManager. Under
+**Settings → Import/Export → Savings goals in BudgetManager**, choose the
+category the goals should appear under — it comes from BudgetManager and is of
+type "savings". Without a selection, nothing is sent.
+
+Only open wishes are transferred. One that has been bought or rejected no
+longer needs a goal and drops out. The target amount is the **expected price
+including shipping and customs**, not the desired price: saving for a pen means
+having set aside what you will actually pay.
+
+As with the expense export, it is a proposal — BudgetManager creates the goal
+only after your confirmation, and FPM never opens its database.
+
 ## 20a. Categories from BudgetManager
 
 When you pass expenses to BudgetManager, they land in a category there. Without
