@@ -1325,10 +1325,30 @@ class SettingsWidget(QWidget):
 
         UpdateDialog(self).exec()
 
+    def _banner_breite(self) -> int:
+        """Bannerbreite fuer die Ueber-Seite.
+
+        Bewusst nicht die volle Seitenbreite: Das Banner ist viereinhalbmal
+        so breit wie hoch und wuerde ueber die ganze Seite gezogen mehr Hoehe
+        einnehmen als der Versionsblock darunter.
+        """
+        from ui.ui_scale import scale_px
+
+        return scale_px(420)
+
     def _build_about_page(self) -> QWidget:
         page, root = self._new_page(
             t("settings.about"), t("ui.settings_widget.legacy_exact.text_040")
         )
+        # Marken-Flaeche der Ueber-Seite. Sie liegt auf der Fensterflaeche
+        # des Profils; welche Bannerfassung dorthin gehoert, entscheidet
+        # ui.branding anhand genau dieser Farbe.
+        from ui.branding import logo_label
+
+        marke = logo_label(page, self._banner_breite())
+        if marke is not None:
+            root.addWidget(marke)
+
         about_grp, about_fl = self._form_card(
             t("ui.settings_widget.legacy_exact.text_041")
         )

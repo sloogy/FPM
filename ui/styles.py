@@ -16,9 +16,32 @@ from ui import theme
 from ui.host_theme import install_inline_theme
 from ui.theme_manager import ThemeManager
 
+#: Feste Breite der Seitenleiste, unskaliert. ``ui/navigation.py`` setzt sie.
+SEITENLEISTE_BREITE = 250
+
+#: Seitlicher Innenabstand der Marken-Flaeche am Kopf der Seitenleiste.
+SEITENLEISTE_INNENABSTAND = 18
+
 
 def _px(value: int | float, scale: float) -> int:
     return max(1, int(round(float(value) * float(scale))))
+
+
+def sidebar_logo_breite() -> int:
+    """Wieviel Platz das Banner am Kopf der Seitenleiste hat.
+
+    Die Zahl muss zur Breite der Leiste und zum Innenabstand des Stylesheets
+    passen, sonst laeuft das Banner heraus oder schwimmt darin. Sie wird
+    deshalb aus denselben Konstanten berechnet, die das Stylesheet unten
+    einsetzt, statt an der Aufrufstelle noch einmal geschaetzt zu werden.
+
+    Skaliert wird ueber ``scale_px`` und nicht ueber den Profilfaktor: Die
+    Leiste selbst bekommt in ``ui/navigation.py`` genau diese Skalierung.
+    """
+    from ui.ui_scale import scale_px
+
+    innen = SEITENLEISTE_BREITE - 2 * SEITENLEISTE_INNENABSTAND
+    return max(1, scale_px(innen))
 
 
 def get_stylesheet(scale: float = 1.0) -> str:
@@ -87,9 +110,17 @@ QLabel#sidebarLogo {{
     color: {side_text};
     font-size: {_px(18, scale)}px;
     font-weight: 800;
-    padding: {_px(22, scale)}px {_px(18, scale)}px {_px(18, scale)}px {_px(18, scale)}px;
-    background-color: {theme.shade(side_bg, 0.8)};
+    padding: {_px(22, scale)}px {_px(SEITENLEISTE_INNENABSTAND, scale)}px {_px(18, scale)}px {_px(SEITENLEISTE_INNENABSTAND, scale)}px;
+    background-color: {theme.sidebar_logo_flaeche()};
     border-bottom: 1px solid {theme.shade(side_bg, 2.0)};
+}}
+/* Der Rollbereich der Seitenleiste traegt die Leistenfarbe, nicht die
+   abgesetzte Panelfarbe der uebrigen Kinder - sonst zeichnete er ein
+   Rechteck hinter die Navigation. */
+QScrollArea#sidebarScroll, QScrollArea#sidebarScroll > QWidget,
+QWidget#sidebarEntries {{
+    background-color: {side_bg};
+    border: none;
 }}
 QPushButton#navButton {{
     background-color: {side_panel};

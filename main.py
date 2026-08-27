@@ -109,6 +109,10 @@ def main() -> None:
 
     app.setFont(QFont("Segoe UI", 10))
 
+    from ui.branding import app_icon
+
+    app.setWindowIcon(app_icon())
+
     # Nur eine Instanz je Datenordner. Zwei Instanzen lesen den Stand beim
     # Start und schreiben unabhaengig weiter - wer zuletzt speichert gewinnt,
     # und der Nutzer merkt es erst, wenn Eintraege verschwunden sind.
@@ -123,16 +127,37 @@ def main() -> None:
         return
     app.aboutToQuit.connect(guard.release)
 
-    # Datenbank initialisieren (nutzt konfigurierbaren Pfad aus ~/.fpm_data/config.json)
-    init_db()
-    app.aboutToQuit.connect(close_db)
-    # Sprache erst nach init_db laden, damit AppSettings verfügbar ist.
-    load_language_from_settings()
-    install_qt_i18n_hooks()
-    apply_ui_scaling(app)
+    # Startbildschirm: ueberbrueckt Datenbank, Migration, Sprache und den
+    # Aufbau des Hauptfensters. Bis hierhin stand nichts auf dem Bildschirm -
+    # wer doppelt klickte, sah nichts und klickte noch einmal. Er blendet
+    # sich selbst aus, sobald ein modaler Dialog erscheint, und das finally
+    # unten raeumt ihn auch dann weg, wenn der Start davor abbricht.
+    from ui.startup_splash import StartupSplash
 
-    window = MainWindow()
-    window.show()
+    splash = StartupSplash.start(app)
+    try:
+        # Datenbank initialisieren (nutzt konfigurierbaren Pfad aus ~/.fpm_data/config.json)
+        init_db()
+        app.aboutToQuit.connect(close_db)
+        # Sprache erst nach init_db laden, damit AppSettings verfügbar ist.
+        load_language_from_settings()
+        install_qt_i18n_hooks()
+        apply_ui_scaling(app)
+
+        window = MainWindow()
+        window.show()
+        splash.finish(window)
+    finally:
+        # finish() hat den Splash im Regelfall schon geschlossen. Dieser
+        # Aufruf faengt den Abbruch davor ab - eine fehlgeschlagene Migration
+        # etwa. Bliebe der Splash stehen, saehe der Nutzer ein Bild ohne
+        # Programm dahinter, und bis der Watchdog zuschlaegt vergehen
+        # dreissig Sekunden. close_active ist genau dafuer mehrfach
+        # aufrufbar und braucht keine Referenz.
+        StartupSplash.close_active()
+
+    # Erst nach dem Startbildschirm: Der Assistent ist ein modaler Dialog und
+    # gehoert nicht in die Zeit, die der Splash ueberbrueckt.
     # App-Tour/Onboarding beim ersten Start (leere DB)
     window.show_onboarding_if_needed()
     sys.exit(app.exec())

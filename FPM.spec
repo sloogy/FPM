@@ -34,6 +34,17 @@ datas = [
     (str(ROOT / "docs" / "BENUTZERHANDBUCH_DE.md"), "docs"),
     (str(ROOT / "docs" / "USER_MANUAL_EN.md"), "docs"),
     (str(ROOT / "docs" / "MANUEL_UTILISATEUR_FR.md"), "docs"),
+    # Markenbilder. Sie werden zur Laufzeit ueber den Dateipfad geladen
+    # (branding.py), nicht importiert - PyInstaller findet sie also nicht von
+    # selbst. Fehlen sie, startet das Programm ohne Fenstersymbol, ohne
+    # Startbildschirm und mit einer Textzeile statt des Banners.
+    #
+    # Die beiden -source-Dateien bleiben aussen vor: Sie sind nur das
+    # Ausgangsmaterial fuer tools/create_icons.py und wuerden das Paket um
+    # rund 800 kB vergroessern, ohne je gelesen zu werden.
+    *[(str(pfad), "assets/icons")
+      for pfad in sorted((ROOT / "assets" / "icons").iterdir())
+      if pfad.suffix in {".png", ".ico"} and not pfad.stem.endswith("-source")],
 ]
 
 # Vertrauensanker fuer die Update-Manifest-Signatur. Der Release-Workflow legt
@@ -62,7 +73,7 @@ hiddenimports = [
 # The ICO is required for Windows. Linux builds do not need a Windows icon and
 # should not fail when the platform toolchain cannot process it.
 icon_path = (
-    str(ROOT / "assets" / "fountainpen.ico")
+    str(ROOT / "assets" / "icons" / "fountainpen.ico")
     if sys.platform.startswith("win")
     else None
 )

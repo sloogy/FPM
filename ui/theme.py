@@ -73,6 +73,18 @@ def sidebar_panel_hover() -> str:
     return shade(sidebar_panel(), 1.4)
 
 
+def sidebar_logo_flaeche() -> str:
+    """Die Marken-Flaeche am Kopf der Seitenleiste.
+
+    Wie ``sidebar_panel`` eine abgeleitete Flaeche und keine eigene Rolle -
+    aber in die andere Richtung: Der Kopf setzt sich nach unten ab, nicht
+    nach oben. Benannt, damit ``ui.branding`` dieselbe Farbe befragen kann,
+    auf der das Banner spaeter liegt; eine zweite, gleichlautende Rechnung im
+    Stylesheet wuerde frueher oder spaeter auseinanderlaufen.
+    """
+    return shade(color("hintergrund_seitenleiste"), 0.8)
+
+
 def _button(
     background: str, foreground: str, *, padding: str = "7px 16px", bold: bool = True
 ) -> str:

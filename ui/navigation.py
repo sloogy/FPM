@@ -3,7 +3,14 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFrame,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from app_info import APP_NAME, APP_VERSION
 from i18n.translator import t
@@ -14,6 +21,7 @@ from logic.app_mode import (
     get_app_mode,
     set_app_mode,
 )
+from ui import theme
 from ui.common import ResponsiveDialog
 from ui.ui_scale import scale_px
 
@@ -104,9 +112,47 @@ class CalibreSidebar(QWidget):
         self._mode = get_app_mode()
         layout = self._layout
 
-        logo = QLabel(f"✒  {APP_NAME}")
-        logo.setObjectName("sidebarLogo")
+        # Marken-Flaeche am Kopf der Leiste. Bisher stand hier ein
+        # Federhalter als Textzeichen vor dem Programmnamen; das Banner
+        # traegt beides als Bild.
+        #
+        # Die Breite kommt aus styles.py und nicht aus einer Zahl an dieser
+        # Stelle: Sie muss zur Leistenbreite und zum Innenabstand des
+        # Stylesheets passen, und beide folgen derselben Skalierung.
+        #
+        # Uebergeben wird die Farbe der Flaeche, nicht eine Profilrolle: Der
+        # Kopf ist eine abgedunkelte Seitenleistenfarbe und steht in keinem
+        # Profil. Der Schriftzug ist zur Haelfte dunkelblau - auf der dunklen
+        # Fassung dieser Flaeche waere das halbe Wort weg.
+        from ui.branding import logo_label
+        from ui.styles import sidebar_logo_breite
+
+        logo = logo_label(
+            self,
+            sidebar_logo_breite(),
+            hintergrund=theme.sidebar_logo_flaeche(),
+            objektname="sidebarLogo",
+        )
+        if logo is None:
+            # Ohne Bilddatei bleibt die alte Textzeile stehen. Ein leeres
+            # Label an dieser Stelle waere ein Loch ueber der Navigation.
+            logo = QLabel(f"✒  {APP_NAME}")
+            logo.setObjectName("sidebarLogo")
         layout.addWidget(logo)
+
+        # Die Eintraege scrollen, der Rest nicht.
+        #
+        # Im Expertenbereich stehen vierzehn Eintraege in fuenf Gruppen. Ihre
+        # Summe uebersteigt die Mindesthoehe des Fensters - vorher verteilte
+        # das Layout den Mangel auf alle Kinder: Beschriftungen wurden
+        # angeschnitten, die unteren Knoepfe unbrauchbar flach, und die
+        # Marken-Flaeche schrumpfte gleich mit. Ein Rollbereich nimmt den
+        # Mangel dorthin, wo er hingehoert, und laesst Kopf und Fuss in Ruhe.
+        eintraege = QWidget()
+        eintraege.setObjectName("sidebarEntries")
+        eintraege_layout = QVBoxLayout(eintraege)
+        eintraege_layout.setContentsMargins(0, 0, 0, 0)
+        eintraege_layout.setSpacing(2)
 
         grouped_order = (
             GROUPED_ORDER_EXPERT if self._mode == EXPERT_MODE else GROUPED_ORDER_SIMPLE
@@ -114,7 +160,7 @@ class CalibreSidebar(QWidget):
         for group_key, module_ids in grouped_order:
             group_label = QLabel(t(group_key).upper())
             group_label.setObjectName("sidebarGroupLabel")
-            layout.addWidget(group_label)
+            eintraege_layout.addWidget(group_label)
             for mid in module_ids:
                 meta = MODULES[mid]
                 page = int(meta["page"])
@@ -131,10 +177,20 @@ class CalibreSidebar(QWidget):
                 )
                 btn.setCheckable(True)
                 btn.clicked.connect(lambda checked=False, p=page: self._select(p))
-                layout.addWidget(btn)
+                eintraege_layout.addWidget(btn)
                 self._buttons[page] = btn
+        eintraege_layout.addStretch(1)
 
-        layout.addStretch(1)
+        rollbereich = QScrollArea()
+        rollbereich.setObjectName("sidebarScroll")
+        rollbereich.setWidget(eintraege)
+        rollbereich.setWidgetResizable(True)
+        rollbereich.setFrameShape(QFrame.Shape.NoFrame)
+        # Waagerecht nie rollen: Die Leiste hat eine feste Breite, ein
+        # Balken darunter waere nur ein zweiter Streifen ohne Zweck.
+        rollbereich.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        layout.addWidget(rollbereich, 1)
+
         mode_btn_text = t(
             "ui.navigation.switch_to_simple"
             if self._mode == EXPERT_MODE
