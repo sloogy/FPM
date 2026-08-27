@@ -71,12 +71,33 @@ SOURCE_GERMAN_TERMS = re.compile(
 )
 SKIP_PREFIXES = ("ui.", "QWidget", "QFrame", "QMainWindow", "#", "/*")
 
+# Empfaenger, deren Aufrufe nie auf dem Bildschirm landen.
+#
+# "warning", "critical" und "information" stehen in VISIBLE_METHODS, weil
+# QMessageBox sie als statische Methoden fuehrt - aber ein Logger heisst
+# dieselben Methoden. Ohne diese Liste meldet der Lauf jede deutsche
+# Protokollzeile als unuebersetzten Oberflaechentext. Gefunden am
+# Releaselauf zu v1.4.2, der genau daran abbrach: eine Warnzeile des
+# Startbildschirms, die nie jemand zu sehen bekommt.
+STILLE_EMPFAENGER = {"log", "_log", "logger", "_logger", "logging", "LOG", "LOGGER"}
+
 
 def _func_name(node: ast.AST) -> str:
     if isinstance(node, ast.Name):
         return node.id
     if isinstance(node, ast.Attribute):
         return node.attr
+    return ""
+
+
+def _empfaenger_name(node: ast.AST) -> str:
+    """Der Name links vom Punkt - oder leer, wenn es keinen gibt."""
+    if isinstance(node, ast.Attribute):
+        ziel = node.value
+        if isinstance(ziel, ast.Name):
+            return ziel.id
+        if isinstance(ziel, ast.Attribute):
+            return ziel.attr
     return ""
 
 
@@ -148,6 +169,8 @@ def main() -> int:
             continue
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
+                continue
+            if _empfaenger_name(node.func) in STILLE_EMPFAENGER:
                 continue
             name = _func_name(node.func)
             if (

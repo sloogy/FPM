@@ -1,12 +1,25 @@
 # Changelog
 
-## 1.4.2 — 27. August 2026
+## 1.4.3 — 27. August 2026
+
+**1.4.2 wurde nie ausgeliefert.** Version, Notizen und Tag standen bereits,
+als der Release-Bau abbrach — an einem Fehlbefund des eigenen Prüfwerkzeugs:
+Der i18n-Audit hielt eine deutsche Protokollzeile des neuen Startbildschirms
+für unübersetzten Oberflächentext. Er kannte `warning` nur als statische
+Methode von `QMessageBox`; ein Logger heißt dieselbe Methode. Ein Tag wird
+nicht verschoben, deshalb bekommt dieselbe Arbeit die Nummer 1.4.3. Für
+1.4.2 gibt es keine Downloads, weil es sie nie gab.
+
+Der Audit prüft jetzt, an wem der Aufruf hängt, und lässt Logger in Ruhe.
+Der Inhalt des 1.4.2-Blocks steht unverändert hier.
+
+### Was für 1.4.2 vorgesehen war und jetzt ausgeliefert wird
 
 Von den vier Programmen der Suite hatte FPM als einziges kein Bild in der
 Oberfläche. Es gab genau eine Bilddatei — die `.ico`, die nur der
 Windows-Installer je zu Gesicht bekam.
 
-### Die Marke ist da, wo man sie zuerst sieht
+#### Die Marke ist da, wo man sie zuerst sieht
 
 - **Das Fenster trägt jetzt ein eigenes Programmsymbol** statt des grauen
   Ersatzsymbols des Fenstermanagers — in Titelleiste, Taskleiste und
@@ -20,7 +33,7 @@ Windows-Installer je zu Gesicht bekam.
   abgedunkelte Seitenleistenfarbe und in dunklen Profilen sehr dunkel. Für
   solche Flächen gibt es eine eigene, helle Fassung des Logos.
 
-### Der Start zeigt nicht mehr nichts
+#### Der Start zeigt nicht mehr nichts
 
 Zwischen Doppelklick und Hauptfenster legt die Datenbank ihr Schema an,
 migriert, lädt die Sprache und skaliert die Oberfläche. Bis dahin stand
@@ -31,7 +44,7 @@ Hinweis aus, den der Start zeigen will, und verschwindet mit dem
 Hauptfenster; bricht der Start vorher ab, verschwindet er ebenfalls. Der
 Einstiegsassistent läuft bewusst erst danach.
 
-### Die Seitenleiste war überfüllt
+#### Die Seitenleiste war überfüllt
 
 Im Expertenbereich stehen vierzehn Einträge in fünf Gruppen. Ihre Summe
 braucht mehr Höhe, als die Mindestgröße des Fensters hergibt — das Layout
@@ -43,7 +56,7 @@ Textzeile am Kopf fiel das kaum auf, mit einem Bild sofort.
 unberührt. Das Logo verkleinert sich außerdem selbst, wenn seine Fläche eng
 wird, statt angeschnitten zu werden.
 
-### Für Mitentwickelnde
+#### Für Mitentwickelnde
 
 - `tools/create_icons.py` leitet alle Größen, die `.ico` und beide
   Bannerfassungen aus zwei unskalierten Quellbildern ab; `docs/MARKENBILDER.md`
