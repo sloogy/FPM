@@ -1,5 +1,60 @@
 # Changelog
 
+## 1.4.2 — 27. August 2026
+
+Von den vier Programmen der Suite hatte FPM als einziges kein Bild in der
+Oberfläche. Es gab genau eine Bilddatei — die `.ico`, die nur der
+Windows-Installer je zu Gesicht bekam.
+
+### Die Marke ist da, wo man sie zuerst sieht
+
+- **Das Fenster trägt jetzt ein eigenes Programmsymbol** statt des grauen
+  Ersatzsymbols des Fenstermanagers — in Titelleiste, Taskleiste und
+  Alt-Tab, jeweils in der passenden Größe.
+- **Am Kopf der Seitenleiste steht das Logo als Bild** statt eines
+  Federhalter-Zeichens vor dem Programmnamen.
+- **Die Über-Seite in den Einstellungen zeigt das Logo** über dem
+  Versionsblock.
+- **Auf dunklen Designprofilen bleibt der ganze Schriftzug lesbar.** Er ist
+  zur Hälfte dunkelblau; die Markenfläche am Kopf der Seitenleiste ist eine
+  abgedunkelte Seitenleistenfarbe und in dunklen Profilen sehr dunkel. Für
+  solche Flächen gibt es eine eigene, helle Fassung des Logos.
+
+### Der Start zeigt nicht mehr nichts
+
+Zwischen Doppelklick und Hauptfenster legt die Datenbank ihr Schema an,
+migriert, lädt die Sprache und skaliert die Oberfläche. Bis dahin stand
+nichts auf dem Bildschirm — wer nichts sieht, klickt ein zweites Mal.
+
+Jetzt erscheint sofort ein Startbildschirm mit dem Logo. Er weicht jedem
+Hinweis aus, den der Start zeigen will, und verschwindet mit dem
+Hauptfenster; bricht der Start vorher ab, verschwindet er ebenfalls. Der
+Einstiegsassistent läuft bewusst erst danach.
+
+### Die Seitenleiste war überfüllt
+
+Im Expertenbereich stehen vierzehn Einträge in fünf Gruppen. Ihre Summe
+braucht mehr Höhe, als die Mindestgröße des Fensters hergibt — das Layout
+verteilte den Mangel bisher auf alle Kinder der Leiste: Beschriftungen
+angeschnitten, die unteren Schaltflächen unbrauchbar flach. Mit einer
+Textzeile am Kopf fiel das kaum auf, mit einem Bild sofort.
+
+**Die Einträge rollen jetzt.** Kopf und Fuß der Leiste bleiben davon
+unberührt. Das Logo verkleinert sich außerdem selbst, wenn seine Fläche eng
+wird, statt angeschnitten zu werden.
+
+### Für Mitentwickelnde
+
+- `tools/create_icons.py` leitet alle Größen, die `.ico` und beide
+  Bannerfassungen aus zwei unskalierten Quellbildern ab; `docs/MARKENBILDER.md`
+  beschreibt den Weg und die Eigenheiten der Bildquellen.
+- Die `.ico` heißt weiterhin `fountainpen.ico`, liegt aber jetzt neben den
+  übrigen Bildern unter `assets/icons/`. `.spec` und Installer sind
+  nachgezogen.
+- Die Markenfläche am Kopf der Seitenleiste heißt jetzt
+  `theme.sidebar_logo_flaeche()` statt einer Rechnung im Stylesheet — die
+  Auswahl der Bannerfassung und das Stylesheet müssen dieselbe Farbe meinen.
+
 ## 1.4.1 — 23. August 2026
 
 Ein Fund: Die Hostgrenze des Moduls hing an der Nebenversion des LifePlanners
